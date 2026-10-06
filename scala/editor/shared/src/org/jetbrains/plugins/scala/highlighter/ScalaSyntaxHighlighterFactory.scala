@@ -2,6 +2,7 @@ package org.jetbrains.plugins.scala.highlighter
 
 import com.intellij.lang.html.HTMLLanguage
 import com.intellij.lang.{Language, LanguageParserDefinitions}
+import com.intellij.injected.editor.VirtualFileWindow
 import com.intellij.openapi.application.ReadAction
 import com.intellij.openapi.fileTypes.SyntaxHighlighterFactory
 import com.intellij.openapi.project.Project
@@ -73,12 +74,23 @@ object ScalaSyntaxHighlighterFactory {
     @Nullable file: VirtualFile,
   ): Option[ScalaParsingFeatures] = ReadAction.computeBlocking { () =>
     val psiFile = if (project != null && file != null) {
-      // If we try to search for a file in a non-valid state, we get an exception that fails tests "Accessing invalid virtual file ..."
+      // If we try to search for a non-valid file, we get an exception that fails
+      // tests: "Accessing invalid virtual file ..."
       // Known reasons when the file might be non-valid:
-      //  1. Synthetical file created during language injection (example: "VirtualFileWindow in /src/A.scala")<br>
+      //  1. A synthetic file created during language injection
+      //     (example: "VirtualFileWindow in /src/A.scala")
       //     (see com.intellij.psi.impl.source.tree.injected.InjectionRegistrarImpl)
-      //     Language injection can happen in many places: string literals in Scala code, Markdown code snippets with Scala language, etc...
-      if (file.isValid)
+      //     Language injection can happen in many places: string literals in Scala
+      //     code, Markdown code snippets with Scala language, etc.
+      //
+      // Even a valid VirtualFileWindow must only be handled by InjectedFileViewProvider.
+      // Resolving it through PsiManager would invoke the ordinary Scala file-view-provider factory.
+      //
+      // We intentionally do not derive feature flags from the injection host here.
+      // If that becomes a product requirement, introduce an explicit,
+      // parameterized policy with dedicated tests instead of resolving the
+      // VirtualFileWindow via PsiManager.
+      if (!file.isInstanceOf[VirtualFileWindow] && file.isValid)
         PsiManager.getInstance(project).findFile(file)
       else
         null

@@ -3,6 +3,7 @@ package org.jetbrains.plugins.scala.intelliLang.injection
 import com.intellij.testFramework.EditorTestUtil
 import org.jetbrains.plugins.scala.ScalaVersion
 import org.jetbrains.plugins.scala.base.EditorActionTestBase
+import org.junit.Assert.{assertEquals, assertTrue}
 
 import scala.compiletime.uninitialized
 
@@ -32,11 +33,31 @@ class ScalaInjectedLanguageEditInsideOriginalLiteralTest extends EditorActionTes
     }
   }
 
-  private def doTypingTestInInjection(textToType: String, before: String, after: String): Unit = {
-    performTest(before, after) { () =>
+  private def doTypingTestInInjection(
+    textToType: String,
+    before: String,
+    after: String,
+    fileName: String = defaultFileName,
+  ): Unit = {
+    performTest(before, after, fileName) { () =>
       scalaInjectionTestFixture.assertHasSomeInjectedLanguageAtCaret()
       performTypingAction(textToType)
     }
+  }
+
+  private def doTypingTestInPhysicalFile(textToType: String, before: String, after: String, fileName: String): Unit = {
+    val caretOffset = before.indexOf(CARET)
+    assertTrue(s"$CARET tag is expected in test data", caretOffset >= 0)
+
+    val file = getFixture.addFileToProject(fileName, before.replace(CARET, ""))
+    getFixture.openFileInEditor(file.getVirtualFile)
+    getEditor.getCaretModel.moveToOffset(caretOffset)
+
+    scalaInjectionTestFixture.assertHasSomeInjectedLanguageAtCaret()
+    performTypingAction(textToType)
+
+    assertEquals(after.replace(CARET, ""), getEditor.getDocument.getText)
+    assertEquals(after.indexOf(CARET), getEditor.getCaretModel.getOffset)
   }
 
   def testInsertMarginCharOnEnterInsideInjectedFileInMultilineString(): Unit = {
@@ -129,6 +150,109 @@ class ScalaInjectedLanguageEditInsideOriginalLiteralTest extends EditorActionTes
          |""".stripMargin
 
     doEnterTestInInjection(before, after)
+  }
+
+  // SCL-26063
+  def testTypingInScalaInjectionInJavaTextBlock(): Unit = {
+    val before =
+      s"""public class ScalaInjection {
+         |  static void test() {
+         |    //language=Scala
+         |    String code =
+         |        $Quotes{
+         |        int i = $CARET
+         |        }$Quotes;
+         |  }
+         |}
+         |""".stripMargin
+
+    val after =
+      s"""public class ScalaInjection {
+         |  static void test() {
+         |    //language=Scala
+         |    String code =
+         |        $Quotes{
+         |        int i = 0$CARET
+         |        }$Quotes;
+         |  }
+         |}
+         |""".stripMargin
+
+    doTypingTestInPhysicalFile("0", before, after, "ScalaInjection.java")
+  }
+
+  def testTypingInScalaInjectionInScalaMultilineString(): Unit = {
+    val before =
+      s"""object ScalaInjection {
+         |  //language=Scala
+         |  val code =
+         |    $Quotes{
+         |    int i = $CARET
+         |    }$Quotes
+         |}
+         |""".stripMargin
+
+    val after =
+      s"""object ScalaInjection {
+         |  //language=Scala
+         |  val code =
+         |    $Quotes{
+         |    int i = 0$CARET
+         |    }$Quotes
+         |}
+         |""".stripMargin
+
+    doTypingTestInPhysicalFile("0", before, after, "ScalaInjection.scala")
+  }
+
+  def testTypingInScalaInjectionInJavaString(): Unit = {
+    val before =
+      s"""public class ScalaInjection {
+         |  static void test() {
+         |    //language=Scala
+         |    String code = "int i = $CARET";
+         |  }
+         |}
+         |""".stripMargin
+
+    val after =
+      s"""public class ScalaInjection {
+         |  static void test() {
+         |    //language=Scala
+         |    String code = "int i = 0$CARET";
+         |  }
+         |}
+         |""".stripMargin
+
+    doTypingTestInPhysicalFile("0", before, after, "ScalaInjection.java")
+  }
+
+  def testTypingInValidScalaInjectionInJavaTextBlock(): Unit = {
+    val before =
+      s"""public class ScalaInjection {
+         |  static void test() {
+         |    //language=Scala
+         |    String code =
+         |        $Quotes{
+         |        val i = $CARET
+         |        }$Quotes;
+         |  }
+         |}
+         |""".stripMargin
+
+    val after =
+      s"""public class ScalaInjection {
+         |  static void test() {
+         |    //language=Scala
+         |    String code =
+         |        $Quotes{
+         |        val i = 0$CARET
+         |        }$Quotes;
+         |  }
+         |}
+         |""".stripMargin
+
+    doTypingTestInPhysicalFile("0", before, after, "ScalaInjection.java")
   }
 
   //SCL-22507
