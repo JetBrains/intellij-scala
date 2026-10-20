@@ -49,8 +49,12 @@ class ScalaDocMarkdownConstraints(indents: Array[Int], types: Array[Char], isExp
     else super.applyToNextLine(pos)
   }
 
+  // Keep the original overload for IDE builds with Markdown 0.7.16.
   override def addModifierIfNeeded(pos: LookaheadText#Position): CommonMarkdownConstraints =
     Option(super.addModifierIfNeeded(pos)).getOrElse(tryAddTag(pos))
+
+  override def addModifierIfNeeded(pos: LookaheadText#Position, interruptsParagraph: Boolean): CommonMarkdownConstraints =
+    Option(super.addModifierIfNeeded(pos, interruptsParagraph)).getOrElse(tryAddTag(pos))
 
   private def tryAddTag(pos: LookaheadText#Position): ScalaDocMarkdownConstraints = {
     // Tags need to be the first modifier of the line.
