@@ -367,6 +367,26 @@ class MarkdownScalaDocParserTest extends SimpleScala3ParserTestBase {
   def test_tags_after_code_fence_in_param(): Unit =
     checkTagsAfterCodeFence("param value", "note Following note.")
 
+  def test_tag_text_before_and_after_code_fence(): Unit = {
+    val comment = parseDocComment(
+      """/**
+        | * @param value The value to document.
+        | *   ```scala
+        | *   val x = 42
+        | *   ```
+        | * @return The result.
+        | * @note Additional information.
+        | */
+        |""".stripMargin
+    )
+    val clue = psiToString(comment, true)
+    assertEquals(clue, Seq("param", "return", "note"), comment.tags.map(_.getName))
+    assert(comment.tags.head.getText.contains("The value to document."), clue)
+    assert(comment.tags.head.getText.contains("val x = 42"), clue)
+    assert(comment.tags(1).getText.contains("The result."), clue)
+    assert(comment.tags(2).getText.contains("Additional information."), clue)
+  }
+
   def test_tags_after_code_fence_in_return(): Unit =
     checkTagsAfterCodeFence("return", "param value The input value.")
 
