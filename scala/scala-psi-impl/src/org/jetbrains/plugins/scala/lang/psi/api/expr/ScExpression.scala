@@ -11,7 +11,6 @@ import org.jetbrains.plugins.scala.lang.psi.Tracing
 import org.jetbrains.plugins.scala.lang.psi.ScalaPsiUtil.{MethodValue, isAnonymousExpression}
 import org.jetbrains.plugins.scala.lang.psi.api.InferUtil.{ImplicitArgumentsClause, SafeCheckException}
 import org.jetbrains.plugins.scala.lang.psi.api.base._
-import org.jetbrains.plugins.scala.lang.psi.api.base.patterns.ScCaseClauses
 import org.jetbrains.plugins.scala.lang.psi.api.expr.ExpectedTypes.ParameterType
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.imports.usages.ImportUsed
 import org.jetbrains.plugins.scala.lang.psi.api.{ImplicitArgumentsOwner, InferUtil, ScalaPsiElement, ScalaRecursiveElementVisitor}
@@ -460,11 +459,12 @@ object ScExpression {
         case matchExpr: ScMatch =>
           Option(matchExpr.clauses.flatMap(_.expr)).filter(_.nonEmpty)
         case tryExpr: ScTry =>
-          val handlerBodies = tryExpr.catchBlock.flatMap(_.expression) match {
-            case Some(block: ScBlock) if block.hasCaseClauses =>
-              block.getChildren.collectFirst { case clauses: ScCaseClauses => clauses.caseClauses.flatMap(_.expr) }
-            case None => Option(Seq.empty)
-            case _    => None
+          val handlerBodies = tryExpr.catchBlock match {
+            case Some(handler) =>
+              val clauses = handler.clauses
+              Option.when(clauses.nonEmpty || handler.expression.isEmpty)(clauses.flatMap(_.expr))
+            case None =>
+              Some(Seq.empty)
           }
 
           for {
