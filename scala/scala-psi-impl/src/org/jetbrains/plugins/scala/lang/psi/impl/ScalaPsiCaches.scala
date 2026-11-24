@@ -53,8 +53,9 @@ final class ScalaPsiCaches(implicit project: Project) extends Disposable {
   /** Fired on a change of the project roots */
   private[psi] val clearCacheOnRootsChange = new CleanupScheduler
 
-  val collectImplicitObjectsCache: ConcurrentMap[(ScType, GlobalSearchScope, Boolean), Seq[ScType]] =
-    new ConcurrentHashMap[(ScType, GlobalSearchScope, Boolean), Seq[ScType]]()
+  /** The implicit scope parts of a type, keyed by the type, the scope, `includePackagePrefix` and `withLowerBounds` */
+  val collectImplicitObjectsCache: ConcurrentMap[(ScType, GlobalSearchScope, Boolean, Boolean), Seq[ScType]] =
+    new ConcurrentHashMap[(ScType, GlobalSearchScope, Boolean, Boolean), Seq[ScType]]()
 
   val implicitCollectorCache: ImplicitCollectorCache =
     CacheTracker.alwaysTrack("ScalaPsiCaches.implicitCollectorCache", "ScalaPsiCaches.implicitCollectorCache") {

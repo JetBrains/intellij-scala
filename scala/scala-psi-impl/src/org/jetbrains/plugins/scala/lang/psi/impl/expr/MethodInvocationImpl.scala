@@ -180,12 +180,18 @@ abstract class MethodInvocationImpl(node: ASTNode) extends ScExpressionImplBase(
             !isLeadingClause &&
             expectedType.exists(FunctionType.isFunctionType)
 
+        // the receiver of an extension method is applied before its leading clauses
+        val followsAppliedClause = !isLeadingClause || srr.exists(_.isExtensionCall)
+
+        // Scala 2 types the invocation again without the expected type, if the implicit arguments for the type
+        // parameters inferred from it aren't found, see `adaptToImplicitMethod` in scalac's `Typers`, Scala 3 doesn't
         val (newType, arguments) =
           this.updatedWithImplicitArguments(
             tpe,
-            useExpectedType,
-            updateDeep      = updateDeep,
-            isLeadingClause = isLeadingClause
+            checkExpectedType    = useExpectedType && !this.isInScala3File,
+            updateDeep           = updateDeep,
+            isLeadingClause      = isLeadingClause,
+            followsAppliedClause = followsAppliedClause
           )
 
         val actualType =
@@ -493,15 +499,20 @@ abstract class MethodInvocationImpl(node: ASTNode) extends ScExpressionImplBase(
               case other                              => other
             }
 
-            val paramSubst = polymorphicType.argsProtoTypeSubst(unwrappedExpectedType)
+            val paramSubst =
+              polymorphicType.argsProtoTypeSubst(
+                unwrappedExpectedType,
+                withTypeParameterBounds = this.isInScala3File
+              )
 
             localTypeInferenceWithApplicabilityExt(
               returnType,
               parameters,
               _: Seq[Expression],
               polymorphicType.typeParameters,
-              canThrowSCE = useExpectedType,
-              paramSubst  = paramSubst.toOption
+              canThrowSCE     = useExpectedType,
+              paramSubst      = paramSubst.toOption,
+              scala3Inference = this.isInScala3File
             )
           case _ =>
             (expressions: Seq[Expression]) => {

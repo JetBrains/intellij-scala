@@ -97,7 +97,7 @@ class MethodResolveProcessor(
   /**
    * @return true, if `argument` is only checked by its shape, see [[ResolveMode]]
    */
-  def checksByShape(argument: ScExpression): Boolean = resolveMode match {
+  private def checksByShape(argument: ScExpression): Boolean = resolveMode match {
     case ResolveMode.Shape  => true
     case ResolveMode.Narrow => ResolveMode.isDeferred(argument)
     case ResolveMode.Full   => false

@@ -5,7 +5,7 @@ import org.jetbrains.plugins.scala.lang.psi.types.ConstraintSystem.SubstitutionB
 import org.jetbrains.plugins.scala.lang.psi.types.api._
 import org.jetbrains.plugins.scala.lang.psi.types.recursiveUpdate.AfterUpdate.{ProcessSubtypes, ReplaceWith}
 import org.jetbrains.plugins.scala.lang.psi.types.recursiveUpdate.ScSubstitutor
-import org.jetbrains.plugins.scala.lang.psi.types.{ConstraintSystem, ConstraintsResult, Context, ScAbstractType, ScType, ScTypeExt, ScalaTypeVisitor}
+import org.jetbrains.plugins.scala.lang.psi.types.{Compatibility, ConstraintSystem, ConstraintsResult, Context, ScAbstractType, ScType, ScTypeExt, ScalaTypeVisitor}
 import org.jetbrains.plugins.scala.project.ProjectContext
 
 import scala.annotation.tailrec
@@ -50,22 +50,72 @@ final case class ScTypePolymorphicType(
     }
 
   def abstractTypeSubstitutor: ScSubstitutor = {
-    ScSubstitutor.bind(typeParameters){tp =>
-      val lowerType: ScType = if (hasRecursiveTypeParameters(tp.lowerType)) Nothing else tp.lowerType
-      val upperType: ScType = if (hasRecursiveTypeParameters(tp.upperType)) Any else tp.upperType
+    val bounds = approximatedBounds()
+
+    ScSubstitutor.bind(typeParameters) { tp =>
+      val (lowerType, upperType) = bounds(tp)
       ScAbstractType(tp, lowerType, upperType)
     }
   }
 
   /**
+   * The bounds of the type parameters, in which the other type parameters are approximated by abstract types with
+   * their bounds, approximated in turn, as dotty approximates a type variable by a wildcard with its bounds (see
+   * `wildApprox` in dotty's `ProtoTypes`), e.g. the upper bound of `DSL` in `[Host >: Foo, DSL <: C[Host]]` is
+   * `C[ScAbstractType(Host, Foo, Any)]`. A bound in a cycle, e.g. the F-bound `Ordered[A]` of `A <: Ordered[A]`, is
+   * approximated by `Nothing` or `Any`.
+   *
+   * @param narrowed a bound of a type parameter narrowed by the constraints on it, given its approximated
+   *                 declared bound and whether it is the lower one
+   */
+  private def approximatedBounds(
+    narrowed: (TypeParameter, ScType, Boolean) => ScType = (_, bound, _) => bound
+  ): TypeParameter => (ScType, ScType) = {
+    val typeParamsById = typeParameters.map(tp => tp.typeParamId -> tp).toMap
+
+    // `None`, if `tpe` refers to a type parameter, the bounds of which are being approximated, i.e. in a cycle
+    def approximated(tpe: ScType, visited: Set[Long]): Option[ScType] =
+      if (!hasRecursiveTypeParameters(tpe))             Option(tpe)
+      else if (tpe.hasRecursiveTypeParameters(visited)) None
+      else
+        Option(tpe.updateRecursively {
+          case tpt: TypeParameterType if typeParamsById.contains(tpt.typeParamId) =>
+            val typeParam      = typeParamsById(tpt.typeParamId)
+            val (lower, upper) = boundsOf(typeParam, visited + typeParam.typeParamId)
+            ScAbstractType(typeParam, lower, upper)
+        })
+
+    def boundsOf(typeParam: TypeParameter, visited: Set[Long]): (ScType, ScType) = {
+      def bound(isLower: Boolean): ScType = {
+        val declared = if (isLower) typeParam.lowerType else typeParam.upperType
+
+        approximated(declared, visited) match {
+          case Some(approximation) => narrowed(typeParam, approximation, isLower)
+          case None                => if (isLower) Nothing else Any
+        }
+      }
+
+      (bound(isLower = true), bound(isLower = false))
+    }
+
+    typeParam => boundsOf(typeParam, Set(typeParam.typeParamId))
+  }
+
+  /**
     * See [[scala.tools.nsc.typechecker.Infer.Inferencer#protoTypeArgs]]
     *
-    * @param constraints the constraints on the type parameters, which are known in addition to those
-    *                    from the expected type `pt`, e.g. from the arguments typed already
+    * @param constraints             the constraints on the type parameters, which are known in addition to those
+    *                                from the expected type `pt`, e.g. from the arguments typed already
+    * @param withTypeParameterBounds whether the expected type is disregarded, if the result type can't conform to it
+    *                                within the bounds of the type parameters, which include the constraints of
+    *                                the preceding argument clauses, as Scala 3 does (see `constrainResult` in
+    *                                `Application.init` in dotty's `Applications`), not only if it can't conform to it
+    *                                at all.
     */
   def argsProtoTypeSubst(
-    pt:          Option[ScType],
-    constraints: ConstraintSystem = ConstraintSystem.empty
+    pt:                      Option[ScType],
+    constraints:             ConstraintSystem = ConstraintSystem.empty,
+    withTypeParameterBounds: Boolean          = false
   )(implicit context: Context): ScSubstitutor = {
     val maybeTypeParts = internalType match {
       case ScMethodType(retTpe, params, _) => Option((retTpe, params.map(_.paramType)))
@@ -77,9 +127,19 @@ final case class ScTypePolymorphicType(
       case Some((retTpe, paramTypes)) =>
         val subst = undefinedSubstitutor
 
+        def isWithinTypeParameterBounds(cs: ConstraintSystem): Boolean =
+          (cs + Compatibility.typeParameterBoundsConstraints(typeParameters))
+            .substitutionBounds(canThrowSCE = true)
+            .isDefined
+
         val retTpeConformance = pt match {
-          case Some(tpe) => subst(retTpe).isConservativelyCompatible(ScTypePolymorphicType.withContravariantAbstractsLowered(tpe))
-          case None      => ConstraintSystem.empty
+          case Some(tpe) =>
+            subst(retTpe).isConservativelyCompatible(ScTypePolymorphicType.withContravariantAbstractsLowered(tpe)) match {
+              case cs: ConstraintSystem if withTypeParameterBounds && !isWithinTypeParameterBounds(cs) =>
+                ConstraintsResult.Left
+              case conformance => conformance
+            }
+          case None => ConstraintSystem.empty
         }
 
         // the expected type is disregarded, if the result type doesn't conform to it
@@ -93,26 +153,24 @@ final case class ScTypePolymorphicType(
         else
           allConstraints.constraints.substitutionBounds(canThrowSCE = false) match {
             case Some(SubstitutionBounds(_, lowerMap, upperMap)) =>
+              val bounds = approximatedBounds { (tp, original, lower) =>
+                val combine: (ScType, ScType) => ScType = if (lower) _ lub _  else _ glb _
+                val map                                 = if (lower) lowerMap else upperMap
+
+                map.get(tp.typeParamId) match {
+                  case Some(b) => combine(b, original)
+                  case None    => original
+                }
+              }
+
               ScSubstitutor.bind(typeParameters) { tp =>
                 val varianceInParams = paramTypes.foldLeft(Variance.Bivariant) {
                   case (acc, tpe) => acc & tp.varianceInType(tpe)
                 }
 
-                val bound = (lower: Boolean) => {
-                  val combine: (ScType, ScType) => ScType = if (lower) _ lub _      else _ glb _
-                  val map                                 = if (lower) lowerMap     else upperMap
-                  val original                            = if (lower) tp.lowerType else tp.upperType
-
-                  map.get(tp.typeParamId) match {
-                    case Some(b) => combine(b, original)
-                    case None    => original
-                  }
-                }
-
-                val loBound      = if (hasRecursiveTypeParameters(tp.lowerType)) Nothing else bound(true)
-                val hiBound      = if (hasRecursiveTypeParameters(tp.upperType)) Any     else bound(false)
-                val emptyLoBound = loBound.equiv(Nothing)
-                val emptyHiBound = hiBound.equiv(Any)
+                val (loBound, hiBound) = bounds(tp)
+                val emptyLoBound       = loBound.equiv(Nothing)
+                val emptyHiBound       = hiBound.equiv(Any)
 
                 if (!emptyLoBound && varianceInParams.isContravariant)
                   loBound
@@ -135,14 +193,21 @@ final case class ScTypePolymorphicType(
       case mt: ScMethodType if mt.isImplicit => mt.copy(result = Any)(using mt.elementScope)
       case _ => internalType
     }
-    ScSubstitutor.bind(typeParameters) { tp =>
-      val lowerType: ScType = if (hasRecursiveTypeParameters(tp.lowerType)) Nothing else tp.lowerType
-      val upperType: ScType = if (hasRecursiveTypeParameters(tp.upperType)) Any else tp.upperType
+    val bounds = approximatedBounds()
 
-      if (lowerType.equiv(Nothing)) ScAbstractType(tp, lowerType, upperType)
+    ScSubstitutor.bind(typeParameters) { tp =>
+      val (lowerType, upperType) = bounds(tp)
+      lazy val abstractType      = ScAbstractType(tp, lowerType, upperType)
+
+      // a bound, which refers to the other type parameters, only approximates the type parameter, so it doesn't
+      // replace it, e.g. `M` in `def fallible[F[_], M >: Mode[F]](using M)` is approximated by `M >: Mode[F_]`
+      if (lowerType.equiv(Nothing) || hasRecursiveTypeParameters(tp.lowerType)) abstractType
       else {
         val isContraVar = tp.varianceInType(forVarianceCheck).isContravariant
-        if (isContraVar) upperType else lowerType
+
+        if (!isContraVar)                                  lowerType
+        else if (hasRecursiveTypeParameters(tp.upperType)) abstractType
+        else                                               upperType
       }
     }
   }

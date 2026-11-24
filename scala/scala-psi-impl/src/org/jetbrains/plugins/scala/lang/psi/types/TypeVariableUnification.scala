@@ -60,12 +60,19 @@ trait TypeVariableUnification { self: ScalaConformance & ProjectContextOwner =>
       case _           => (tvArgs, args, tvTypeParameters, tpeTypeParameters)
     }
 
+    // Scala 3 compares the arguments with the variances of the type constructor, which the type variable is bound to,
+    // rather than with those of the type variable, e.g. `List[Int] <: F[A]` only gives `A >: Int`, since `List` is
+    // covariant, see `compareAppliedTypeParamRef` in dotty's `TypeComparer`
+    def argumentTypeParams(typeVariableParams: Seq[TypeParameter]): Seq[TypeParameter] =
+      if (context.isScala3) abstractedTypeParams
+      else                  typeVariableParams
+
     if (!unifiableKinds(abstractedTypeParams, tvTypeParameters))
       UnificationResult.Failure
     else if (captureLength == 0) {
        /** Higher-kinded type var with the same arity as `tpe` */
       val unifiedConstraints = checkParameterizedType(
-        lhsTypeParams,
+        argumentTypeParams(lhsTypeParams),
         lhsArgs,
         rhsArgs,
         addBound(constraints, des),
@@ -88,7 +95,7 @@ trait TypeVariableUnification { self: ScalaConformance & ProjectContextOwner =>
 
       val conformance =
         checkParameterizedType(
-          tvTypeParameters,
+          argumentTypeParams(tvTypeParameters),
           lhsArgs,
           abstracted,
           constraints,

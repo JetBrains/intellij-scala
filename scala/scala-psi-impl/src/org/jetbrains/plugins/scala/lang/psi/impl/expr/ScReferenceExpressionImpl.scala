@@ -502,7 +502,7 @@ class ScReferenceExpressionImpl(node: ASTNode) extends ScReferenceImpl(node) wit
               case Right(ScTypePolymorphicType(_, typeParams)) =>
                 inner match {
                   case ScTypePolymorphicType(internal, typeParams2) =>
-                    ScalaPsiUtil.removeBadBounds(ScTypePolymorphicType(internal, typeParams ++ typeParams2 ++ unresolvedTypeParameters))
+                    removeBadBoundsInScala2(ScTypePolymorphicType(internal, typeParams ++ typeParams2 ++ unresolvedTypeParameters))
                   case _ =>
                     ScTypePolymorphicType(inner, typeParams ++ unresolvedTypeParameters)
                 }
@@ -516,7 +516,7 @@ class ScReferenceExpressionImpl(node: ASTNode) extends ScReferenceImpl(node) wit
             inner match {
               case ScTypePolymorphicType(internal, typeParams2) =>
                 return Right(
-                  ScalaPsiUtil.removeBadBounds(
+                  removeBadBoundsInScala2(
                     ScTypePolymorphicType(internal, typeParams2 ++ typeParams ++ unresolvedTypeParameters)
                   )
                 )
@@ -529,6 +529,23 @@ class ScReferenceExpressionImpl(node: ASTNode) extends ScReferenceImpl(node) wit
 
     Right(matchClauseSubst(withUnresolvedTypeParams))
   }
+
+  /**
+   * `tpe`, the type of a member selected on a qualifier with uninstantiated type parameters, which are type parameters
+   * of `tpe` as well, see [[getPrevTypeInfoParams]]. Scala 2 drops the bounds of the type parameters of the member,
+   * which refer to those of the qualifier (see [[ScalaPsiUtil.removeBadBounds]]), while Scala 3 keeps them, as the
+   * compiler keeps the constraints between the type variables, e.g. in
+   * {{{
+   *   extension [S, A](st: State[S, A]) def flatMap[B](f: A => State[S, B]): State[S, B]
+   *   def get[T]: State[T, T]
+   *   def modify[S](f: S => S): State[S, Unit] = get.flatMap(s => set(f(s))) // s: S
+   * }}}
+   * the receiver narrows `A` to `A >: T` (see `extensionTypeParametersNarrowedByReceiver` in `ImplicitCollector`),
+   * and the expected type instantiates `T` to `S`, so that `A` is instantiated to `S` for the function literal.
+   */
+  private def removeBadBoundsInScala2(tpe: ScType): ScType =
+    if (this.isInScala3File) tpe
+    else                     ScalaPsiUtil.removeBadBounds(tpe)
 
   override def getPrevTypeInfoParams: Seq[TypeParameter] = {
     val maybeExpression = qualifier match {

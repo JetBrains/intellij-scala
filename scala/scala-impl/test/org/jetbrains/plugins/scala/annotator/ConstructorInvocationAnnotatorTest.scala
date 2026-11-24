@@ -308,9 +308,13 @@ abstract class ConstructorInvocationAnnotatorTestBase extends AnnotatorSimpleTes
       Error("true", "Type mismatch, expected: Int, actual: Boolean") // SCL-15592
     )
 
-    assertMessagesSorted(messages("new FFF(3)(true)"))(
-      Error("true", "Type mismatch, expected: Int, actual: Boolean"),
-    )
+    // Scala 3 infers `X` from both clauses, as `Int | Boolean`
+    if (scalaCodeParsingFeatures.isScala3)
+      assertNothing(messages("new FFF(3)(true)"))
+    else
+      assertMessagesSorted(messages("new FFF(3)(true)"))(
+        Error("true", "Type mismatch, expected: Int, actual: Boolean"),
+      )
   }
 
   def testMalformedSignature(): Unit = {

@@ -14,7 +14,7 @@ import org.jetbrains.plugins.scala.lang.psi.api.InferUtil.{ImplicitArgumentsClau
 import org.jetbrains.plugins.scala.lang.psi.api.base.{ConstructorInvocationLike, JavaConstructor, ScConstructorInvocation, ScMethodLike, ScPrimaryConstructor}
 import org.jetbrains.plugins.scala.lang.psi.api.expr.ScExpression.ExpressionTypeResult
 import org.jetbrains.plugins.scala.lang.psi.api.expr._
-import org.jetbrains.plugins.scala.lang.psi.api.statements.params.{ScParameter, ScParameterClause}
+import org.jetbrains.plugins.scala.lang.psi.api.statements.params.{ScParameter, ScParameterClause, TypeParamIdOwner}
 import org.jetbrains.plugins.scala.lang.psi.api.statements.{ScFunction, ScFunctionExt, ScTypeAliasDefinition}
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.ScTypeParametersOwner
 import org.jetbrains.plugins.scala.lang.psi.impl.base.types.ScSimpleTypeElementImpl
@@ -23,6 +23,7 @@ import org.jetbrains.plugins.scala.lang.psi.implicits.ImplicitCollector
 import org.jetbrains.plugins.scala.lang.psi.types.api.designator.{ScDesignatorType, ScProjectionType}
 import org.jetbrains.plugins.scala.lang.psi.types.api.{FunctionType, NamedTupleType, TupleType, TypeParameter, UndefinedType, Unit}
 import org.jetbrains.plugins.scala.lang.psi.types.nonvalue.{Parameter, ScMethodType, ScTypePolymorphicType}
+import org.jetbrains.plugins.scala.lang.psi.types.recursiveUpdate.AfterUpdate.{ProcessSubtypes, ReplaceWith}
 import org.jetbrains.plugins.scala.lang.psi.types.recursiveUpdate.ScSubstitutor
 import org.jetbrains.plugins.scala.lang.psi.types.result._
 import org.jetbrains.plugins.scala.lang.psi.{ElementScope, ScalaPsiBundle, ScalaPsiUtil}
@@ -35,6 +36,7 @@ import org.jetbrains.plugins.scala.settings.ScalaApplicationSettings.{getInstanc
 import org.jetbrains.plugins.scala.util.SAMUtil
 
 import scala.annotation.tailrec
+import scala.collection.mutable.ArrayBuffer
 
 object Compatibility {
   private lazy val LOG =
@@ -439,6 +441,11 @@ object Compatibility {
    * @param untupledArguments        The function literals with several parameters, which are untupled to functions
    *                                 of a single parameter, see
    *                                 [[org.jetbrains.plugins.scala.lang.resolve.processor.MethodResolveProcessor]]
+   * @param boundedTypeParameters    The type parameters, which the undefined types in the parameter types stand for,
+   *                                 the bounds of which the arguments are checked against, as Scala 3 does, e.g. `""`
+   *                                 doesn't conform to `A` in `def foo[A <: Int](a: A); foo("")`. The bounds include
+   *                                 the constraints of the preceding argument clauses and of the expected type,
+   *                                 an argument is also checked against the constraints of the arguments before it.
    */
   def checkMethodApplicability(
     parameters:               Seq[Parameter],
@@ -448,55 +455,300 @@ object Compatibility {
     approximateDependentsFor: Set[ScParameter]                  = Set.empty,
     argumentExpectedTypes:    Map[ScExpression, Option[ScType]] = Map.empty,
     deferredByShape:          Boolean                           = false,
-    untupledArguments:        Set[ScExpression]                 = Set.empty
+    untupledArguments:        Set[ScExpression]                 = Set.empty,
+    boundedTypeParameters:    Seq[TypeParameter]                = Seq.empty
   )(implicit context: Context): ApplicabilityCheckResult = {
+    val builder =
+      applicabilityCheckResultBuilder(
+        parameters,
+        args,
+        withImplicits,
+        shapesOnly,
+        approximateDependentsFor,
+        argumentExpectedTypes,
+        deferredByShape,
+        untupledArguments,
+        boundedTypeParameters
+      )
 
+    builder.matching match {
+      case Left(problems) => builder.result(problems, defaultParameterUsed = false)
+      case Right(ArgumentMatching(leadingProblems, steps, afterArguments)) =>
+        // the arguments are typed in the order they are written, the first type mismatch of a sequence argument
+        // or of an argument passed to the repeated parameter ends the check
+        def firstMismatch(arguments: Iterator[ArgumentMatch]): Option[Seq[ApplicabilityProblem]] =
+          arguments.map(argument => builder.addArgument(argument, argument.parameter)).find(_.nonEmpty)
+
+        val problems    = ArrayBuffer.from(leadingProblems)
+        val stepsIter   = steps.iterator
+        var finalResult = Option.empty[ApplicabilityCheckResult]
+
+        while (finalResult.isEmpty && stepsIter.hasNext) {
+          stepsIter.next() match {
+            case MatchingStep.Check(argumentProblems, argument, stopOnMismatch) =>
+              problems ++= argumentProblems
+
+              val mismatches = builder.addArgument(argument, argument.parameter)
+
+              if (stopOnMismatch && mismatches.nonEmpty)
+                finalResult = Option(builder.result(mismatches, defaultParameterUsed = false))
+              else
+                problems ++= mismatches
+            case MatchingStep.Problem(problem) =>
+              problems += problem
+            case MatchingStep.Abort(problem) =>
+              finalResult = Option(builder.result(Seq(problem), defaultParameterUsed = false))
+          }
+        }
+
+        finalResult.getOrElse {
+          if (problems.nonEmpty) builder.result(problems.toSeq, defaultParameterUsed = false)
+          else afterArguments match {
+            case AfterArguments.Complete =>
+              builder.result(Seq.empty, defaultParameterUsed = false)
+            case AfterArguments.Excess(excessProblems) =>
+              builder.result(excessProblems, defaultParameterUsed = false)
+            case AfterArguments.RepeatedTail(arguments) =>
+              builder.result(firstMismatch(arguments.iterator).getOrElse(Seq.empty), defaultParameterUsed = false)
+            case AfterArguments.Missed(missedProblems, defaultParameterUsed) =>
+              builder.result(missedProblems, defaultParameterUsed)
+            case AfterArguments.Defaults(defaults, defaultParameterUsed) =>
+              firstMismatch(defaults.iterator) match {
+                case Some(mismatch) => builder.result(mismatch, defaultParameterUsed = true)
+                case None           => builder.result(Seq.empty, defaultParameterUsed)
+              }
+          }
+        }
+    }
+  }
+
+  /**
+   * The bounds of `typeParams` as constraints on them, except for the trivial ones and those, which refer to
+   * the type parameters.
+   */
+  private[types] def typeParameterBoundsConstraints(typeParams: Seq[TypeParameter]): ConstraintSystem = {
+    val typeParamIds = typeParams.map(_.typeParamId).toSet
+
+    def isUsableBound(bound: ScType): Boolean = !bound.hasRecursiveTypeParameters(typeParamIds)
+
+    typeParams.foldLeft(ConstraintSystem.empty) { (constraints, tp) =>
+      val withLower =
+        if (!tp.lowerType.isNothing && isUsableBound(tp.lowerType)) constraints.withLower(tp, tp.lowerType)
+        else                                                        constraints
+
+      if (!tp.upperType.isAny && isUsableBound(tp.upperType)) withLower.withUpper(tp, tp.upperType)
+      else                                                    withLower
+    }
+  }
+
+  /**
+   * The builder of the result of an incremental [[checkMethodApplicability]], see [[ApplicabilityCheckResultBuilder]].
+   */
+  def applicabilityCheckResultBuilder(
+    parameters:               Seq[Parameter],
+    args:                     Seq[Expression],
+    withImplicits:            Boolean,
+    shapesOnly:               Boolean,
+    approximateDependentsFor: Set[ScParameter]                  = Set.empty,
+    argumentExpectedTypes:    Map[ScExpression, Option[ScType]] = Map.empty,
+    deferredByShape:          Boolean                           = false,
+    untupledArguments:        Set[ScExpression]                 = Set.empty,
+    boundedTypeParameters:    Seq[TypeParameter]                = Seq.empty
+  )(implicit context: Context): ApplicabilityCheckResultBuilder = {
     ProgressManager.checkCanceled()
 
-    var constraintAccumulator = ConstraintSystem.empty
-    val clashedAssignments    = clashedAssignmentsIn(args)
+    new ApplicabilityCheckResultBuilder(
+      matchArguments(parameters, args),
+      withImplicits,
+      shapesOnly,
+      approximateDependentsFor,
+      argumentExpectedTypes,
+      deferredByShape,
+      untupledArguments,
+      boundedTypeParameters
+    )
+  }
 
-    if (clashedAssignments.nonEmpty) {
-      val problems = clashedAssignments.map(ParameterSpecifiedMultipleTimes.apply)
-      return ApplicabilityCheckResult(problems, constraintAccumulator)
+  /**
+   * An argument matched to a parameter, see [[ApplicabilityCheckResultBuilder]].
+   */
+  sealed trait ArgumentMatch {
+    def parameter: Parameter
+
+    /** The index of the parameter among the parameters of the method */
+    def parameterIndex: Int
+  }
+
+  object ArgumentMatch {
+
+    /**
+     * @param seqType the type of the sequence, if `argument` is a sequence argument (`xs: _*`)
+     */
+    final case class Explicit(
+      override val parameter:      Parameter,
+      override val parameterIndex: Int,
+      argument:                    Expression,
+      seqType:                     Option[ScType]
+    ) extends ArgumentMatch
+
+    /**
+     * The default argument of a parameter, no argument is given for.
+     */
+    final case class Default(
+      override val parameter:      Parameter,
+      override val parameterIndex: Int
+    ) extends ArgumentMatch
+  }
+
+  /**
+   * A mutable builder of the result of checking the applicability of a method to arguments. The arguments are matched
+   * to the parameters first, without typing them, and then the matched arguments are typed and added one by one with
+   * [[addArgument]], so that the parameter types may be updated in between, e.g. by the type parameters, which
+   * a function literal instantiates in Scala 3, see [[InferUtil.localTypeInferenceWithApplicabilityExt]].
+   *
+   * [[checkMethodApplicability]] adds all the arguments in the order they are written, while Scala 3 types them in
+   * the order of the parameters (see `reorder` and `matchArgs` in dotty's `Applications`), with the default arguments
+   * in place, see [[parameterOrderMatches]].
+   */
+  final class ApplicabilityCheckResultBuilder private[Compatibility] (
+    private[Compatibility] val matching: Either[Seq[ApplicabilityProblem], ArgumentMatching],
+    withImplicits:                       Boolean,
+    shapesOnly:                          Boolean,
+    approximateDependentsFor:            Set[ScParameter],
+    argumentExpectedTypes:               Map[ScExpression, Option[ScType]],
+    deferredByShape:                     Boolean,
+    untupledArguments:                   Set[ScExpression],
+    boundedTypeParameters:               Seq[TypeParameter]
+  )(implicit context: Context) {
+
+    private var constraintAccumulator = ConstraintSystem.empty
+    private val matched               = Seq.newBuilder[MatchedParameter]
+
+    /** The bounds of the `boundedTypeParameters` as constraints, which an argument mustn't contradict */
+    private lazy val boundsConstraints: ConstraintSystem = typeParameterBoundsConstraints(boundedTypeParameters)
+
+    /**
+     * The constraints, which the next argument mustn't contradict: the bounds of the `boundedTypeParameters` together
+     * with the constraints of the arguments added before it, see [[addArgument]].
+     */
+    private def constraintsBeforeArgument: ConstraintSystem = boundsConstraints + constraintAccumulator
+
+    /**
+     * Whether the constraints, which an argument imposes, contradict the bounds of the `boundedTypeParameters` or
+     * the constraints of the arguments added before it, the argument, which introduces a contradiction, is reported,
+     * e.g. `""` in `def foo[A](c: Contra[A], a: A): A = a; foo(new Contra[Int], "")`. The argument is checked against
+     * the undefined type parameters, which have no bounds, so a contradiction is only found, when the constraints
+     * are solved together.
+     */
+    private def contradictsConstraints(argumentConstraints: ConstraintSystem): Boolean =
+      boundedTypeParameters.nonEmpty && {
+        implicit val projectContext: ProjectContext = boundedTypeParameters.head.lowerType.projectContext
+
+        (constraintsBeforeArgument + argumentConstraints).substitutionBounds(canThrowSCE = true).isEmpty
+      }
+
+    /**
+     * `paramType` with the undefined `boundedTypeParameters` replaced by their bounds, as narrowed by
+     * the [[constraintsBeforeArgument]], the type an argument contradicting them has to conform to,
+     * as the compiler reports it: the upper bound, unless it is `Any`, otherwise the lower bound.
+     */
+    private def approximatedByBounds(paramType: ScType): ScType = {
+      implicit val projectContext: ProjectContext = paramType.projectContext
+
+      val typeParamsById = boundedTypeParameters.map(tp => tp.typeParamId -> tp).toMap
+      val bounds         = constraintsBeforeArgument.substitutionBounds(canThrowSCE = false)
+
+      def approximation(typeParam: TypeParameter): ScType = {
+        val id    = typeParam.typeParamId
+        val upper = bounds.flatMap(_.upperMap.get(id)).getOrElse(typeParam.upperType)
+        val lower = bounds.flatMap(_.lowerMap.get(id)).getOrElse(typeParam.lowerType)
+
+        if (upper.isAny) lower.widenIfLiteral else upper
+      }
+
+      paramType.recursiveUpdate {
+        case UndefinedType(tp, _) =>
+          typeParamsById.get(tp.typeParamId) match {
+            case Some(typeParam) => ReplaceWith(approximation(typeParam))
+            case None            => ProcessSubtypes
+          }
+        case _ => ProcessSubtypes
+      }
     }
 
-    //optimization:
-    val hasRepeated = parameters.exists(_.isRepeated)
-    val maxParams   = if (hasRepeated) scala.Int.MaxValue else parameters.length
+    /** The constraints imposed by the arguments added so far, see [[addArgument]] */
+    def constraints: ConstraintSystem = constraintAccumulator
 
-    val excess = args.length - maxParams
+    /**
+     * The matched arguments, including the default ones, in the order of the parameters, provided the arguments
+     * are matched to the parameters without any problem.
+     */
+    lazy val parameterOrderMatches: Option[Seq[ArgumentMatch]] = matching match {
+      case Right(ArgumentMatching(Nil, steps, afterArguments)) =>
+        val explicit = steps.collect { case MatchingStep.Check(Nil, argument, _) => argument }
 
-    if (excess > 0) {
-      val excessArguments = args.takeRight(excess).map(_.scExpressionOrNull)
-      return ApplicabilityCheckResult(excessArguments.map(ExcessArgument.apply), constraintAccumulator)
+        val trailing = afterArguments match {
+          case AfterArguments.Complete                => Option(Seq.empty)
+          case AfterArguments.RepeatedTail(arguments) => Option(arguments)
+          case AfterArguments.Defaults(defaults, _)   => Option(defaults)
+          case _                                      => None
+        }
+
+        trailing.filter(_ => explicit.length == steps.length).map { trailing =>
+          (explicit ++ trailing).sortBy(_.parameterIndex)
+        }
+      case _ => None
     }
 
-    val minParams = parameters.count(p => !p.isDefault && !p.isRepeated)
-    if (args.length < minParams) {
-      return ApplicabilityCheckResult(collectSimpleProblems(args, parameters), constraintAccumulator)
+    /**
+     * Types `argumentMatch` against `parameter`, which is its parameter, possibly with an updated type.
+     *
+     * Note, that this updates the state of the builder: the constraints the argument imposes on the type parameters
+     * are added to [[constraints]] (so that they are visible to the arguments added afterwards) and the argument is
+     * added to the matched parameters of the [[result]]. Every match must therefore be added exactly once.
+     *
+     * @return the problems of the argument
+     */
+    def addArgument(argumentMatch: ArgumentMatch, parameter: Parameter): Seq[ApplicabilityProblem] = argumentMatch match {
+      case ArgumentMatch.Explicit(_, _, argument, seqType) => checkExplicit(parameter, argument, seqType)
+      case ArgumentMatch.Default(_, _)                     => checkDefault(parameter).toSeq
     }
 
-    if (parameters.isEmpty) {
-      assert(args.isEmpty, "Empty args should have been handled by the excess check above")
-      return ApplicabilityCheckResult(Seq.empty, constraintAccumulator)
+    /**
+     * The result of adding the matched arguments, see [[parameterOrderMatches]].
+     */
+    def result(problems: Seq[ApplicabilityProblem]): ApplicabilityCheckResult = {
+      val defaultParameterUsed = matching match {
+        case Right(ArgumentMatching(_, _, AfterArguments.Defaults(_, used))) => used
+        case _                                                               => false
+      }
+
+      result(problems, defaultParameterUsed)
     }
 
-    var parameterIndex       = 0
-    var namedMode            = false //todo: optimization, when namedMode enabled, args.length <= parameters.length
-    val used                 = new Array[Boolean](parameters.length)
-    var problems             = List.empty[ApplicabilityProblem]
-    val matched              = Seq.newBuilder[MatchedParameter]
-    var defaultParameterUsed = false
+    private[Compatibility] def result(
+      problems:             Seq[ApplicabilityProblem],
+      defaultParameterUsed: Boolean
+    ): ApplicabilityCheckResult =
+      ApplicabilityCheckResult(problems, constraintAccumulator, defaultParameterUsed, matched.result())
+
+    private def checkExplicit(
+      param:   Parameter,
+      arg:     Expression,
+      seqType: Option[ScType]
+    ): List[ApplicabilityProblem] = {
+      val pt = seqType.fold(param.paramType)(ScParameterizedType(_, Seq(param.paramType)))
+      processParamConformance(param, pt, arg, seqType)
+    }
 
     /**
      * @param seqType the type of the sequence, if `arg` is a sequence argument (`xs: _*`)
      */
-    def processParamConformance(
+    private def processParamConformance(
       param:   Parameter,
       pt:      ScType,
       arg:     Expression,
-      seqType: Option[ScType] = None
+      seqType: Option[ScType]
     ): List[ApplicabilityProblem] = {
       val adaptTo = Option(param.expectedType)
 
@@ -530,6 +782,13 @@ object Compatibility {
           conforms match {
             case ConstraintsResult.Left =>
               List(TypeMismatch(arg.scExpressionOrNull, pt))
+            case cs: ConstraintSystem if contradictsConstraints(cs) =>
+              // there is no expression for the synthetic arguments, e.g. a tuple of the arguments for auto-tupling
+              val argument = arg.scExpressionOrNull
+              List(
+                if (argument != null) TypeMismatch(argument, approximatedByBounds(pt))
+                else                  WrongTypeParameterInferred
+              )
             case cs: ConstraintSystem =>
               constraintAccumulator += cs
               List.empty
@@ -537,20 +796,149 @@ object Compatibility {
       }
     }
 
-    def processUnnamedArg(arg: Expression): List[ApplicabilityProblem] = {
-      if (namedMode) {
-        List(PositionalAfterNamedArgument(arg.scExpressionOrNull))
-      } else {
-        val idx = used.indexOf(false)
+    private def checkDefault(param: Parameter): Option[ApplicabilityProblem] = {
+      val paramType = param.paramType
 
-        used(idx) = true
+      param.defaultType match {
+        case Some(defaultTp) if defaultTp.conforms(paramType) =>
+          val expr =
+            param.paramInCode
+              .flatMap(_.getDefaultExpression)
+              .get // safe (see defaultType implementation)
 
-        val param        = parameters(idx)
-        val expectedType = param.paramType
+          matched += MatchedParameter(param, expr, defaultTp)
 
-        processParamConformance(param, expectedType, arg)
+          constraintAccumulator += defaultTp
+            .conforms(paramType, ConstraintSystem.empty)
+            .constraints
+
+          None
+        case Some(defaultTp) =>
+          Option(DefaultTypeParameterMismatch(defaultTp, paramType))
+        case _ =>
+          None
       }
     }
+  }
+
+  /**
+   * The arguments matched to the parameters, see [[matchArguments]].
+   *
+   * @param leadingProblems the problems, which precede the problems of the arguments
+   * @param steps           the arguments in the order they are written
+   * @param afterArguments  the outcome after all the arguments, which are matched to the parameters one to one
+   */
+  private[types] final case class ArgumentMatching(
+    leadingProblems: List[ApplicabilityProblem],
+    steps:           Seq[MatchingStep],
+    afterArguments:  AfterArguments
+  )
+
+  private[types] sealed trait MatchingStep
+
+  private[types] object MatchingStep {
+
+    /**
+     * Types `argument`, after reporting the `problems` of the argument. A type mismatch ends the check,
+     * if `stopOnMismatch`.
+     */
+    final case class Check(
+      problems:       List[ApplicabilityProblem],
+      argument:       ArgumentMatch.Explicit,
+      stopOnMismatch: Boolean
+    ) extends MatchingStep
+
+    /** Reports a problem of an argument, which isn't typed */
+    final case class Problem(problem: ApplicabilityProblem) extends MatchingStep
+
+    /** Ends the check with `problem` */
+    final case class Abort(problem: ApplicabilityProblem) extends MatchingStep
+  }
+
+  private[types] sealed trait AfterArguments
+
+  private[types] object AfterArguments {
+    case object Complete extends AfterArguments
+
+    final case class Excess(problems: Seq[ApplicabilityProblem]) extends AfterArguments
+
+    /** The arguments after the parameters, which are passed to the repeated parameter */
+    final case class RepeatedTail(arguments: Seq[ArgumentMatch.Explicit]) extends AfterArguments
+
+    final case class Missed(problems: Seq[ApplicabilityProblem], defaultParameterUsed: Boolean) extends AfterArguments
+
+    /** The default arguments of the parameters, no argument is given for */
+    final case class Defaults(defaults: Seq[ArgumentMatch.Default], defaultParameterUsed: Boolean) extends AfterArguments
+  }
+
+  /**
+   * Matches the arguments to the parameters, without typing them.
+   *
+   * @return the problems, which end the check before any argument is typed, or the matched arguments
+   */
+  private def matchArguments(
+    parameters: Seq[Parameter],
+    args:       Seq[Expression]
+  ): Either[Seq[ApplicabilityProblem], ArgumentMatching] = {
+    val clashedAssignments = clashedAssignmentsIn(args)
+
+    if (clashedAssignments.nonEmpty) {
+      return Left(clashedAssignments.map(ParameterSpecifiedMultipleTimes.apply))
+    }
+
+    //optimization:
+    val hasRepeated = parameters.exists(_.isRepeated)
+    val maxParams   = if (hasRepeated) scala.Int.MaxValue else parameters.length
+
+    val excess = args.length - maxParams
+
+    if (excess > 0) {
+      val excessArguments = args.takeRight(excess).map(_.scExpressionOrNull)
+      return Left(excessArguments.map(ExcessArgument.apply))
+    }
+
+    val minParams = parameters.count(p => !p.isDefault && !p.isRepeated)
+    if (args.length < minParams) {
+      return Left(collectSimpleProblems(args, parameters))
+    }
+
+    if (parameters.isEmpty) {
+      assert(args.isEmpty, "Empty args should have been handled by the excess check above")
+      return Left(Seq.empty)
+    }
+
+    var parameterIndex = 0
+    var namedMode      = false //todo: optimization, when namedMode enabled, args.length <= parameters.length
+    val used           = new Array[Boolean](parameters.length)
+    val steps          = Seq.newBuilder[MatchingStep]
+
+    def check(
+      index:          Int,
+      arg:            Expression,
+      seqType:        Option[ScType],
+      problems:       List[ApplicabilityProblem] = Nil,
+      stopOnMismatch: Boolean                    = false
+    ): MatchingStep =
+      MatchingStep.Check(
+        problems,
+        ArgumentMatch.Explicit(
+          parameters(index),
+          index,
+          arg,
+          seqType
+        ),
+        stopOnMismatch
+      )
+
+    def matchUnnamedArg(arg: Expression, problems: List[ApplicabilityProblem] = Nil): Seq[MatchingStep] =
+      if (namedMode) {
+        problems.map(MatchingStep.Problem.apply) :+
+          MatchingStep.Problem(PositionalAfterNamedArgument(arg.scExpressionOrNull))
+      } else {
+        val idx = used.indexOf(false)
+        used(idx) = true
+        Seq(check(idx, arg, None, problems))
+      }
 
     val explicitUsingKw     = args.headOption.flatMap(usingKw)
     val isExplicitUsingArgs = explicitUsingKw.nonEmpty
@@ -564,8 +952,9 @@ object Compatibility {
       isInUsingClause.getOrElse(false)
     }
 
-    if (isExplicitUsingArgs && !isUsingParamClause)
-      problems ::= UnexpectedUsingArgClause(explicitUsingKw.get)
+    val leadingProblems =
+      if (isExplicitUsingArgs && !isUsingParamClause) List(UnexpectedUsingArgClause(explicitUsingKw.get))
+      else                                            Nil
 
     while (parameterIndex < parameters.length.min(args.length)) {
       val expressionWithSameIndex = args(parameterIndex)
@@ -578,20 +967,12 @@ object Compatibility {
               used(idx) = true
               val param = parameters(idx)
 
-              if (!param.isRepeated) problems ::= ExpansionForNonRepeatedParameter(expr)
+              val problems =
+                if (!param.isRepeated) List(ExpansionForNonRepeatedParameter(expr))
+                else                   Nil
 
-              val expectedType         = ScParameterizedType(stpe, Seq(param.paramType))
-              val typeMismatchProblems = processParamConformance(param, expectedType, expr, Option(stpe))
-
-              if (typeMismatchProblems.nonEmpty)
-                return ApplicabilityCheckResult(
-                  typeMismatchProblems,
-                  constraintAccumulator,
-                  defaultParameterUsed,
-                  matched.result()
-                )
-
-            case None => problems :::= processUnnamedArg(expr)
+              steps += check(idx, expr, Option(stpe), problems, stopOnMismatch = true)
+            case None => steps ++= matchUnnamedArg(expr)
           }
         case Expression(assign@ScAssignment.Named(name)) =>
           val index = parameters.indexWhere { p =>
@@ -608,12 +989,12 @@ object Compatibility {
 
             val extracted = extractExpression(assign)
 
-            if (extracted != assign) {
-              //Named parameter case, note that assignment can also be a lambda, e.g. `foo = _`
-              problems ::= WrongNamedParameterName(name)
-            }
+            //Named parameter case, note that assignment can also be a lambda, e.g. `foo = _`
+            val problems =
+              if (extracted != assign) List(WrongNamedParameterName(name))
+              else                     Nil
 
-            problems :::= processUnnamedArg(extractExpression(assign))
+            steps ++= matchUnnamedArg(extracted, problems)
           } else {
             used(index) = true
             val param = parameters(index)
@@ -629,119 +1010,62 @@ object Compatibility {
                   case typedExpr: ScTypedExpression if typedExpr.isSequenceArg => typedExpr
                 }.flatMap(seqTypeFor)
 
-                maybeSeqType.foreach { _ =>
-                  if (!param.isRepeated) problems ::= ExpansionForNonRepeatedParameter(expr)
-                }
+                val problems =
+                  if (maybeSeqType.isDefined && !param.isRepeated) List(ExpansionForNonRepeatedParameter(expr))
+                  else                                             Nil
 
-                val expectedType = maybeSeqType.map { seqType =>
-                  ScParameterizedType(seqType, Seq(param.paramType))
-                }.getOrElse(param.paramType)
-
-                problems :::= processParamConformance(param, expectedType, expr, maybeSeqType)
+                steps += check(index, expr, maybeSeqType, problems)
               case _ =>
-                return ApplicabilityCheckResult(
-                  Seq(IncompleteCallSyntax(ScalaPsiBundle.message("assignment.missing.right.side"))),
-                  constraintAccumulator,
-                  defaultParameterUsed,
-                  matched.result()
-                )
+                steps += MatchingStep.Abort(IncompleteCallSyntax(ScalaPsiBundle.message("assignment.missing.right.side")))
             }
           }
         case expr: Expression =>
-          problems :::= processUnnamedArg(expr)
+          steps ++= matchUnnamedArg(expr)
       }
       parameterIndex = parameterIndex + 1
     }
 
-    if (problems.nonEmpty)
-      return ApplicabilityCheckResult(problems.reverse, constraintAccumulator, defaultParameterUsed, matched.result())
+    val afterArguments =
+      if (args.length == parameters.length) AfterArguments.Complete
+      else if (args.length > parameters.length) {
+        if (namedMode) {
+          // We cannot have repeated parameter, if we are in namedMode
+          val excessiveArgs = args.drop(parameters.length).map(_.scExpressionOrNull)
+          AfterArguments.Excess(excessiveArgs.map(ExcessArgument.apply))
+        } else {
+          assert(parameters.last.isRepeated, "This case should have been handled by excessive check above")
 
-    if (args.length == parameters.length)
-      return ApplicabilityCheckResult(Seq.empty, constraintAccumulator, defaultParameterUsed, matched.result())
-    else if (args.length > parameters.length) {
-      if (namedMode) {
-        // We cannot have repeated parameter, if we are in namedMode
-        val excessiveArgs = args.drop(parameters.length).map(_.scExpressionOrNull)
+          val lastIndex = parameters.length - 1
 
-        return ApplicabilityCheckResult(
-          excessiveArgs.map(ExcessArgument.apply),
-          constraintAccumulator,
-          defaultParameterUsed,
-          matched.result()
-        )
-      }
-      assert(parameters.last.isRepeated, "This case should have been handled by excessive check above")
-
-      val param = parameters.last
-      val expectedType = param.paramType
-
-      while (parameterIndex < args.length) {
-        val expressionWithSameIndex = args(parameterIndex)
-
-        val typeMismatchProblem = processParamConformance(param, expectedType, expressionWithSameIndex)
-        if (typeMismatchProblem.nonEmpty) {
-          return ApplicabilityCheckResult(
-            typeMismatchProblem,
-            constraintAccumulator,
-            defaultParameterUsed,
-            matched.result()
+          AfterArguments.RepeatedTail(
+            args.drop(parameterIndex).map(ArgumentMatch.Explicit(parameters(lastIndex), lastIndex, _, None))
           )
         }
-        parameterIndex = parameterIndex + 1
-      }
-    } else {
-      //Empty repeated parameter case:
-      if (args.length == parameters.length - 1 && !namedMode && parameters.last.isRepeated)
-        return ApplicabilityCheckResult(Seq.empty, constraintAccumulator, defaultParameterUsed, matched.result())
+      } else if (args.length == parameters.length - 1 && !namedMode && parameters.last.isRepeated) {
+        //Empty repeated parameter case:
+        AfterArguments.Complete
+      } else {
+        val missed =
+          for (
+            (parameter: Parameter, b) <- parameters.zip(used)
+            if !b && !parameter.isDefault
+          ) yield MissedValueParameter(parameter)
 
-      val missed =
-        for (
-          (parameter: Parameter, b) <- parameters.zip(used)
-          if !b && !parameter.isDefault
-        ) yield MissedValueParameter(parameter)
+        val defaultParameterUsed = parameters.zip(used).exists { case (param, bool) => !bool && param.isDefault }
 
-      defaultParameterUsed = parameters.zip(used).exists { case (param, bool) => !bool && param.isDefault }
+        if (missed.nonEmpty) AfterArguments.Missed(missed, defaultParameterUsed)
+        else {
+          // Inspect types of default parameter values
+          val defaults =
+            parameters.zip(used).zipWithIndex.collect {
+              case ((param, isUsed), index) if param.isDefault && !isUsed => ArgumentMatch.Default(param, index)
+            }
 
-      if (missed.nonEmpty)
-        return ApplicabilityCheckResult(
-          missed,
-          constraintAccumulator,
-          defaultParameterUsed,
-          matched.result()
-        )
-      else {
-        // Inspect types of default parameter values
-        val parametersUsage = parameters.zip(used)
-
-        for ((param, isUsed) <- parametersUsage if param.isDefault && !isUsed) {
-          val paramType = param.paramType
-
-          param.defaultType match {
-            case Some(defaultTp) if defaultTp.conforms(paramType) =>
-              val expr =
-                param.paramInCode
-                  .flatMap(_.getDefaultExpression)
-                  .get // safe (see defaultType implementation)
-
-              matched += MatchedParameter(param, expr, defaultTp)
-
-              constraintAccumulator += defaultTp
-                .conforms(paramType, ConstraintSystem.empty)
-                .constraints
-            case Some(defaultTp) =>
-              return ApplicabilityCheckResult(
-                Seq(DefaultTypeParameterMismatch(defaultTp, paramType)),
-                constraintAccumulator,
-                defaultParameterUsed = true,
-                matched.result()
-              )
-            case _ =>
-          }
+          AfterArguments.Defaults(defaults, defaultParameterUsed)
         }
       }
-    }
 
-    ApplicabilityCheckResult(Seq.empty, constraintAccumulator, defaultParameterUsed, matched.result())
+    Right(ArgumentMatching(leadingProblems, steps.result(), afterArguments))
   }
 
   def toParameter(p: ScParameter, substitutor: ScSubstitutor): Parameter = {
@@ -874,6 +1198,8 @@ object Compatibility {
   )(implicit
     ctx: ProjectContext
   ): (ScType, ApplicabilityCheckResult, Seq[ImplicitArgumentsClause]) = {
+    implicit val context: Context = Context(constrInvocation)
+
     val args = constrInvocation.arguments
     val writtenClauses = if (args.isEmpty) Seq(None) else args.map(Some(_))
     var hasExcessArgumentClause = false
@@ -928,6 +1254,8 @@ object Compatibility {
       }
     }
 
+    val isScala3 = constrInvocation.isInScala3File
+
     def updateWithClause(
       prevResult:  ApplicabilityCheckResult,
       tpe:         ScType,
@@ -942,7 +1270,8 @@ object Compatibility {
               params,
               _,
               typeParams,
-              canThrowSCE = canThrowSCE,
+              canThrowSCE     = canThrowSCE,
+              scala3Inference = isScala3
             ),
             args,
             params
@@ -1060,9 +1389,11 @@ object Compatibility {
               constrInvocation,
               None,
               withExpected,
-              fullInfo        = false,
-              updateDeep      = !isLeadingClause,
-              isLeadingClause = isLeadingClause
+              fullInfo             = false,
+              updateDeep           = !isLeadingClause,
+              isLeadingClause      = isLeadingClause,
+              inferAcrossClauses   = isScala3,
+              followsAppliedClause = !isLeadingClause
             )
 
           (updatedTp, implicitsByClause)

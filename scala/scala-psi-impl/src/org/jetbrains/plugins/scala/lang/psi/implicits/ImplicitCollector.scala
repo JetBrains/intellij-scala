@@ -401,7 +401,7 @@ class ImplicitCollector(
       val withoutLocalTypeInference =
         collectCompatibleCandidates(
           candidates,
-          withLocalTypeInference             = false,
+          withLocalTypeInference            = false,
           allowExtensionReceiverConversions = allowReceiverConversion
         ).toSeq
 
@@ -411,7 +411,7 @@ class ImplicitCollector(
       else
         withoutLocalTypeInference ++ collectCompatibleCandidates(
           candidates,
-          withLocalTypeInference             = true,
+          withLocalTypeInference            = true,
           allowExtensionReceiverConversions = allowReceiverConversion
         )
     }
@@ -825,7 +825,7 @@ class ImplicitCollector(
     inferValueType: Boolean = true
   ): (ScType, Seq[TypeParameter]) = {
     if (!inferValueType) (tp, Seq.empty)
-    else  {
+    else {
       if (isExtensionConversion) {
         tp match {
           case ScTypePolymorphicType(internalType, typeParams) =>
@@ -840,7 +840,7 @@ class ImplicitCollector(
         }
       } else tp match {
         case ScTypePolymorphicType(_, typeParams) => (tp.inferValueType, typeParams)
-        case _ => (tp.inferValueType, Seq.empty)
+        case _                                    => (tp.inferValueType, Seq.empty)
       }
     }
   }
@@ -910,19 +910,63 @@ class ImplicitCollector(
       )
     }
 
+    /**
+     * Scala 3 doesn't instantiate the type parameters of an extension, which the receiver constrains, before
+     * the following argument clauses are typed, the receiver is just the first argument clause of the extension
+     * method, e.g. `A` is `Int | String` in
+     * {{{
+     *   extension [A](a: A) def ext(b: A): A = a
+     *   1.ext("")
+     * }}}
+     * So these type parameters are left uninstantiated, with the bounds narrowed by the receiver, and the type of
+     * the reference to the extension method keeps them as its type parameters, see `convertBindToType` in
+     * `ScReferenceExpressionImpl`. The type parameters, which the receiver fully determines, are still instantiated.
+     */
+    def extensionTypeParametersNarrowedByReceiver(candidate: ScalaResolveResult): Seq[TypeParameter] =
+      if (!candidate.isExtensionCall) Seq.empty
+      else {
+        val extensionTypeParams =
+          fun.extensionMethodOwner.orElse(candidate.exportedInExtension).toSeq.flatMap(_.typeParameters)
+
+        lazy val receiverBounds = conformanceConstraints.substitutionBounds(canThrowSCE = false)
+
+        extensionTypeParams.map(TypeParameter(_)).flatMap { typeParam =>
+          val id = typeParam.typeParamId
+
+          def bound(isLower: Boolean): ScType = {
+            val declared  = candidate.substitutor(if (isLower) typeParam.lowerType else typeParam.upperType)
+            val narrowing = receiverBounds.flatMap(bounds => (if (isLower) bounds.lowerMap else bounds.upperMap).get(id))
+
+            narrowing.fold(declared)(b => if (isLower) b.lub(declared) else b.glb(declared))
+          }
+
+          // the lower bound is widened as the instance of the type parameter would be, e.g. `Int` rather than `1`
+          val upper = bound(isLower = false)
+          val lower = Widening.widenInferred(bound(isLower = true), Option.unless(upper.isAny)(upper))
+
+          Option.unless(lower.equiv(upper)) {
+            TypeParameter(typeParam.psiTypeParameter, typeParam.typeParameters, lower, upper)
+          }
+        }
+      }
+
     def noImplicitParametersResult(
       candidate:    ScalaResolveResult,
       nonValueType: ScType
     ): Option[ScalaResolveResult] = {
       val (valueType, typeParams) = filterTypeParamsAndInferValueType(nonValueType, !isLeadingImplicitsCase)
 
-      val subst = conformanceConstraints.instantiationSubstOrEmpty
+      val narrowedTypeParams = extensionTypeParametersNarrowedByReceiver(candidate)
+      val narrowedIds        = narrowedTypeParams.map(_.typeParamId).toSet
+
+      val subst         = conformanceConstraints.removeTypeParamIds(narrowedIds).instantiationSubstOrEmpty
+      val unresolvedTps = typeParams.filterNot(tp => narrowedIds.contains(tp.typeParamId)) ++ narrowedTypeParams
 
       val result = candidate.copy(
         subst                    = candidate.substitutor.followed(subst),
         inferredType             = Option(valueType),
         implicitReason           = OkResult,
-        unresolvedTypeParameters = Option(typeParams)
+        unresolvedTypeParameters = Option(unresolvedTps)
       )
       Option(result)
     }

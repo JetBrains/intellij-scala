@@ -1,0 +1,1281 @@
+package org.jetbrains.plugins.scala.lang.typeInference
+
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.types.{Context, ScTypeExt, TypePresentationContext}
+import org.jetbrains.plugins.scala.{LatestScalaVersions, ScalaVersion}
+import org.junit.Assert.{assertFalse, assertTrue, fail}
+
+abstract class DeferredTypeParameterInstantiationTestBase extends TypeInferenceTestBase {
+
+  /**
+   * Checks the type of the selected expression up to equivalence, since the order of the components of an inferred
+   * union type is arbitrary.
+   */
+  protected def doEquivalenceTest(text: String, expectedTypeText: String): Unit = {
+    val file       = configureFromFileText("dummy.scala", Some(text))
+    val expression = findSelectedExpression(file)
+
+    implicit val context: Context              = Context(expression)
+    implicit val tpc: TypePresentationContext = TypePresentationContext(expression)
+
+    val actual   = expression.`type`().getOrElse(fail(s"No type inferred for ${expression.getText}").asInstanceOf[Nothing])
+    val expected = ScalaPsiElementFactory.createTypeFromText(expectedTypeText, expression, null).get
+
+    if (shouldPass) assertTrue(s"Expected: $expectedTypeText, actual: ${actual.presentableText}", actual.equiv(expected))
+    else            assertFalse(failingPassed, actual.equiv(expected))
+  }
+
+  protected val prelude: String =
+    """
+      |trait Foo[A]
+      |class Co[+A]
+      |class Contra[-A]
+      |def foo[A](a: A)(b: A): A = a
+      |val opt: Option[Int] = Some(1)
+      |val lst: List[Int] = List(1, 2)
+      |""".stripMargin
+
+  protected val anyDSLPrelude: String =
+    """
+      |trait CDSL[+H]
+      |class Foo
+      |object Foo { implicit val anyDSL: CDSL[Any] = new CDSL[Any] {} }
+      |""".stripMargin
+}
+
+/**
+ * In Scala 3 the type parameters of a method are not instantiated after each argument clause, as in Scala 2,
+ * the constraints from all clauses are accumulated instead, e.g. `A` is `Int | String` in
+ * `def foo[A](a: A)(b: A): A; foo(1)("")`. A type parameter is instantiated earlier only
+ *  - when a function literal with a missing parameter type is typed against a parameter type that refers to it,
+ *  - before an implicit search for a using clause, which refers to it, if the preceding argument clauses constrain it.
+ */
+class Scala3DeferredTypeParameterInstantiationTest extends DeferredTypeParameterInstantiationTestBase {
+  override protected def supportedIn(version: ScalaVersion): Boolean =
+    version >= LatestScalaVersions.Scala_3_0
+
+  def testTwoClauses(): Unit = doEquivalenceTest(
+    prelude +
+      s"""
+         |${START}foo(1)("")$END
+         |""".stripMargin,
+    "Int | String"
+  )
+
+  def testTwoClausesHighlighting(): Unit = checkTextHasNoErrors(
+    prelude +
+      """
+        |val r: Int | String = foo(1)("")
+        |""".stripMargin
+  )
+
+  def testThreeClauses(): Unit = doEquivalenceTest(
+    s"""
+       |def foo[A](a: A)(b: A)(c: A): A = a
+       |${START}foo(1)("")(1.0)$END
+       |""".stripMargin,
+    "Int | String | Double"
+  )
+
+  def testInvariantConstraintInPreviousClause(): Unit = assertErrorsText(
+    prelude +
+      """
+        |def bar[A](f: Foo[A])(a: A): A = a
+        |bar(new Foo[Int] {})("")
+        |""".stripMargin,
+    """Error("",Type mismatch, expected: Int, actual: String)"""
+  )
+
+  def testInvariantConstraintInPreviousClauseConforms(): Unit = doTest(
+    prelude +
+      s"""
+         |def bar[A](f: Foo[A])(a: A): A = a
+         |${START}bar(new Foo[CharSequence] {})("")$END
+         |//CharSequence
+         |""".stripMargin
+  )
+
+  def testInvariantConstraintInPreviousClauseNumericWidening(): Unit = doTest(
+    prelude +
+      s"""
+         |def bar[A](f: Foo[A])(a: A): A = a
+         |${START}bar(new Foo[Long] {})(1)$END
+         |//Long
+         |""".stripMargin
+  )
+
+  def testUpperBoundFromPreviousClause(): Unit = doTest(
+    prelude +
+      s"""
+         |def bar[A](c: Contra[A])(a: A): A = a
+         |${START}bar(new Contra[Any])(1)$END
+         |//Int
+         |""".stripMargin
+  )
+
+  def testUpperBoundFromPreviousClauseNarrowed(): Unit = doTest(
+    prelude +
+      s"""
+         |def bar[A](c: Contra[A])(a: A): A = a
+         |${START}bar(new Contra[CharSequence])("")$END
+         |//String
+         |""".stripMargin
+  )
+
+  def testUpperBoundFromPreviousClauseViolated(): Unit = assertErrorsText(
+    prelude +
+      """
+        |def bar[A](c: Contra[A])(a: A): A = a
+        |bar(new Contra[Int])("")
+        |""".stripMargin,
+    """Error("",Type mismatch, expected: Int, actual: String)"""
+  )
+
+  // an argument is checked against the constraints of the arguments before it in the same clause,
+  // the argument, which contradicts them, is reported
+  def testUpperBoundFromPreviousArgument(): Unit = doTest(
+    prelude +
+      s"""
+         |def bar[A](c: Contra[A], a: A): A = a
+         |${START}bar(new Contra[CharSequence], "")$END
+         |//String
+         |""".stripMargin
+  )
+
+  def testUpperBoundFromPreviousArgumentViolated(): Unit = assertErrorsText(
+    prelude +
+      """
+        |def bar[A](c: Contra[A], a: A): A = a
+        |bar(new Contra[Int], "")
+        |""".stripMargin,
+    """Error("",Type mismatch, expected: Int, actual: String)"""
+  )
+
+  def testLowerBoundFromPreviousArgumentViolated(): Unit = assertErrorsText(
+    prelude +
+      """
+        |def bar[A](a: A, c: Contra[A]): A = a
+        |bar("", new Contra[Int])
+        |""".stripMargin,
+    """Error(new Contra[Int],Type mismatch, expected: Contra[String], actual: Contra[Int])"""
+  )
+
+  def testInvariantConstraintInPreviousArgumentViolated(): Unit = assertErrorsText(
+    """
+      |class Inv[A]
+      |def bar[A](f: Inv[A], g: Inv[A]): A = ???
+      |bar(new Inv[Int], new Inv[String])
+      |""".stripMargin,
+    """Error(new Inv[String],Type mismatch, expected: Inv[Int], actual: Inv[String])"""
+  )
+
+  // `1.0` conforms to the declared bound `AnyVal`, only the constraint of the previous argument is contradicted
+  def testUpperBoundFromPreviousArgumentViolatedWithDeclaredBound(): Unit = assertErrorsText(
+    prelude +
+      """
+        |def bar[A <: AnyVal](c: Contra[A], a: A): A = a
+        |bar(new Contra[Int], 1.0)
+        |""".stripMargin,
+    """Error(1.0,Type mismatch, expected: Int, actual: Double)"""
+  )
+
+  // the arguments of every clause are checked against the bounds of the type parameters
+  def testDeclaredUpperBoundViolated(): Unit = assertErrorsText(
+    """
+      |def bar[A <: Int](a: A): A = a
+      |bar("")
+      |""".stripMargin,
+    """Error("",Type mismatch, expected: Int, actual: String)"""
+  )
+
+  def testUpperBoundFromExpectedTypeViolated(): Unit = assertErrorsText(
+    """
+      |def bar[A](a: A): A = a
+      |val r: Int = bar("")
+      |""".stripMargin,
+    """Error("",Type mismatch, expected: Int, actual: String)"""
+  )
+
+  // the invocation isn't typed again without the expected type, which only the argument contradicts, although its
+  // result could be converted to the expected type then, unlike when the result type can't conform to the expected
+  // type, see testExpectedTypeDisregardedForResultConversion
+  def testUpperBoundFromExpectedTypeViolatedWithResultConversion(): Unit = assertErrorsText(
+    """
+      |import scala.language.implicitConversions
+      |class Box[+T](t: T)
+      |def bar[A](a: A): Box[A] = new Box(a)
+      |given Conversion[Box[String], Box[Int]] = _ => new Box(1)
+      |val r: Box[Int] = bar("")
+      |""".stripMargin,
+    """Error("",Type mismatch, expected: Int, actual: String)"""
+  )
+
+  // the expected type is disregarded, when the result type can't conform to it, here because of `B >: Int`,
+  // so that the result is converted to it instead
+  def testExpectedTypeDisregardedForResultConversion(): Unit = checkTextHasNoErrors(
+    """
+      |import scala.language.implicitConversions
+      |class Meters(val v: Int)
+      |given Conversion[Int, Meters] = new Meters(_)
+      |val g: Meters = Option(1).getOrElse(???)
+      |""".stripMargin
+  )
+
+  // as above, with `A >: Int` from the preceding argument clause
+  def testExpectedTypeDisregardedForResultConversionAfterPreviousClause(): Unit = checkTextHasNoErrors(
+    """
+      |import scala.language.implicitConversions
+      |class Meters(val v: Int)
+      |given Conversion[Int, Meters] = new Meters(_)
+      |def foo[A](a: A)(b: A): A = a
+      |val m: Meters = foo(1)(2)
+      |""".stripMargin
+  )
+
+  // the disregarded expected type doesn't affect the arguments either, `n` isn't converted to `Meters`
+  def testExpectedTypeDisregardedForArguments(): Unit = doTest(
+    s"""
+       |import scala.language.implicitConversions
+       |class Meters(val v: Int)
+       |given Conversion[Int, Meters] = new Meters(_)
+       |val n: Int = 2
+       |val g: Meters = Option(1).getOrElse(${START}n$END)
+       |//Int
+       |""".stripMargin
+  )
+
+  def testExpectedTypeDisregardedForArgumentsHighlighting(): Unit = checkTextHasNoErrors(
+    """
+      |import scala.language.implicitConversions
+      |class Meters(val v: Int)
+      |given Conversion[Int, Meters] = new Meters(_)
+      |val g: Meters = Option(1).getOrElse(2)
+      |""".stripMargin
+  )
+
+  // only the last argument clause is constrained by the expected type, `A >: String` from the first one contradicts it
+  def testExpectedTypeDisregardedAfterContradictingPreviousClause(): Unit = assertErrorsText(
+    """
+      |def foo[A](a: A)(b: A): A = a
+      |val r: Int = foo("")(1)
+      |""".stripMargin,
+    """Error(foo("")(1),Expression of type Int | String doesn't conform to expected type Int)"""
+  )
+
+  // the implicit arguments are searched for with the result type constrained by the expected type, the invocation
+  // isn't typed again without the expected type, when the search fails
+  def testImplicitSearchWithExpectedType(): Unit = assertErrorsText(
+    """
+      |import scala.language.implicitConversions
+      |class Meters(val v: Int)
+      |given Conversion[Int, Meters] = new Meters(_)
+      |trait TC[A]
+      |given TC[Int] = new TC[Int] {}
+      |def make[A](x: Int)(using tc: TC[A]): A = ???
+      |val m: Meters = make(1)
+      |""".stripMargin,
+    """Error(make(1),No implicit arguments of type: TC[Meters])"""
+  )
+
+  def testCovariantFromPreviousClause(): Unit = doEquivalenceTest(
+    prelude +
+      s"""
+         |def bar[A](c: Co[A])(a: A): A = a
+         |${START}bar(new Co[Int])("")$END
+         |""".stripMargin,
+    "Int | String"
+  )
+
+  def testArgumentDependingOnTypeParameter(): Unit = doEquivalenceTest(
+    s"""
+       |def foo[A](a: A)(b: List[A]): A = a
+       |${START}foo(1)(List(""))$END
+       |""".stripMargin,
+    "Int | String"
+  )
+
+  def testDefaultArgument(): Unit = doEquivalenceTest(
+    s"""
+       |def foo[A](a: A)(b: A = "x"): A = a
+       |${START}foo(1)()$END
+       |""".stripMargin,
+    "Int | String"
+  )
+
+  def testConstructor(): Unit = doEquivalenceTest(
+    s"""
+       |class C[A](a: A)(b: A)
+       |${START}new C(1)("")$END
+       |""".stripMargin,
+    "C[Int | String]"
+  )
+
+  def testExtension(): Unit = doEquivalenceTest(
+    s"""
+       |extension [A](a: A) def ext(b: A): A = a
+       |${START}1.ext("")$END
+       |""".stripMargin,
+    "Int | String"
+  )
+
+  def testExtensionHighlighting(): Unit = checkTextHasNoErrors(
+    """
+      |extension [A](a: A) def ext(b: A): A = a
+      |extension [A](a: A) def ===(b: A): Boolean = true
+      |val r1: Int | String = 1.ext("")
+      |val r2 = 1 === ""
+      |""".stripMargin
+  )
+
+  // the type parameters of an extension, which the receiver constrains, are type parameters of the reference to
+  // the extension method, with the bounds narrowed by the receiver
+
+  def testExtensionWithoutArguments(): Unit = doTest(
+    s"""
+       |extension [A](a: A) def twice: List[A] = List(a, a)
+       |${START}1.twice$END
+       |//List[Int]
+       |""".stripMargin
+  )
+
+  def testExtensionEtaExpansion(): Unit = doTest(
+    s"""
+       |extension [A](a: A) def ext(b: A): A = a
+       |val f = ${START}1.ext$END
+       |//Int => Int
+       |""".stripMargin
+  )
+
+  def testExtensionExplicitTypeArguments(): Unit = doTest(
+    s"""
+       |extension [A](a: A) def pair[B](b: B): (A, B) = (a, b)
+       |${START}1.pair[String]("")$END
+       |//(Int, String)
+       |""".stripMargin
+  )
+
+  def testExtensionExplicitTypeArgumentsDeferred(): Unit = doEquivalenceTest(
+    s"""
+       |extension [A](a: A) def both[B](b: B, c: A): (A, B) = (a, b)
+       |${START}1.both[String]("", "")$END
+       |""".stripMargin,
+    "(Int | String, String)"
+  )
+
+  def testExtensionUpperBoundFromReceiverViolated(): Unit = assertErrorsText(
+    prelude +
+      """
+        |extension [A](c: Contra[A]) def put(a: A): A = a
+        |new Contra[Int].put("")
+        |""".stripMargin,
+    """Error("",Type mismatch, expected: Int, actual: String)"""
+  )
+
+  // a higher-kinded type parameter is constrained by the receiver, as any other one, `F` is the lub of `List` and
+  // `Vector` here
+  def testExtensionHigherKindedTypeParameter(): Unit = checkTextHasNoErrors(
+    """
+      |extension [F[_], A](fa: F[A]) def combine(fb: F[A]): F[A] = fa
+      |val r1: Seq[Int]          = List(1).combine(Vector(2))
+      |val r2: Seq[Int | String] = List(1).combine(Vector(""))
+      |""".stripMargin
+  )
+
+  def testExtensionHigherKindedTypeParameterFromExpectedType(): Unit = assertErrorsText(
+    """
+      |extension [F[_], A](fa: F[A]) def combine(fb: F[A]): F[A] = fa
+      |val r: List[Int] = List(1).combine(Vector(2))
+      |""".stripMargin,
+    """Error(Vector(2),Type mismatch, expected: List[Int], actual: Vector[Int])"""
+  )
+
+  def testHigherKindedTypeParameter(): Unit = checkTextHasNoErrors(
+    """
+      |def combine[F[_], A](fa: F[A])(fb: F[A]): F[A] = fa
+      |val r1: Seq[Int]          = combine(List(1))(Vector(2))
+      |val r2: Seq[Int | String] = combine(List(1))(Vector(""))
+      |""".stripMargin
+  )
+
+  // the arguments of a higher-kinded type parameter are compared with the variances of the type constructor it is
+  // bound to, rather than with its own, e.g. `List[Int] <: F[A]` only gives `A >: Int`, since `List` is covariant
+  def testHigherKindedTypeParameterArgumentsCovariant(): Unit = checkTextHasNoErrors(
+    """
+      |def c1[F[_], A](fa: F[A], fb: F[A]): F[A] = fa
+      |val r: Seq[Int | String] = c1(List(1), Vector(""))
+      |""".stripMargin
+  )
+
+  def testHigherKindedTypeParameterArgumentsInvariant(): Unit = assertErrorsText(
+    """
+      |class Inv[A]
+      |def c1[F[_], A](fa: F[A], fb: F[A]): F[A] = fa
+      |val e = c1(new Inv[Int], new Inv[String])
+      |""".stripMargin,
+    """Error(new Inv[String],Type mismatch, expected: Inv[Int], actual: Inv[String])"""
+  )
+
+  def testExtensionFunctionLiteralParameterType(): Unit = doTest(
+    s"""
+       |extension [A](a: A) def ext(f: A => Int): Int = 1
+       |1.ext(x => ${START}x$END + 1)
+       |//Int
+       |""".stripMargin
+  )
+
+  def testExtensionFunctionLiteralInstantiates(): Unit = assertErrorsText(
+    """
+      |extension [A](a: A) def ext(f: A => Int)(b: A): A = a
+      |1.ext(x => 1)("")
+      |""".stripMargin,
+    """Error("",Type mismatch, expected: Int, actual: String)"""
+  )
+
+  // The uninstantiated type parameters of a qualifier are type parameters of the selected member, the bounds of the
+  // type parameters of the member, which refer to them, are kept, e.g. `A >: T`, which the receiver `get` narrows the
+  // type parameter of the extension to, so that `A` is instantiated to `S`, which the expected type instantiates `T` to
+
+  private val statePrelude =
+    """
+      |class State[S, +A]
+      |extension [S, A](st: State[S, A]) def flatMap[B](f: A => State[S, B]): State[S, B] = ???
+      |def get[T]: State[T, T] = ???
+      |def set[S](s: S): State[S, Unit] = ???
+      |""".stripMargin
+
+  def testExtensionTypeParameterBoundedByQualifierTypeParameter(): Unit = doTest(
+    statePrelude +
+      s"""
+         |def modify[S](f: S => S): State[S, Unit] = get.flatMap(s => set(f(${START}s$END)))
+         |//S
+         |""".stripMargin
+  )
+
+  def testExtensionTypeParameterBoundedByQualifierTypeParameterHighlighting(): Unit = checkTextHasNoErrors(
+    statePrelude +
+      """
+        |def modify[S](f: S => S): State[S, Unit] = get.flatMap(s => set(f(s)))
+        |""".stripMargin
+  )
+
+  // the bound `V1 >: V` of `+` refers to the type parameter `V` of the qualifier `new HashMap`
+  def testMemberTypeParameterBoundedByQualifierTypeParameter(): Unit = doTest(
+    s"""
+       |import scala.collection.immutable.HashMap
+       |${START}new HashMap + (1 -> 2)$END
+       |//HashMap[Int, Int]
+       |""".stripMargin
+  )
+
+  def testMemberTypeParameterBoundedByQualifierTypeParameterUpdated(): Unit = doTest(
+    s"""
+       |import scala.collection.immutable.HashMap
+       |${START}(new HashMap).updated(1, "a")$END
+       |//HashMap[Int, String]
+       |""".stripMargin
+  )
+
+  def testEtaExpansion(): Unit = doTest(
+    prelude +
+      s"""
+         |val r = ${START}foo(1)$END
+         |//Int => Int
+         |""".stripMargin
+  )
+
+  def testEtaExpansionWithExpectedType(): Unit = checkTextHasNoErrors(
+    prelude +
+      """
+        |val r: String => Any = foo(1)
+        |""".stripMargin
+  )
+
+  def testFunctionLiteralParameterType(): Unit = doTest(
+    s"""
+       |def foo[A](a: A)(f: A => Int): A = a
+       |foo(1)(x => ${START}x$END + 1)
+       |//Int
+       |""".stripMargin
+  )
+
+  def testFunctionLiteralInstantiates(): Unit = assertErrorsText(
+    s"""
+       |def foo[A](a: A)(f: A => Int)(b: A): A = a
+       |foo(1)(x => 1)("")
+       |""".stripMargin,
+    """Error("",Type mismatch, expected: Int, actual: String)"""
+  )
+
+  def testFunctionLiteralInstantiatesNested(): Unit = assertErrorsText(
+    s"""
+       |def foo[A](a: A)(f: List[A] => Int)(b: A): A = a
+       |foo(1)(x => 1)("")
+       |""".stripMargin,
+    """Error("",Type mismatch, expected: Int, actual: String)"""
+  )
+
+  def testFunctionLiteralInstantiatesContravariant(): Unit = assertErrorsText(
+    prelude +
+      s"""
+         |def bar[A](a: A)(f: Contra[A] => Int)(b: A): A = a
+         |bar(1)(x => 1)("")
+         |""".stripMargin,
+    """Error("",Type mismatch, expected: Int, actual: String)"""
+  )
+
+  // the type parameters, which the bound a type parameter is instantiated to refers to, are instantiated as well,
+  // see `IsFullyDefinedAccumulator` in dotty
+
+  def testFunctionLiteralInstantiatesToUpperBoundOfOtherTypeParameter(): Unit = doTest(
+    s"""
+       |def foo[A, B <: A](a: A, f: B => Int): B = ???
+       |foo(1, x => ${START}x$END.hashCode)
+       |//Int
+       |""".stripMargin
+  )
+
+  def testFunctionLiteralInstantiatesOtherTypeParameter(): Unit = assertErrorsText(
+    """
+      |def bar[A, B <: A](a: A, f: B => Int, c: A): A = a
+      |bar(1, x => 1, "")
+      |""".stripMargin,
+    """Error("",Type mismatch, expected: Int, actual: String)"""
+  )
+
+  def testFunctionLiteralInstantiatesToLowerBoundOfOtherTypeParameter(): Unit = doTest(
+    s"""
+       |def qux[A, B >: List[A]](a: A, f: B => Int): B = ???
+       |qux(1, x => ${START}x$END.size)
+       |//List[Int]
+       |""".stripMargin
+  )
+
+  // a type parameter, the upper bound of which refers to the type parameter itself, is instantiated from below
+
+  def testFunctionLiteralInstantiatesFBoundedTypeParameter(): Unit = doTest(
+    s"""
+       |trait Ord[A]
+       |def baz[A <: Ord[A]](f: A => Int): A = ???
+       |baz(x => ${START}x$END.hashCode)
+       |//Nothing
+       |""".stripMargin
+  )
+
+  def testFunctionLiteralInstantiatesFBoundedTypeParameterConstrained(): Unit = doTest(
+    s"""
+       |trait Ord[A]
+       |class D extends Ord[D]
+       |def baz[A <: Ord[A]](a: A, f: A => Int): A = a
+       |baz(new D, x => ${START}x$END.hashCode)
+       |//D
+       |""".stripMargin
+  )
+
+  def testFunctionLiteralWithExplicitParameterType(): Unit = doEquivalenceTest(
+    s"""
+       |def foo[A](a: A)(f: A => Int)(b: A): A = a
+       |${START}foo(1)((x: Any) => 1)("")$END
+       |""".stripMargin,
+    "Int | String"
+  )
+
+  def testFunctionLiteralResultType(): Unit = doEquivalenceTest(
+    s"""
+       |def foo[A, B](a: A)(f: Int => B)(b: B): B = b
+       |${START}foo(1)(x => 1)("")$END
+       |""".stripMargin,
+    "Int | String"
+  )
+
+  def testFunctionLiteralPartiallyTyped(): Unit = assertErrorsText(
+    s"""
+       |def foo[A, B](a: A, b: B)(f: (A, B) => Int)(a2: A, b2: B): (A, B) = (a, b)
+       |foo(1, 1)((x: Any, y) => 1)("", "")
+       |""".stripMargin,
+    """Error("",Type mismatch, expected: Int, actual: String)"""
+  )
+
+  // The arguments of a clause are typed in the order of the parameters, a function literal instantiates the type
+  // parameters from the preceding arguments only, see `reorder` and `matchArgs` in dotty's `Applications`
+
+  private val sameClausePrelude = "def foo[A](a: A, f: A => Int, b: A): A = a\n"
+
+  def testFunctionLiteralInstantiatesForFollowingArgument(): Unit = assertErrorsText(
+    sameClausePrelude + """foo(1, x => 1, "")""",
+    """Error("",Type mismatch, expected: Int, actual: String)"""
+  )
+
+  def testFunctionLiteralParameterTypeFromPrecedingArguments(): Unit = doTest(
+    sameClausePrelude +
+      s"""foo(1, x => ${START}x$END, "")
+         |//Int""".stripMargin
+  )
+
+  def testExpectedTypeAfterFunctionLiteral(): Unit = doTest(
+    sameClausePrelude +
+      s"""foo(1, x => 1, $START""$END)
+         |//expected: Int""".stripMargin
+  )
+
+  def testNumericWideningAfterFunctionLiteral(): Unit = doTest(
+    sameClausePrelude +
+      s"""${START}foo(1L, x => 1, 1)$END
+         |//Long""".stripMargin
+  )
+
+  def testImplicitConversionAfterFunctionLiteral(): Unit = checkTextHasNoErrors(
+    sameClausePrelude +
+      """import scala.language.implicitConversions
+        |class B
+        |implicit def s2b(s: String): B = new B
+        |val r: B = foo(new B, x => 1, "s")
+        |""".stripMargin
+  )
+
+  def testFunctionLiteralAfterAllArguments(): Unit = doEquivalenceTest(
+    s"""def foo[A](a: A, b: A, f: A => Int): A = a
+       |foo(1, "", x => ${START}x$END.hashCode)
+       |""".stripMargin,
+    "Int | String"
+  )
+
+  def testFunctionLiteralFirst(): Unit = doTest(
+    s"""def foo[A](f: A => Int, a: A): A = a
+       |foo(x => ${START}x$END.hashCode, 1)
+       |//Any""".stripMargin
+  )
+
+  def testNamedArgumentsInParameterOrder(): Unit = assertErrorsText(
+    sameClausePrelude + """foo(b = 1L, f = x => 1, a = 1)""",
+    """Error(1L,Type mismatch, expected: Int, actual: Long)"""
+  )
+
+  def testNamedArgumentsInParameterOrderParameterType(): Unit = doTest(
+    sameClausePrelude +
+      s"""foo(b = 1L, f = x => ${START}x$END, a = 1)
+         |//Int""".stripMargin
+  )
+
+  def testDefaultArgumentBeforeFunctionLiteral(): Unit = assertErrorsText(
+    """def foo[A](a: A = 1, f: A => Int, b: A): A = a
+      |foo(f = x => 1, b = "")
+      |""".stripMargin,
+    """Error("",Type mismatch, expected: Int, actual: String)"""
+  )
+
+  def testOverloadNarrowedByFollowingArgument(): Unit = checkTextHasNoErrors(
+    """def foo(a: Int, g: Int => Int, b: Int): Int = 1
+      |def foo(a: Int, g: String => Int, b: String): Int = 2
+      |val r = foo(1, x => x.length, "")
+      |""".stripMargin
+  )
+
+  // The arguments found for a using clause constrain the type parameters, as any arguments do. Only the type
+  // parameters, which the preceding argument clauses constrain and which the using clause refers to, are instantiated
+  // before the search, see `tvarsInParams` and `instantiateSelected` in dotty's `Inferencing`
+
+  private val usingPrelude =
+    """
+      |trait Foo[+A]
+      |given Foo[Int] = ???
+      |""".stripMargin
+
+  def testLeadingUsingClause(): Unit = doEquivalenceTest(
+    usingPrelude +
+      s"""
+         |def foo[A](using Foo[A])(a: A): A = a
+         |${START}foo("")$END
+         |""".stripMargin,
+    "Int | String"
+  )
+
+  def testLeadingUsingClauseHighlighting(): Unit = checkTextHasNoErrors(
+    usingPrelude +
+      """
+        |def foo[A](using Foo[A])(a: A): Int = 1
+        |val r = foo("")
+        |""".stripMargin
+  )
+
+  def testLeadingUsingClauseInvariant(): Unit = assertErrorsText(
+    """
+      |trait TC[X]
+      |given TC[Int] = ???
+      |def foo[A](using TC[A])(a: A): A = a
+      |foo("")
+      |""".stripMargin,
+    """Error("",Type mismatch, expected: Int, actual: String)"""
+  )
+
+  def testUsingClauseAfterUsingClauseInstantiates(): Unit = assertErrorsText(
+    usingPrelude +
+      """
+        |def foo[A](using Foo[A])(using Foo[A])(a: A): A = a
+        |foo("")
+        |""".stripMargin,
+    """Error("",Type mismatch, expected: Int, actual: String)"""
+  )
+
+  def testUsingClauseInstantiatesCovariant(): Unit = assertErrorsText(
+    usingPrelude +
+      """
+        |def foo[A](a: A)(using Foo[A])(b: A): A = a
+        |foo(1)("")
+        |""".stripMargin,
+    """Error("",Type mismatch, expected: Int, actual: String)"""
+  )
+
+  def testUsingClauseConstrainsOtherTypeParameters(): Unit = doEquivalenceTest(
+    usingPrelude +
+      s"""
+         |def foo[A, B](a: A)(using Foo[B])(b: B): B = b
+         |${START}foo(1)("")$END
+         |""".stripMargin,
+    "Int | String"
+  )
+
+  def testUsingClauseNotReferringToTypeParameter(): Unit = doEquivalenceTest(
+    usingPrelude +
+      s"""
+         |def foo[A](a: A)(using Foo[Int])(b: A): A = a
+         |${START}foo(1)("")$END
+         |""".stripMargin,
+    "Int | String"
+  )
+
+  def testUsingClauseLast(): Unit = doTest(
+    s"""
+       |def foo[A](a: A)(using Ordering[A]): A = a
+       |${START}foo(1)$END
+       |//Int
+       |""".stripMargin
+  )
+
+  def testUsingClauseLastUpperBound(): Unit = doTest(
+    s"""
+       |def foo[A](f: A => Unit)(using Ordering[A]): A = ???
+       |${START}foo((x: Int) => ())$END
+       |//Int
+       |""".stripMargin
+  )
+
+  def testUsingClauseInstantiates(): Unit = assertErrorsText(
+    s"""
+       |def foo[A](a: A)(using Ordering[A])(b: A): A = a
+       |foo(1)("")
+       |""".stripMargin,
+    """Error("",Type mismatch, expected: Int, actual: String)"""
+  )
+
+  def testUsingClauseDoesNotInstantiateOthers(): Unit = doTest(
+    s"""
+       |trait TC[X]
+       |given TC[String] = ???
+       |def foo[A, B](a: A)(using TC[B])(b: B): (A, B) = (a, b)
+       |${START}foo(1)("")$END
+       |//(Int, String)
+       |""".stripMargin
+  )
+
+  // only the upper bound of `A >: Int <: AnyVal` is constrained by the first clause, so `A` is maximized
+  def testUsingClauseInstantiatesToUpperBound(): Unit = doTest(
+    prelude +
+      s"""
+         |trait TC[X]
+         |given TC[AnyVal] = ???
+         |def bar[A >: Int](c: Contra[A])(using TC[A])(b: A): A = b
+         |${START}bar(new Contra[AnyVal])(true)$END
+         |//AnyVal
+         |""".stripMargin
+  )
+
+  def testUsingClauseInstantiatesToUpperBoundHighlighting(): Unit = checkTextHasNoErrors(
+    prelude +
+      """
+        |trait TC[X]
+        |given TC[AnyVal] = ???
+        |def bar[A >: Int](c: Contra[A])(using TC[A])(b: A): A = b
+        |val r = bar(new Contra[AnyVal])(true)
+        |""".stripMargin
+  )
+
+  // the extension receiver is an applied argument clause, so `A >: Int` from it instantiates `A` before the search
+  def testExtensionUsingClauseInstantiates(): Unit = assertErrorsText(
+    usingPrelude +
+      """
+        |extension [A](x: A) def ext(using Foo[A])(b: A): A = b
+        |1.ext("")
+        |""".stripMargin,
+    """Error("",Type mismatch, expected: Int, actual: String)"""
+  )
+
+  // no argument clause is applied before the search, so `A` isn't instantiated, although the expected type
+  // constrains it to `A <: AnyVal`
+  def testLeadingUsingClauseUpperBoundFromExpectedType(): Unit = doTest(
+    s"""
+       |trait TC[X]
+       |given TC[Int] = ???
+       |def bar[A](using TC[A])(a: A): A = a
+       |val r: AnyVal = ${START}bar(1)$END
+       |//Int
+       |""".stripMargin
+  )
+
+  def testLeadingUsingClauseUpperBoundFromExpectedTypeHighlighting(): Unit = checkTextHasNoErrors(
+    """
+      |trait TC[X]
+      |given TC[Int] = ???
+      |def bar[A](using TC[A])(a: A): A = a
+      |val r: AnyVal = bar(1)
+      |""".stripMargin
+  )
+
+  // A type parameter, which only occurs in the bound of another one, which the using clause refers to, isn't
+  // instantiated before the search. The other one is searched for with its bound, in which the type parameter is
+  // approximated by its bounds, so that their parts are in the implicit scope, see `wildApprox` in dotty's
+  // `ProtoTypes` (dotty's test i1857)
+
+  private val boundPrelude =
+    """
+      |trait CommandeerDSL[Host]
+      |object CommandeerDSL {
+      |  def apply[Host, DSL <: CommandeerDSL[Host]](host: Host)(implicit dsl: DSL): DSL = dsl
+      |}
+      |trait Foo
+      |object Foo { implicit val fooDSL: FooDSL = new FooDSL {} }
+      |trait FooDSL extends CommandeerDSL[Foo]
+      |""".stripMargin
+
+  def testUsingClauseTypeParameterInBoundOfOther(): Unit = doTest(
+    boundPrelude +
+      s"""
+         |${START}CommandeerDSL(null.asInstanceOf[Foo])$END
+         |//FooDSL
+         |""".stripMargin
+  )
+
+  def testUsingClauseTypeParameterInBoundOfOtherHighlighting(): Unit = checkTextHasNoErrors(
+    boundPrelude +
+      """
+        |val kevin = CommandeerDSL(null.asInstanceOf[Foo])
+        |""".stripMargin
+  )
+
+  def testUsingClauseTypeParameterInBoundOfOtherAboveLowerBoundHighlighting(): Unit = checkTextHasNoErrors(
+    anyDSLPrelude +
+      """
+        |def viaBound[Host, DSL <: CDSL[Host]](host: Host)(using dsl: DSL): Host = host
+        |val b = viaBound(new Foo)
+        |""".stripMargin
+  )
+
+  // unlike `Host`, which the using clause refers to directly, so that it is instantiated before the search
+  def testUsingClauseTypeParameterInstantiatedToLowerBound(): Unit = assertErrorsText(
+    anyDSLPrelude +
+      """
+        |def direct[Host](host: Host)(using dsl: CDSL[Host]): Host = host
+        |val d = direct(new Foo)
+        |""".stripMargin,
+    """Error(direct(new Foo),No implicit arguments of type: CDSL[Foo])"""
+  )
+
+  def testUsingClauseTypeParameterInBoundOfOtherFromExpectedType(): Unit = checkTextHasNoErrors(
+    """
+      |trait CDSL[+H]
+      |trait Bar
+      |object Bar { implicit val barDSL: CDSL[Bar] = new CDSL[Bar] {} }
+      |def app2[Host, DSL <: CDSL[Host]](implicit dsl: DSL): DSL = dsl
+      |val e4: CDSL[Bar] = app2
+      |""".stripMargin
+  )
+
+  // the prototype of an argument has the bound, in which the other type parameter is approximated by its bounds
+  def testFunctionLiteralParameterTypeFromBoundOfTypeParameter(): Unit = doTest(
+    s"""
+       |def h[A, F <: A => Int](a: A)(f: F): F = f
+       |h(1)(x => ${START}x$END + 1)
+       |//Int
+       |""".stripMargin
+  )
+
+  // Option.fold[B](ifEmpty: => B)(f: A => B): B, the parameter type of `f` doesn't refer to `B`,
+  // so `B` is inferred from both clauses
+
+  def testOptionFoldNone(): Unit = doTest(
+    prelude +
+      s"""
+         |${START}opt.fold(None)(x => Some(x))$END
+         |//Option[Int]
+         |""".stripMargin
+  )
+
+  def testOptionFoldNoneHighlighting(): Unit = checkTextHasNoErrors(
+    prelude +
+      """
+        |val r1: Option[Int] = opt.fold(None)(x => Some(x))
+        |val r2 = opt.fold(None)(x => Some(x)).map(_ + 1)
+        |""".stripMargin
+  )
+
+  def testOptionFoldNoneToOtherType(): Unit = doTest(
+    prelude +
+      s"""
+         |${START}opt.fold(None)(x => Some(x.toString))$END
+         |//Option[String]
+         |""".stripMargin
+  )
+
+  def testOptionFoldNonePlaceholder(): Unit = doTest(
+    prelude +
+      s"""
+         |${START}opt.fold(None)(Some(_))$END
+         |//Option[Int]
+         |""".stripMargin
+  )
+
+  def testOptionFoldOptionEmpty(): Unit = doTest(
+    prelude +
+      s"""
+         |${START}opt.fold(Option.empty)(x => Some(x))$END
+         |//Option[Int]
+         |""".stripMargin
+  )
+
+  def testOptionFoldListEmpty(): Unit = doTest(
+    prelude +
+      s"""
+         |${START}opt.fold(List.empty)(x => List(x.toString))$END
+         |//List[String]
+         |""".stripMargin
+  )
+
+  def testOptionFoldNil(): Unit = doTest(
+    prelude +
+      s"""
+         |${START}opt.fold(Nil)(x => List(x))$END
+         |//List[Int]
+         |""".stripMargin
+  )
+
+  def testFoldLeftNoneWithExplicitParameterType(): Unit = doTest(
+    prelude +
+      s"""
+         |${START}lst.foldLeft(None)((acc: Option[Int], x) => Some(x))$END
+         |//Option[Int]
+         |""".stripMargin
+  )
+
+  def testFoldLeftListEmptyWithExplicitParameterType(): Unit = doTest(
+    prelude +
+      s"""
+         |${START}lst.foldLeft(List.empty)((acc: List[String], x) => x.toString :: acc)$END
+         |//List[String]
+         |""".stripMargin
+  )
+}
+
+/**
+ * The known limitations of [[Scala3DeferredTypeParameterInstantiationTest]], the expected results are the compiler's.
+ * These tests pass, as long as the results differ, move a test there, once it fails.
+ */
+class Scala3DeferredTypeParameterInstantiationFailingTest extends DeferredTypeParameterInstantiationTestBase {
+  override protected def supportedIn(version: ScalaVersion): Boolean =
+    version >= LatestScalaVersions.Scala_3_0
+
+  override protected def shouldPass: Boolean = false
+
+  // The type parameters, which are instantiated before an implicit search, are those, the bounds of which differ from
+  // the declared ones (see `typeParametersInstantiatedForImplicitSearch` in `InferUtil`), rather than those, which
+  // occur in the parameter types of the preceding argument clauses, as in dotty (see `tvarsInParams` in dotty's
+  // `Inferencing`). So a type parameter, the bounds of which are narrowed otherwise, e.g. by the expected type or by
+  // substitution, is instantiated as well.
+
+  // `A` doesn't occur in the preceding argument clause, so it isn't instantiated before the search, although
+  // its upper bound `T` is substituted by `AnyVal`
+  def testUsingClauseSubstitutedUpperBound(): Unit = doTest(
+    s"""
+       |trait TC[X]
+       |given TC[Int] = ???
+       |class C[T] { def foo[A <: T](a: Int)(using TC[A])(b: A): A = b }
+       |${START}new C[AnyVal].foo(0)(1)$END
+       |//Int
+       |""".stripMargin
+  )
+
+  def testUsingClauseSubstitutedUpperBoundHighlighting(): Unit = checkTextHasNoErrors(
+    """
+      |trait TC[X]
+      |given TC[Int] = ???
+      |class C[T] { def foo[A <: T](a: Int)(using TC[A])(b: A): A = b }
+      |val r = new C[AnyVal].foo(0)(1)
+      |""".stripMargin
+  )
+
+  // `A` doesn't occur in the preceding argument clause, so it isn't instantiated before the search, although
+  // the expected type constrains it to `A <: AnyVal`
+  def testUsingClauseUpperBoundFromExpectedType(): Unit = doTest(
+    s"""
+       |trait TC[X]
+       |given TC[Int] = ???
+       |def make[A](x: Int)(using TC[A]): A = ???
+       |val r: AnyVal = ${START}make(1)$END
+       |//Int
+       |""".stripMargin
+  )
+
+  def testUsingClauseUpperBoundFromExpectedTypeHighlighting(): Unit = checkTextHasNoErrors(
+    """
+      |trait TC[X]
+      |given TC[Int] = ???
+      |def make[A](x: Int)(using TC[A]): A = ???
+      |val r: AnyVal = make(1)
+      |""".stripMargin
+  )
+
+  // A bound, which refers to another type parameter, isn't solved together with the constraints on that type
+  // parameter: the solution of the constraints of the clause alone is substituted into it, see
+  // `constraintsWithTypeParameterBounds` in `InferUtil`, while dotty keeps the bound in the constraint
+
+  // `Host = String` from the last clause is substituted into `DSL <: CDSL[Host]`, which contradicts `DSL >: CDSL[Bar]`
+  def testUsingClauseTypeParameterInBoundOfOtherNotInstantiated(): Unit = doEquivalenceTest(
+    s"""
+       |trait CDSL[+H]
+       |trait Bar
+       |object Bar { implicit val barDSL: CDSL[Bar] = new CDSL[Bar] {} }
+       |def app[Host, DSL <: CDSL[Host]](host: Host)(using dsl: DSL)(h: Host): Host = h
+       |${START}app(null.asInstanceOf[Bar])("")$END
+       |""".stripMargin,
+    "Bar | String"
+  )
+
+  // the found `DSL >: CDSL[Any]` doesn't constrain `Host` through the bound `DSL <: CDSL[Host]`
+  def testUsingClauseTypeParameterInBoundOfOtherAboveLowerBound(): Unit = doTest(
+    anyDSLPrelude +
+      s"""
+         |def viaBound[Host, DSL <: CDSL[Host]](host: Host)(using dsl: DSL): Host = host
+         |${START}viaBound(new Foo)$END
+         |//Any
+         |""".stripMargin,
+    failIfNoAnnotatorErrorsInFileIfTestIsSupposedToFail = false
+  )
+
+  // The compiler leaves the type parameters of the qualifier of a selection, which occur non-variantly in its type,
+  // uninstantiated (see `interpolateTypeVars` in dotty's `Inferencing`), so that the arguments of the selected member
+  // constrain them, e.g. `B` in `(A => B) => B`, the result type of `fold0` below, while the plugin instantiates them
+  // before the member is selected, see `OpenTypeVariables` (the examples of SCL-19251)
+
+  private val foldOpsPrelude =
+    """
+      |implicit class OptionOps[A](val that: Option[A]) {
+      |  def fold0[B](ifEmpty: => B): (A => B) => B = that.fold(ifEmpty)
+      |}
+      |implicit class SeqOps[A](val that: Seq[A]) {
+      |  def foldLeft0[B](z: B): ((B, A) => B) => B = that.foldLeft(z)
+      |}
+      |""".stripMargin
+
+  def testQualifierTypeParameterFromMemberArgument(): Unit = doTest(
+    foldOpsPrelude +
+      s"""
+         |${START}Option(1).fold0(List.empty).apply(_ => List("string"))$END
+         |//List[String]
+         |""".stripMargin,
+    failIfNoAnnotatorErrorsInFileIfTestIsSupposedToFail = false
+  )
+
+  def testQualifierTypeParameterFromMemberArgumentWithExpectedType(): Unit = checkTextHasNoErrors(
+    foldOpsPrelude +
+      """
+        |val v4: List[Int] = Seq(1).foldLeft0(List.empty).apply((acc, x) => acc :+ x)
+        |""".stripMargin
+  )
+
+  // the type parameter `R` of the implicit conversion is constrained by the argument of `execute` (SCL-23573)
+  def testImplicitConversionTypeParameterFromMemberArgument(): Unit = checkTextHasNoErrors(
+    """
+      |case class Context(ctx: String)
+      |implicit class ContextOps[R >: Null](c: Context) {
+      |  def execute(f: Context ?=> R): R = f(using c)
+      |}
+      |val c = Context("Here")
+      |val r: String = c.execute { "result: " + summon[Context].ctx }
+      |""".stripMargin
+  )
+
+  // `T` of `fresh` is constrained by the receiver of the extension, `accept[String | Int](fresh[String])(42)`
+  def testExtensionReceiverTypeParameterFromMemberArgument(): Unit = checkTextHasNoErrors(
+    """
+      |class Entry[-K, +V]
+      |extension [V](entry: Entry[String, V]) {
+      |  def accept(value: V): V = value
+      |}
+      |def fresh[T]: Entry[T, T] = ???
+      |val inferred: String | Int = fresh.accept(42)
+      |""".stripMargin
+  )
+
+  // A parameter type, which refers to a preceding parameter of the same argument clause, isn't substituted
+  // by the type of its argument (SCL-23942)
+
+  def testParameterTypeDependentOnPrecedingParameter(): Unit = checkTextHasNoErrors(
+    """
+      |trait Animal:
+      |  type Food
+      |class Dog extends Animal:
+      |  type Food = DogFood
+      |class DogFood
+      |def feedAnimal[A <: Animal](animal: A, food: animal.Food): Unit = ???
+      |val f = feedAnimal(new Dog, new DogFood)
+      |""".stripMargin
+  )
+
+  def testUsingParameterTypeDependentOnPrecedingUsingParameter(): Unit = checkTextHasNoErrors(
+    """
+      |import scala.deriving.Mirror
+      |def from[A](value: Product)(using mirror: Mirror.ProductOf[A], ev: value.type <:< mirror.MirroredElemTypes): A = ???
+      |case class P(i: Int, s: String)
+      |val t = (1, "a")
+      |val p = from[P](t)
+      |""".stripMargin
+  )
+}
+
+/**
+ * The parameter type `B` of the function literal in `foldLeft[B](z: B)(op: (B, A) => B)` is instantiated, before
+ * the function literal is typed. Since Scala 3.4 the instance type is "improved", when the type parameter appears
+ * invariantly in the expected type of the function literal: a singleton type or a reference to a module class is
+ * widened to its parents, `Nothing` in covariant positions is replaced by a fresh type variable, see
+ * `IsFullyDefinedAccumulator.improve` in dotty. So `B` is instantiated to `Option[?X]` rather than `None.type`.
+ */
+class Scala3FoldLeftImprovedInstantiationTest extends DeferredTypeParameterInstantiationTestBase {
+  override protected def supportedIn(version: ScalaVersion): Boolean =
+    version >= LatestScalaVersions.Scala_3_4
+
+  def testFoldLeftNone(): Unit = doTest(
+    prelude +
+      s"""
+         |${START}lst.foldLeft(None)((acc, x) => Some(x))$END
+         |//Option[Int]
+         |""".stripMargin
+  )
+
+  def testFoldLeftNoneHighlighting(): Unit = checkTextHasNoErrors(
+    prelude +
+      """
+        |val r: Option[Int] = lst.foldLeft(None)((acc, x) => Some(x))
+        |""".stripMargin
+  )
+
+  def testFoldLeftNoneUsingAccumulator(): Unit = doTest(
+    prelude +
+      s"""
+         |${START}lst.foldLeft(None)((acc, x) => acc.orElse(Some(x)))$END
+         |//Option[Int]
+         |""".stripMargin
+  )
+
+  def testFoldLeftNilUsingAccumulatorHighlighting(): Unit = checkTextHasNoErrors(
+    prelude +
+      """
+        |val r1: List[String] = lst.foldLeft(Nil)((acc, x) => acc :+ x.toString)
+        |val r2 = lst.foldLeft(Nil)((acc, x) => x :: acc).map(_ + 1)
+        |""".stripMargin
+  )
+
+  def testFoldLeftNil(): Unit = doTest(
+    prelude +
+      s"""
+         |${START}lst.foldLeft(Nil)((acc, x) => x :: acc)$END
+         |//List[Int]
+         |""".stripMargin
+  )
+
+  def testFoldRightNone(): Unit = doTest(
+    prelude +
+      s"""
+         |${START}lst.foldRight(None)((x, acc) => Some(x))$END
+         |//Option[Int]
+         |""".stripMargin
+  )
+}
+
+/**
+ * Before Scala 3.4 `B` in `foldLeft[B](z: B)(op: (B, A) => B)` is instantiated to the singleton type `None.type`.
+ */
+class Scala33FoldLeftInstantiationTest extends DeferredTypeParameterInstantiationTestBase {
+  override protected def supportedIn(version: ScalaVersion): Boolean =
+    version.languageLevel == LatestScalaVersions.Scala_3_3.languageLevel
+
+  def testFoldLeftNone(): Unit = assertErrorsText(
+    prelude +
+      """
+        |lst.foldLeft(None)((acc, x) => Some(x))
+        |""".stripMargin,
+    """Error(Some(x),Expression of type Some[Int] doesn't conform to expected type None.type)"""
+  )
+
+  def testOptionFoldNone(): Unit = doTest(
+    prelude +
+      s"""
+         |${START}opt.fold(None)(x => Some(x))$END
+         |//Option[Int]
+         |""".stripMargin
+  )
+}
+
+class Scala2TypeParameterInstantiationAfterEachClauseTest extends TypeInferenceTestBase {
+  override protected def supportedIn(version: ScalaVersion): Boolean =
+    version.isScala2
+
+  def testTwoClauses(): Unit = assertErrorsText(
+    """
+      |object Test {
+      |  def foo[A](a: A)(b: A): A = a
+      |  foo(1)("")
+      |}
+      |""".stripMargin,
+    """Error("",Type mismatch, expected: Int, actual: String)"""
+  )
+
+  def testUpperBoundFromPreviousClause(): Unit = doTest(
+    s"""
+       |object Test {
+       |  class Contra[-A]
+       |  def bar[A](c: Contra[A])(a: A): A = a
+       |  ${START}bar(new Contra[CharSequence])("")$END
+       |}
+       |//CharSequence
+       |""".stripMargin
+  )
+
+  def testCovariantFromPreviousClause(): Unit = assertErrorsText(
+    """
+      |object Test {
+      |  class Co[+A]
+      |  def bar[A](c: Co[A])(a: A): A = a
+      |  bar(new Co[Int])("")
+      |}
+      |""".stripMargin,
+    """Error("",Type mismatch, expected: Int, actual: String)"""
+  )
+
+  def testOptionFoldNone(): Unit = assertErrorsText(
+    """
+      |object Test {
+      |  val opt: Option[Int] = Some(1)
+      |  opt.fold(None)(x => Some(x))
+      |}
+      |""".stripMargin,
+    """Error(Some(x),Expression of type Some[Int] doesn't conform to expected type None.type)"""
+  )
+
+  def testExpectedTypeDisregardedForResultConversion(): Unit = checkTextHasNoErrors(
+    """
+      |object Test {
+      |  class Meters(val v: Int)
+      |  implicit def int2Meters(i: Int): Meters = new Meters(i)
+      |  val g: Meters = Option(1).getOrElse(???)
+      |}
+      |""".stripMargin
+  )
+}
