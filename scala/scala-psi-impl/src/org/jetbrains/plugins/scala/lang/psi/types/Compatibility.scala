@@ -624,6 +624,18 @@ object Compatibility {
     private var constraintAccumulator = ConstraintSystem.empty
     private val matched               = Seq.newBuilder[MatchedParameter]
 
+    /**
+     * Substitutes the parameters, which arguments are added for already, by the types of their arguments. In Scala 3
+     * a parameter type may refer to a preceding parameter of the same clause, e.g. `food: animal.Food` in
+     * `def feedAnimal[A <: Animal](animal: A, food: animal.Food)`, as to a parameter of a preceding clause, see
+     * `withSubstitutedType` in `MethodInvocationImpl`.
+     */
+    private var precedingArguments = ScSubstitutor.empty
+
+    private def addPrecedingArgument(param: Parameter, argumentType: ScType): Unit =
+      if (!param.isRepeated)
+        precedingArguments = precedingArguments.followed(ScSubstitutor.paramToType(Seq(param), Seq(argumentType)))
+
     /** The bounds of the `boundedTypeParameters` as constraints, which an argument mustn't contradict */
     private lazy val boundsConstraints: ConstraintSystem = typeParameterBoundsConstraints(boundedTypeParameters)
 
@@ -737,7 +749,8 @@ object Compatibility {
       arg:     Expression,
       seqType: Option[ScType]
     ): List[ApplicabilityProblem] = {
-      val pt = seqType.fold(param.paramType)(ScParameterizedType(_, Seq(param.paramType)))
+      val paramType = precedingArguments(param.paramType)
+      val pt        = seqType.fold(paramType)(ScParameterizedType(_, Seq(paramType)))
       processParamConformance(param, pt, arg, seqType)
     }
 
@@ -750,7 +763,7 @@ object Compatibility {
       arg:     Expression,
       seqType: Option[ScType]
     ): List[ApplicabilityProblem] = {
-      val adaptTo = Option(param.expectedType)
+      val adaptTo = Option(precedingArguments(param.expectedType))
 
       val isShape = shapesOnly || (deferredByShape && (arg match {
         case Expression(expr) => ResolveMode.isDeferred(expr)
@@ -766,7 +779,7 @@ object Compatibility {
         case Expression(expr) if argumentExpectedTypes.contains(expr) =>
           expr.getTypeAdaptedTo(adaptTo, withImplicits, isShape, argumentExpectedTypes(expr))
         case Expression(expr) if seqType.isDefined =>
-          val expectedType = seqType.map(ScParameterizedType(_, Seq(param.expectedType)))
+          val expectedType = seqType.map(ScParameterizedType(_, Seq(precedingArguments(param.expectedType))))
           expr.getTypeAdaptedTo(adaptTo, withImplicits, isShape, expectedType)
         case _ =>
           arg.getTypeAfterImplicitConversion(withImplicits, isShape, adaptTo)
@@ -778,6 +791,7 @@ object Compatibility {
           val approximatedPt = approximateDependent(pt, approximateDependentsFor).getOrElse(pt)
           val conforms = exprType.conforms(approximatedPt, ConstraintSystem.empty, checkWeak = true)
           matched += MatchedParameter(param, arg.scExpressionOrNull, exprType, exprTypeResult.samAdapted)
+          if (seqType.isEmpty) addPrecedingArgument(param, exprType)
 
           conforms match {
             case ConstraintsResult.Left =>
@@ -797,7 +811,7 @@ object Compatibility {
     }
 
     private def checkDefault(param: Parameter): Option[ApplicabilityProblem] = {
-      val paramType = param.paramType
+      val paramType = precedingArguments(param.paramType)
 
       param.defaultType match {
         case Some(defaultTp) if defaultTp.conforms(paramType) =>
@@ -807,6 +821,7 @@ object Compatibility {
               .get // safe (see defaultType implementation)
 
           matched += MatchedParameter(param, expr, defaultTp)
+          addPrecedingArgument(param, defaultTp)
 
           constraintAccumulator += defaultTp
             .conforms(paramType, ConstraintSystem.empty)

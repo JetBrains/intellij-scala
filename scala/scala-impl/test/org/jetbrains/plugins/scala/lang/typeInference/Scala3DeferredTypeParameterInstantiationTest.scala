@@ -1424,6 +1424,35 @@ class Scala3DeferredTypeParameterInstantiationTest extends DeferredTypeParameter
          |//List[String]
          |""".stripMargin
   )
+
+  // A parameter type, which refers to a preceding parameter of the same argument clause, refers to its argument
+  // (SCL-23942)
+
+  private val animalPrelude =
+    """
+      |trait Animal:
+      |  type Food
+      |class Dog extends Animal:
+      |  type Food = DogFood
+      |class DogFood
+      |class CatFood
+      |def feedAnimal[A <: Animal](animal: A, food: animal.Food): Unit = ???
+      |""".stripMargin
+
+  def testParameterTypeDependentOnPrecedingParameter(): Unit = checkTextHasNoErrors(
+    animalPrelude +
+      """
+        |val f = feedAnimal(new Dog, new DogFood)
+        |""".stripMargin
+  )
+
+  def testParameterTypeDependentOnPrecedingParameterViolated(): Unit = assertErrorsText(
+    animalPrelude +
+      """
+        |val f = feedAnimal(new Dog, new CatFood)
+        |""".stripMargin,
+    """Error(new CatFood,Type mismatch, expected: Dog#Food, actual: CatFood)"""
+  )
 }
 
 /**
@@ -1581,20 +1610,8 @@ class Scala3DeferredTypeParameterInstantiationFailingTest extends DeferredTypePa
       |""".stripMargin
   )
 
-  // A parameter type, which refers to a preceding parameter of the same argument clause, isn't substituted
-  // by the type of its argument (SCL-23942)
-
-  def testParameterTypeDependentOnPrecedingParameter(): Unit = checkTextHasNoErrors(
-    """
-      |trait Animal:
-      |  type Food
-      |class Dog extends Animal:
-      |  type Food = DogFood
-      |class DogFood
-      |def feedAnimal[A <: Animal](animal: A, food: animal.Food): Unit = ???
-      |val f = feedAnimal(new Dog, new DogFood)
-      |""".stripMargin
-  )
+  // The type of a using parameter, which refers to a preceding using parameter, isn't substituted by the argument
+  // found for it
 
   def testUsingParameterTypeDependentOnPrecedingUsingParameter(): Unit = checkTextHasNoErrors(
     """
