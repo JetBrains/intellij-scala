@@ -312,6 +312,19 @@ class ExpectedTypesImpl extends ExpectedTypes {
                   // parameters are inferred together with the ones of `apply`, e.g. `R` of `def scoped[R]: Scoped[R]`
                   case ScalaResolveResult.ApplyMethodInnerResolve(_) =>
                     Right(tp.fold(_ => applyType, withTypeParametersOfInvoked(_, applyType)))
+                  // In Scala 3 an explicit `apply` keeps the uninstantiated type parameters of its qualifier, which
+                  // the members refer to as type parameters (see `processQualifier` in `ReferenceExpressionResolver`),
+                  // as the type of the reference does (see `convertBindToType`), e.g. `B` for
+                  // `Seq(1).foldLeft0(List.empty).apply((acc, x) => acc :+ x)` with
+                  // `def foldLeft0[B](z: B): ((B, A) => B) => B`
+                  case _ if expr.isInScala3File && srr.unresolvedTypeParameters.exists(_.nonEmpty) =>
+                    val unresolved = srr.unresolvedTypeParameters.get
+
+                    Right(applyType match {
+                      case ScTypePolymorphicType(internal, typeParams) =>
+                        ScTypePolymorphicType(internal, typeParams ++ unresolved)
+                      case _ => ScTypePolymorphicType(applyType, unresolved)
+                    })
                   case _ => Right(applyType)
                 }
               }

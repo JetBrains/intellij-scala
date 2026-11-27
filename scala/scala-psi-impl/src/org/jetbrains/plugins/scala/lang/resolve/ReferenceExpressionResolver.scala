@@ -27,7 +27,7 @@ import org.jetbrains.plugins.scala.lang.psi.types.api.designator.{ScDesignatorTy
 import org.jetbrains.plugins.scala.lang.psi.types.nonvalue.{ScMethodType, ScTypePolymorphicType}
 import org.jetbrains.plugins.scala.lang.psi.types.recursiveUpdate.ScSubstitutor
 import org.jetbrains.plugins.scala.lang.psi.types.result.Typeable
-import org.jetbrains.plugins.scala.lang.psi.types.{Context, ScAbstractType, ScType, ScTypeExt, ScalaType}
+import org.jetbrains.plugins.scala.lang.psi.types.{Context, ScType, ScTypeExt, ScalaType}
 import org.jetbrains.plugins.scala.lang.refactoring.util.ScalaNamesUtil._
 import org.jetbrains.plugins.scala.lang.resolve.ResolveUtils.PsiElementForExpectedTypesEx
 import org.jetbrains.plugins.scala.lang.resolve.ScalaResolveState.ResolveStateExt
@@ -637,18 +637,18 @@ class ReferenceExpressionResolver(implicit projectContext: ProjectContext) {
           // constrains them as well, see UndefinedType.ConvertedTypeLevel
           val openQualifierType = Option.when(qualifier.isInScala3File)(tpt)
 
-          // In Scala 3 the type parameters, which occur non-variantly in the type of the qualifier, are abstract types
-          // in the members, rather than their lower bounds, which may be narrowed by the arguments of the qualifier,
-          // so that they still refer to the type parameters of the selected member, e.g. `put(b: B)` rather than
-          // `put(b: Int)` for `inv(1).put("")` with `def inv[B](b: B): Inv[B]`, see `withNarrowedTypeParameters` in
-          // `InferUtil`
+          // In Scala 3 the type parameters, which occur non-variantly in the type of the qualifier, remain type
+          // parameters in the members, rather than their lower bounds, which may be narrowed by the arguments of the
+          // qualifier, e.g. `put(b: B)` rather than `put(b: Int)` for `inv(1).put("")` with `def inv[B](b: B): Inv[B]`,
+          // see `withNarrowedTypeParameters` in `InferUtil`. They aren't abstract types either: the type of the selected
+          // member is polymorphic in them (see `convertBindToType`), and its invocation only infers the type
+          // parameters, which it refers to as such, e.g. from the expected type of
+          // `Seq(1).foldLeft0(List.empty).apply((acc, x) => acc :+ x)` with `def foldLeft0[B](z: B): ((B, A) => B) => B`
           val substed =
             if (openQualifierType.isEmpty) tpt.abstractOrLowerTypeSubstitutor(using context)(internal)
             else {
-              val (nonVariant, others) = tp.partition(_.varianceInType(internal).isInvariant)
-              val asAbstract           = ScSubstitutor.bind(nonVariant)(t => ScAbstractType(t, t.lowerType, t.upperType))
-
-              asAbstract(ScTypePolymorphicType(internal, others).abstractOrLowerTypeSubstitutor(using context)(internal))
+              val variant = tp.filterNot(_.varianceInType(internal).isInvariant)
+              ScTypePolymorphicType(internal, variant).abstractOrLowerTypeSubstitutor(using context)(internal)
             }
 
           val found = processType(substed, qualifier, openQualifierType)

@@ -759,6 +759,15 @@ class Scala3DeferredTypeParameterInstantiationTest extends DeferredTypeParameter
         |""".stripMargin
   )
 
+  // `foldLeft0[List[Int]]`: the expected type reaches `B` through the explicit `apply`
+  def testQualifierTypeParameterFromExpectedTypeOfExplicitApply(): Unit = doTest(
+    foldOpsPrelude +
+      s"""
+         |val v4: List[Int] = ${START}Seq(1).foldLeft0(List.empty).apply((acc, x) => acc :+ x)$END
+         |//List[Int]
+         |""".stripMargin
+  )
+
   // The type parameters of an invocation, which is the qualifier of a selection, which occur non-variantly in its type,
   // aren't instantiated before the member is selected either, while the others are, see `interpolateTypeVars` in
   // dotty's `Inferencing`
