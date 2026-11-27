@@ -427,7 +427,7 @@ class ScReferenceExpressionImpl(node: ASTNode) extends ScReferenceImpl(node) wit
                 case Some(tp) =>
                   if (FunctionType.isFunctionType(tp)) {
                     val tp        = tail
-                    val processor = new MethodResolveProcessor(this, CommonNames.Apply, Seq.empty, Seq.empty)
+                    val processor = new MethodResolveProcessor(this, CommonNames.Apply, Seq.empty, getPrevTypeInfoParams)
                     processor.processType(tp, this)
                     val candidates = processor.candidates
                     if (candidates.length != 1) tail
@@ -483,64 +483,34 @@ class ScReferenceExpressionImpl(node: ASTNode) extends ScReferenceImpl(node) wit
       case _ => return resolveFailure
     }
 
-    val default =
-      if (unresolvedTypeParameters.nonEmpty)
+    // the unresolved type parameters include the uninstantiated type parameters of the qualifier (see
+    // `withPrevTypeInfo` in `MethodResolveProcessor`), narrowed by the receiver of an extension method or of
+    // an implicit conversion (see `openTypeParametersNarrowedByReceiver` in `ImplicitCollector`)
+    val withUnresolvedTypeParams =
+      if (unresolvedTypeParameters.isEmpty) inner
+      else
         inner match {
           case ScTypePolymorphicType(internal, typeParams) =>
-            ScTypePolymorphicType(internal, typeParams ++ unresolvedTypeParameters)
+            removeBadBoundsInScala2(ScTypePolymorphicType(internal, typeParams ++ unresolvedTypeParameters))
           case _ =>
             ScTypePolymorphicType(inner, unresolvedTypeParameters)
         }
-      else inner
-
-    val withUnresolvedTypeParams = qualifier match {
-      case Some(_: ScSuperReference) => default
-      case None => //infix, prefix and postfix
-        getContext match {
-          case sugar: ScSugarCallExpr if sugar.operation == this =>
-            sugar.getBaseExpr.getNonValueType(expectedType = None) match {
-              case Right(ScTypePolymorphicType(_, typeParams)) =>
-                inner match {
-                  case ScTypePolymorphicType(internal, typeParams2) =>
-                    removeBadBoundsInScala2(ScTypePolymorphicType(internal, typeParams ++ typeParams2 ++ unresolvedTypeParameters))
-                  case _ =>
-                    ScTypePolymorphicType(inner, typeParams ++ unresolvedTypeParameters)
-                }
-              case _ => default
-            }
-          case _ => default
-        }
-      case Some(qualifier) =>
-        qualifier.getNonValueType(expectedType = None) match {
-          case Right(ScTypePolymorphicType(_, typeParams)) =>
-            inner match {
-              case ScTypePolymorphicType(internal, typeParams2) =>
-                return Right(
-                  removeBadBoundsInScala2(
-                    ScTypePolymorphicType(internal, typeParams2 ++ typeParams ++ unresolvedTypeParameters)
-                  )
-                )
-              case _ =>
-                return Right(ScTypePolymorphicType(inner, typeParams ++ unresolvedTypeParameters))
-            }
-          case _ => default
-        }
-    }
 
     Right(matchClauseSubst(withUnresolvedTypeParams))
   }
 
   /**
-   * `tpe`, the type of a member selected on a qualifier with uninstantiated type parameters, which are type parameters
-   * of `tpe` as well, see [[getPrevTypeInfoParams]]. Scala 2 drops the bounds of the type parameters of the member,
-   * which refer to those of the qualifier (see [[ScalaPsiUtil.removeBadBounds]]), while Scala 3 keeps them, as the
+   * `tpe`, the type of a member with the unresolved type parameters of its resolve result, e.g. those of a qualifier
+   * with uninstantiated type parameters, which are type parameters of `tpe` as well, see [[getPrevTypeInfoParams]].
+   * Scala 2 drops the bounds of the type parameters of the member, which refer to the unresolved ones
+   * (see [[ScalaPsiUtil.removeBadBounds]]), while Scala 3 keeps them, as the
    * compiler keeps the constraints between the type variables, e.g. in
    * {{{
    *   extension [S, A](st: State[S, A]) def flatMap[B](f: A => State[S, B]): State[S, B]
    *   def get[T]: State[T, T]
    *   def modify[S](f: S => S): State[S, Unit] = get.flatMap(s => set(f(s))) // s: S
    * }}}
-   * the receiver narrows `A` to `A >: T` (see `extensionTypeParametersNarrowedByReceiver` in `ImplicitCollector`),
+   * the receiver narrows `A` to `A >: T` (see `extensionTypeParametersKeptOpen` in `ImplicitCollector`),
    * and the expected type instantiates `T` to `S`, so that `A` is instantiated to `S` for the function literal.
    */
   private def removeBadBoundsInScala2(tpe: ScType): ScType =

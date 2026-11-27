@@ -95,6 +95,23 @@ class MethodResolveProcessor(
   def isShapeResolve: Boolean = resolveMode == ResolveMode.Shape
 
   /**
+   * `unresolved`, the unresolved type parameters of a candidate (see [[ScalaResolveResult.unresolvedTypeParameters]]),
+   * with the type parameters of [[prevTypeInfo]], which aren't among them yet, e.g. the uninstantiated type parameters
+   * of the qualifier, which are type parameters of the selected member as well. The receiver of an extension method
+   * or of an implicit conversion narrows them already, see `openTypeParametersNarrowedByReceiver` in `ImplicitCollector`.
+   */
+  def withPrevTypeInfo(unresolved: Option[Seq[TypeParameter]]): Option[Seq[TypeParameter]] =
+    if (prevTypeInfo.isEmpty) unresolved
+    else {
+      val present    = unresolved.getOrElse(Seq.empty)
+      val presentIds = present.map(_.typeParamId).toSet
+      val missing    = prevTypeInfo.filterNot(tp => presentIds.contains(tp.typeParamId))
+
+      if (missing.isEmpty) unresolved
+      else                 Option(missing ++ present)
+    }
+
+  /**
    * @return true, if `argument` is only checked by its shape, see [[ResolveMode]]
    */
   private def checksByShape(argument: ScExpression): Boolean = resolveMode match {
@@ -140,7 +157,7 @@ class MethodResolveProcessor(
           isNamedParameter               = isNamedParameter,
           isAccessible                   = accessible,
           isForwardReference             = forwardReference,
-          unresolvedTypeParameters       = unresolvedTypeParameters,
+          unresolvedTypeParameters       = withPrevTypeInfo(unresolvedTypeParameters),
           isExtensionCall                = extensionMethod,
           extensionContext               = extensionContext,
           matchClauseSubstitutor         = state.matchClauseSubstitutor,
@@ -184,7 +201,8 @@ class MethodResolveProcessor(
                   fromType                     = fromType,
                   parentElement                = Option(cls),
                   isAccessible                 = isAccessible(cons, ref),
-                  isForwardReference           = forwardReference
+                  isForwardReference           = forwardReference,
+                  unresolvedTypeParameters     = withPrevTypeInfo(None)
                 )
               }.filter(srr => !accessibility || srr.isAccessible)
 
@@ -225,7 +243,6 @@ object MethodResolveProcessor {
     allArgumentClauses:       Seq[Seq[Expression]],
     currentTypeArgsClause:    Seq[ScTypeArgument],
     currentArgumentsClause:   Option[Seq[Expression]],
-    prevTypeInfo:             Seq[TypeParameter],
     expectedOption:           () => Option[ScType],
     selfConstructorResolve:   Boolean,
     isUnderscore:             Boolean,
@@ -291,10 +308,11 @@ object MethodResolveProcessor {
     //       so I'll just leave it for now.
     val typeParamsFromPrevClauses = candidate.processedTypeParams
 
-    //all type parameters, not directly related to the current invocation clause
+    //all type parameters, not directly related to the current invocation clause, the unresolved ones include
+    //those of the processor's `prevTypeInfo`, e.g. the uninstantiated type parameters of the qualifier,
+    //see `withPrevTypeInfo`
     val previousTypeParams =
-      prevTypeInfo ++
-        srr.unresolvedTypeParameters.getOrElse(Seq.empty) ++
+      srr.unresolvedTypeParameters.getOrElse(Seq.empty) ++
         typeParamsFromPrevClauses
 
     val undefSubst = ScSubstitutor.bind(previousTypeParams)(UndefinedType(_))
@@ -1374,25 +1392,38 @@ object MethodResolveProcessor {
         case _                          => None
       }
 
+      val substituted = subst(tp)
+
       val applyCandidates = callContext.toArray.flatMap(e =>
         e.resolveApplyOrUpdateMethod(
           e,
-          subst(tp),
+          substituted,
           mode          = resolveMode,
           withImplicits = false
         )
       )
+
+      // the processor of the apply method adds the type parameters of the polymorphic `substituted` to the unresolved
+      // ones (see `ApplyOrUpdateInvocation`), which are the curried type parameters here, unless given explicitly
+      val polymorphicTypeParamIds = substituted match {
+        case ScTypePolymorphicType(_, typeParameters) => typeParameters.map(_.typeParamId).toSet
+        case _                                        => Set.empty[Long]
+      }
 
       if (applyCandidates.isEmpty)
         noExpansion
       else
         applyCandidates.view.collect {
           case rr if !proc.checkAccessibility || isAccessible(rr.element, ref) =>
-            val unresolvedTypeParameters =
-              if (curriedTypeParams.nonEmpty)
-                Option(rr.unresolvedTypeParameters.fold(curriedTypeParams)(_ ++ curriedTypeParams))
-              else
-                rr.unresolvedTypeParameters
+            val fromApplyMethod =
+              rr.unresolvedTypeParameters
+                .map(_.filterNot(tp => polymorphicTypeParamIds.contains(tp.typeParamId)))
+                .filter(_.nonEmpty)
+
+            val unresolvedTypeParameters = proc.withPrevTypeInfo(
+              if (curriedTypeParams.nonEmpty) Option(fromApplyMethod.fold(curriedTypeParams)(_ ++ curriedTypeParams))
+              else                            fromApplyMethod
+            )
 
             cand.copy(
               resolveResult = rr.copy(
@@ -1479,7 +1510,6 @@ object MethodResolveProcessor {
         args,
         actualTypeArgs,
         currentClauseArgs,
-        prevTypeInfo,
         if (useExpectedType) expectedOption else () => None,
         selfConstructorResolve   = selfConstructorResolve,
         isUnderscore             = isUnderscore,

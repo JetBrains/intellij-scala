@@ -5,6 +5,7 @@ import com.intellij.psi.{PsiElement, PsiNamedElement, ResolveState}
 import org.jetbrains.plugins.scala.lang.psi.ElementScope
 import org.jetbrains.plugins.scala.lang.psi.api.expr.ScExpression
 import org.jetbrains.plugins.scala.lang.psi.types.api.{Any, FunctionType, Nothing, TypeParameter}
+import org.jetbrains.plugins.scala.lang.psi.types.nonvalue.ScTypePolymorphicType
 import org.jetbrains.plugins.scala.lang.psi.types.recursiveUpdate.ScSubstitutor
 import org.jetbrains.plugins.scala.lang.psi.types.{Context, ScType, ScTypeExt}
 import org.jetbrains.plugins.scala.lang.resolve.ScalaResolveState.ResolveStateExt
@@ -69,13 +70,18 @@ object ImplicitConversionResolveResult {
       forCompletion
     )(build)
 
+  /**
+   * @param precalculatedType the type being converted. The type parameters of a polymorphic one, e.g. the type of
+   *                          an invocation with uninstantiated type parameters, are left uninstantiated, so that
+   *                          the receiver of a candidate constrains them, see [[ImplicitCollector.openTypeParameters]]
+   */
   def processImplicitConversionsAndExtensions(
     refName:            Option[String],
     ref:                PsiElement,
     processor:          BaseProcessor,
     precalculatedType:  Option[ScType],
     noImplicitsForArgs: Boolean,
-    forCompletion:      Boolean,
+    forCompletion:      Boolean
   )(build:              ResolverStateBuilder => ResolverStateBuilder
   )(implicit
     place: PsiElement
@@ -83,9 +89,21 @@ object ImplicitConversionResolveResult {
     implicit val context: Context = Context(place)
 
     for {
-      expressionType <- precalculatedType
+      convertedType <- precalculatedType
+      (expressionType, openTypeParameters) = convertedType match {
+        case ScTypePolymorphicType(internalType, typeParameters) => (internalType, typeParameters)
+        case valueType                                           => (valueType, Seq.empty[TypeParameter])
+      }
       if !expressionType.equiv(Nothing) // do not proceed with nothing type, due to performance problems.
-      resolveResult <- findImplicitConversionOrExtension(expressionType, refName, ref, processor, noImplicitsForArgs, forCompletion)
+      resolveResult <- findImplicitConversionOrExtension(
+        expressionType,
+        refName,
+        ref,
+        processor,
+        noImplicitsForArgs,
+        forCompletion,
+        openTypeParameters
+      )
     } resolveResult match {
         case srr if srr.isExtensionCall =>
           val state = ScalaResolveState
@@ -136,7 +154,8 @@ object ImplicitConversionResolveResult {
     ref:                PsiElement,
     processor:          BaseProcessor,
     noImplicitsForArgs: Boolean,
-    forCompletion:      Boolean
+    forCompletion:      Boolean,
+    openTypeParameters: Seq[TypeParameter]
   )(implicit
     place: PsiElement
   ): Seq[ScalaResolveResult] = {
@@ -168,7 +187,8 @@ object ImplicitConversionResolveResult {
         isImplicitConversion = true,
         extensionData        = data,
         withExtensions       = place.isInScala3Module,
-        forCompletion        = forCompletion
+        forCompletion        = forCompletion,
+        openTypeParameters   = openTypeParameters
       ).collect()
     }
 

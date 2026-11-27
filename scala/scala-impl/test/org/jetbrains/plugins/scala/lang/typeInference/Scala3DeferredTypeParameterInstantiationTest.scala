@@ -475,6 +475,449 @@ class Scala3DeferredTypeParameterInstantiationTest extends DeferredTypeParameter
        |""".stripMargin
   )
 
+  // The receiver of an extension method constrains the uninstantiated type parameters of the qualifier as well,
+  // e.g. `T >: String`, `accept[String | Int](fresh[String])(42)`
+
+  private val entryPrelude =
+    """
+      |class Entry[-K, +V]
+      |extension [V](entry: Entry[String, V]) def accept(value: V): V = value
+      |def fresh[T]: Entry[T, T] = ???
+      |""".stripMargin
+
+  def testExtensionReceiverTypeParameterFromMemberArgumentHighlighting(): Unit = checkTextHasNoErrors(
+    entryPrelude +
+      """
+        |val inferred: String | Int = fresh.accept(42)
+        |""".stripMargin
+  )
+
+  private val boxPrelude =
+    """
+      |class Box[A]
+      |extension (b: Box[Nothing]) def nothingExt: Int = 1
+      |extension [A](b: Box[A]) def put(a: A): A = a
+      |def fresh[A]: Box[A] = ???
+      |""".stripMargin
+
+  // `nothingExt(fresh[Nothing])`
+  def testExtensionReceiverInstantiatesQualifierTypeParameter(): Unit = checkTextHasNoErrors(
+    boxPrelude +
+      """
+        |val r: Int = fresh.nothingExt
+        |""".stripMargin
+  )
+
+  // `put[Int](fresh[Int])(1)`
+  def testMemberArgumentInstantiatesQualifierTypeParameter(): Unit = doTest(
+    boxPrelude +
+      s"""
+         |${START}fresh.put(1)$END
+         |//Int
+         |""".stripMargin
+  )
+
+  // The receiver bounds the type parameter of the extension by a type, which contains the one of the qualifier,
+  // `V = List[T]`, which stays uninstantiated for the following selection, see `candidateConstraints`
+  // in `ImplicitCollector`
+  private val nestedBoxPrelude =
+    """
+      |class Box[A] { def put(a: A): A = a }
+      |extension [V](b: Box[V]) def self: Box[V] = b
+      |def fresh[T >: Int]: Box[List[T]] = ???
+      |""".stripMargin
+
+  // `self[List[Int | String]](fresh[Int | String]).put(List(""))`
+  def testExtensionReceiverBoundContainingQualifierTypeParameter(): Unit = doEquivalenceTest(
+    nestedBoxPrelude +
+      s"""
+         |${START}fresh.self.put(List(""))$END
+         |""".stripMargin,
+    "List[Int | String]"
+  )
+
+  def testExtensionReceiverBoundContainingQualifierTypeParameterHighlighting(): Unit = checkTextHasNoErrors(
+    nestedBoxPrelude +
+      """
+        |fresh.self.put(List(""))
+        |""".stripMargin
+  )
+
+  // The type parameters of an implicit conversion of the qualifier, which occur non-variantly in its result type,
+  // aren't instantiated before the member is selected either, with the bounds narrowed by the qualifier, so that
+  // the arguments of the member constrain them, while the others are instantiated
+
+  // `RichList[Int | Double](List(1)).first(2.0)`
+  def testImplicitConversionTypeParameterNarrowedByReceiver(): Unit = doEquivalenceTest(
+    s"""
+       |implicit class RichList[A <: AnyVal](l: List[A]) { def first(d: A): A = d }
+       |${START}List(1).first(2.0)$END
+       |""".stripMargin,
+    "Int | Double"
+  )
+
+  private val sinkPrelude =
+    """
+      |class Sink[-A]
+      |class Inv[A] { def put(a: A): A = a }
+      |def s: Sink[Int] = new Sink[Int]
+      |""".stripMargin
+
+  // the receiver narrows `T` to `T <: Int`, which `""` contradicts, `conv[Int](s).put("")`
+  def testImplicitConversionTypeParameterNarrowedByReceiverViolated(): Unit = assertErrorsText(
+    sinkPrelude +
+      """
+        |implicit def conv[T](x: Sink[T]): Inv[T] = new Inv[T]
+        |def r = s.put("")
+        |""".stripMargin,
+    """Error("",Type mismatch, expected: Int, actual: String)"""
+  )
+
+  // The conversions are equally specific, so the compiler searches for them again with the arguments of the member,
+  // which only one of them is applicable to, as the receiver narrows `T` to `T <: Int`,
+  // `conv2[Int](s).put("")` and `conv1[Int](s).put(1)`
+  def testImplicitConversionChosenByTypeParameterNarrowedByReceiver(): Unit = checkTextHasNoErrors(
+    sinkPrelude +
+      """
+        |class Strs { def put(a: String): String = a }
+        |implicit def conv1[T](x: Sink[T]): Inv[T] = new Inv[T]
+        |implicit def conv2[T](x: Sink[T]): Strs = new Strs
+        |val r1: String = s.put("")
+        |val r2: Int = s.put(1)
+        |""".stripMargin
+  )
+
+  // `toInvOps[String](new Ctx()).take("s")`
+  def testImplicitConversionInvariantTypeParameterFromMemberArgument(): Unit = doTest(
+    s"""
+       |class Ctx
+       |class InvOps[R](c: Ctx) { def take(r: R): R = r }
+       |implicit def toInvOps[R >: Null](c: Ctx): InvOps[R] = new InvOps[R](c)
+       |${START}Ctx().take("s")$END
+       |//String
+       |""".stripMargin
+  )
+
+  // the bound `R >: Null` instantiates `R` before the member is selected, so that the argument of the member doesn't
+  // constrain it, `toCovOps[Null](new Ctx()).first(List(""))`, which is a type mismatch for `""`
+  def testImplicitConversionCovariantTypeParameterNotFromMemberArgument(): Unit = doEquivalenceTest(
+    s"""
+       |class Ctx
+       |class CovOps[+R] { def first(xs: List[R]): R = ??? }
+       |implicit def toCovOps[R >: Null](c: Ctx): CovOps[R] = new CovOps[R]
+       |${START}Ctx().first(List(""))$END
+       |""".stripMargin,
+    "Null"
+  )
+
+  // `toCovOps[Null](new Ctx()).first(Nil)`
+  def testImplicitConversionCovariantTypeParameterInstantiated(): Unit = doTest(
+    s"""
+       |class Ctx
+       |class CovOps[+R](c: Ctx) { def first(xs: List[Any]): R = ??? }
+       |implicit def toCovOps[R >: Null](c: Ctx): CovOps[R] = new CovOps[R](c)
+       |${START}Ctx().first(Nil)$END
+       |//Null
+       |""".stripMargin
+  )
+
+  // A conversion with a using clause keeps such type parameters uninstantiated as well, except for those, which occur
+  // both in its receiver parameter and in the using clause: these are instantiated before the search, with the bounds
+  // narrowed by the qualifier, see `adaptNoArgsImplicitMethod` in dotty's `Typer`. The arguments of the member don't
+  // constrain them before that, as the member is selected only after the conversion is found, see `tryExt` there
+
+  private val conversionUsingPrelude =
+    """
+      |class Box[+A]
+      |class Pair[+A, +B]
+      |class Inv[A] { def put(a: A): A = a; def self: Inv[A] = this }
+      |class Inv2[A, B] { def putA(a: A): A = a; def putB(b: B): B = b }
+      |trait Show[X]
+      |given Show[Int] = ???
+      |trait Unrelated
+      |given Unrelated = ???
+      |trait Tag[+X]
+      |given Tag[Int] = ???
+      |def box: Box[Int] = ???
+      |def pair: Pair[Int, Int] = ???
+      |""".stripMargin
+
+  // `conv[Any](box).self`
+  def testImplicitConversionTypeParameterFromExpectedType(): Unit = checkTextHasNoErrors(
+    conversionUsingPrelude +
+      """
+        |implicit def conv[T](x: Box[T]): Inv[T] = new Inv[T]
+        |val r: Inv[Any] = box.self
+        |""".stripMargin
+  )
+
+  // `conv[Int | String](box)(given_Unrelated).put("")`
+  def testImplicitConversionUsingClauseNotReferringToTypeParameter(): Unit = doEquivalenceTest(
+    conversionUsingPrelude +
+      s"""
+         |implicit def conv[T](x: Box[T])(using Unrelated): Inv[T] = new Inv[T]
+         |${START}box.put("")$END
+         |""".stripMargin,
+    "Int | String"
+  )
+
+  // `conv[Any](box)(given_Unrelated).self`
+  def testImplicitConversionUsingClauseNotReferringToTypeParameterFromExpectedType(): Unit = checkTextHasNoErrors(
+    conversionUsingPrelude +
+      """
+        |implicit def conv[T](x: Box[T])(using Unrelated): Inv[T] = new Inv[T]
+        |val r: Inv[Any] = box.self
+        |""".stripMargin
+  )
+
+  // `Ops[Int | String](box)(given_Unrelated).put("")`
+  def testImplicitClassUsingClauseNotReferringToTypeParameter(): Unit = doEquivalenceTest(
+    conversionUsingPrelude +
+      s"""
+         |implicit class Ops[T](x: Box[T])(using Unrelated) { def put(a: T): T = a }
+         |${START}box.put("")$END
+         |""".stripMargin,
+    "Int | String"
+  )
+
+  // `conv[Int](box)(given_Show_Int).put("")`
+  def testImplicitConversionUsingClauseInstantiates(): Unit = assertErrorsText(
+    conversionUsingPrelude +
+      """
+        |implicit def conv[T](x: Box[T])(using Show[T]): Inv[T] = new Inv[T]
+        |def r = box.put("")
+        |""".stripMargin,
+    """Error("",Type mismatch, expected: Int, actual: String)"""
+  )
+
+  // `conv[Int](box)(given_Show_Int).self`
+  def testImplicitConversionUsingClauseInstantiatesDespiteExpectedType(): Unit = assertErrorsText(
+    conversionUsingPrelude +
+      """
+        |implicit def conv[T](x: Box[T])(using Show[T]): Inv[T] = new Inv[T]
+        |val r: Inv[Any] = box.self
+        |""".stripMargin,
+    """Error(box.self,Expression of type Inv[Int] doesn't conform to expected type Inv[Any])"""
+  )
+
+  // `conv[Int](box)(given_Show_Int).put("")`
+  def testImplicitConversionContextBoundInstantiates(): Unit = assertErrorsText(
+    conversionUsingPrelude +
+      """
+        |implicit def conv[T: Show](x: Box[T]): Inv[T] = new Inv[T]
+        |def r = box.put("")
+        |""".stripMargin,
+    """Error("",Type mismatch, expected: Int, actual: String)"""
+  )
+
+  // `conv[Int | String, Int](pair)(given_Show_Int).putA("")`
+  def testImplicitConversionUsingClauseDoesNotInstantiateOthers(): Unit = doEquivalenceTest(
+    conversionUsingPrelude +
+      s"""
+         |implicit def conv[T, S](x: Pair[T, S])(using Show[S]): Inv2[T, S] = new Inv2[T, S]
+         |${START}pair.putA("")$END
+         |""".stripMargin,
+    "Int | String"
+  )
+
+  // `conv[Int, Int](pair)(given_Show_Int).putB("")`
+  def testImplicitConversionUsingClauseInstantiatesReferredTypeParameter(): Unit = assertErrorsText(
+    conversionUsingPrelude +
+      """
+        |implicit def conv[T, S](x: Pair[T, S])(using Show[S]): Inv2[T, S] = new Inv2[T, S]
+        |def r = pair.putB("")
+        |""".stripMargin,
+    """Error("",Type mismatch, expected: Int, actual: String)"""
+  )
+
+  // The type parameters of the qualifier of a selection, which occur non-variantly in its type, aren't instantiated
+  // before the member is selected (see `interpolateTypeVars` in dotty's `Inferencing`), so that the arguments of
+  // the member constrain them, e.g. `B` in `(A => B) => B`, the result type of `fold0` below (the examples of SCL-19251)
+
+  private val foldOpsPrelude =
+    """
+      |implicit class OptionOps[A](val that: Option[A]) {
+      |  def fold0[B](ifEmpty: => B): (A => B) => B = that.fold(ifEmpty)
+      |}
+      |implicit class SeqOps[A](val that: Seq[A]) {
+      |  def foldLeft0[B](z: B): ((B, A) => B) => B = that.foldLeft(z)
+      |}
+      |""".stripMargin
+
+  def testQualifierTypeParameterFromMemberArgument(): Unit = doTest(
+    foldOpsPrelude +
+      s"""
+         |${START}Option(1).fold0(List.empty).apply(_ => List("string"))$END
+         |//List[String]
+         |""".stripMargin
+  )
+
+  def testQualifierTypeParameterFromMemberArgumentWithExpectedType(): Unit = checkTextHasNoErrors(
+    foldOpsPrelude +
+      """
+        |val v4: List[Int] = Seq(1).foldLeft0(List.empty).apply((acc, x) => acc :+ x)
+        |""".stripMargin
+  )
+
+  // The type parameters of an invocation, which is the qualifier of a selection, which occur non-variantly in its type,
+  // aren't instantiated before the member is selected either, while the others are, see `interpolateTypeVars` in
+  // dotty's `Inferencing`
+
+  private val qualifierPrelude =
+    """
+      |class Inv[B] { def put(b: B): B = b }
+      |class Co[+B] { def get: B = ??? }
+      |def inv[B](b: B): Inv[B] = new Inv[B]
+      |def co[B](b: B): Co[B] = new Co[B]
+      |def fn[B](b: B): (B => Int) => B = ???
+      |""".stripMargin
+
+  // `inv[Int | String](1).put("")`
+  def testInvocationQualifierInvariantTypeParameterFromMemberArgument(): Unit = doEquivalenceTest(
+    qualifierPrelude +
+      s"""
+         |${START}inv(1).put("")$END
+         |""".stripMargin,
+    "Int | String"
+  )
+
+  // `co[Int](1).get`
+  def testInvocationQualifierCovariantTypeParameterInstantiated(): Unit = doTest(
+    qualifierPrelude +
+      s"""
+         |${START}co(1).get$END
+         |//Int
+         |""".stripMargin
+  )
+
+  // `fn[Int](1).apply(...)`, `B` occurs only covariantly in `(B => Int) => B`
+  def testInvocationQualifierCovariantTypeParameterInstantiatedViolated(): Unit = assertErrorsText(
+    qualifierPrelude +
+      """
+        |fn(1).apply((x: String) => 1)
+        |""".stripMargin,
+    """Error(String,Type mismatch, expected: Int, actual: String)"""
+  )
+
+  private val usingQualifierPrelude =
+    """
+      |class Inv[A] { def put(a: A): A = a }
+      |trait Show[X]
+      |given Show[Int] = ???
+      |trait Unrelated
+      |given Unrelated = ???
+      |def inv2[B](b: B)(using Unrelated): Inv[B] = new Inv[B]
+      |def inv3[B](b: B)(using Show[B]): Inv[B] = new Inv[B]
+      |""".stripMargin
+
+  // the using clause doesn't refer to `B`, so it's left uninstantiated after the using clause as well,
+  // `inv2[Int | String](1)(given_Unrelated).put("")`
+  def testInvocationQualifierUsingClauseNotReferringToTypeParameter(): Unit = doEquivalenceTest(
+    usingQualifierPrelude +
+      s"""
+         |${START}inv2(1).put("")$END
+         |""".stripMargin,
+    "Int | String"
+  )
+
+  // `B` occurs in the preceding clause and in the using clause, so it's instantiated before the search,
+  // `inv3[Int](1)(given_Show_Int).put("")`
+  def testInvocationQualifierUsingClauseInstantiates(): Unit = assertErrorsText(
+    usingQualifierPrelude +
+      """
+        |def r = inv3(1).put("")
+        |""".stripMargin,
+    """Error("",Type mismatch, expected: Int, actual: String)"""
+  )
+
+  // `inv[Int | String](1).put("")`
+  def testInvocationQualifierInParentheses(): Unit = doEquivalenceTest(
+    qualifierPrelude +
+      s"""
+         |${START}(inv(1)).put("")$END
+         |""".stripMargin,
+    "Int | String"
+  )
+
+  private val operatorPrelude =
+    """
+      |class Ops[B] { infix def put(b: B): B = b; def +:(b: B): B = b }
+      |def ops[B](b: B): Ops[B] = new Ops[B]
+      |""".stripMargin
+
+  // `ops[Int | String](1).put("")`
+  def testInvocationOperandOfInfixOperation(): Unit = doEquivalenceTest(
+    operatorPrelude +
+      s"""
+         |${START}ops(1) put ""$END
+         |""".stripMargin,
+    "Int | String"
+  )
+
+  // `ops[Int | String](1).+:("")`
+  def testInvocationOperandOfRightAssociativeOperation(): Unit = doEquivalenceTest(
+    operatorPrelude +
+      s"""
+         |${START}"" +: ops(1)$END
+         |""".stripMargin,
+    "Int | String"
+  )
+
+  // `neg[Any](1).unary_-`
+  def testInvocationOperandOfPrefixOperation(): Unit = checkTextHasNoErrors(
+    """
+      |class Neg[B] { def unary_- : Neg[B] = this }
+      |def neg[B](b: B): Neg[B] = new Neg[B]
+      |val r: Neg[Any] = -neg(1)
+      |""".stripMargin
+  )
+
+  // `A` occurs in the upper bound of `B`, which is invariant in `Inv[B]`, so it's left uninstantiated as well, rather
+  // than instantiated to `Nothing`, which would make `B <: Nothing`, see `variances` in dotty's `Inferencing`,
+  // `q[Int, Int](1).put(i)`
+  def testInvocationQualifierTypeParameterInBoundOfInvariant(): Unit = doTest(
+    qualifierPrelude +
+      s"""
+         |def q[A <: AnyVal, B <: A](x: Int): Inv[B] = new Inv[B]
+         |val i: Int = 1
+         |${START}q(1).put(i)$END
+         |//Int
+         |""".stripMargin
+  )
+
+  def testInvocationQualifierTypeParameterInBoundOfInvariantHighlighting(): Unit = checkTextHasNoErrors(
+    qualifierPrelude +
+      """
+        |def q[A <: AnyVal, B <: A](x: Int): Inv[B] = new Inv[B]
+        |val r = q(1).put(1)
+        |""".stripMargin
+  )
+
+  private val contextOpsPrelude =
+    """
+      |case class Context(ctx: String)
+      |implicit class ContextOps[R >: Null](c: Context) {
+      |  def execute(f: Context ?=> R): R = f(using c)
+      |}
+      |val c = Context("Here")
+      |""".stripMargin
+
+  // `ContextOps[String](c).execute(...)` (SCL-23573)
+  def testImplicitConversionTypeParameterFromMemberArgument(): Unit = doTest(
+    contextOpsPrelude +
+      s"""
+         |${START}c.execute { "result: " + summon[Context].ctx }$END
+         |//String
+         |""".stripMargin
+  )
+
+  def testImplicitConversionTypeParameterFromMemberArgumentHighlighting(): Unit = checkTextHasNoErrors(
+    contextOpsPrelude +
+      """
+        |val r: String = c.execute { "result: " + summon[Context].ctx }
+        |""".stripMargin
+  )
+
   def testEtaExpansion(): Unit = doTest(
     prelude +
       s"""
@@ -1048,6 +1491,20 @@ class Scala3DeferredTypeParameterInstantiationFailingTest extends DeferredTypePa
     "Bar | String"
   )
 
+  // the bound `V >: T`, which the receiver narrows `V` to, is dropped, so `T >: String` doesn't constrain `V`,
+  // `accept[String | Int](fresh[String])(42)`
+  def testExtensionReceiverTypeParameterFromMemberArgument(): Unit = doEquivalenceTest(
+    """
+      |class Entry[-K, +V]
+      |extension [V](entry: Entry[String, V]) def accept(value: V): V = value
+      |def fresh[T]: Entry[T, T] = ???
+      |""".stripMargin +
+      s"""
+         |${START}fresh.accept(42)$END
+         |""".stripMargin,
+    "String | Int"
+  )
+
   // the found `DSL >: CDSL[Any]` doesn't constrain `Host` through the bound `DSL <: CDSL[Host]`
   def testUsingClauseTypeParameterInBoundOfOtherAboveLowerBound(): Unit = doTest(
     anyDSLPrelude +
@@ -1059,58 +1516,59 @@ class Scala3DeferredTypeParameterInstantiationFailingTest extends DeferredTypePa
     failIfNoAnnotatorErrorsInFileIfTestIsSupposedToFail = false
   )
 
-  // The compiler leaves the type parameters of the qualifier of a selection, which occur non-variantly in its type,
-  // uninstantiated (see `interpolateTypeVars` in dotty's `Inferencing`), so that the arguments of the selected member
-  // constrain them, e.g. `B` in `(A => B) => B`, the result type of `fold0` below, while the plugin instantiates them
-  // before the member is selected, see `OpenTypeVariables` (the examples of SCL-19251)
-
-  private val foldOpsPrelude =
+  // The type parameters of a conversion, which its implicit clauses refer to, are instantiated by the arguments of
+  // the member before the search (see `keepsConversionTypeParametersOpen` in `ImplicitCollector`), while the compiler
+  // does so only, if the search without them fails, e.g. as ambiguous. Here it doesn't: `U` isn't instantiated before
+  // the search, which constrains it to `U >: Int`, and the member adds `U >: String`, while the plugin instantiates
+  // `U` to `String` and finds no `Tag[String]`, `conv[Int, Int | String](box)(given_Tag_Int).putB("")`
+  def testImplicitConversionUsingClauseConstrainsTypeParameterNotInReceiverHighlighting(): Unit = checkTextHasNoErrors(
     """
-      |implicit class OptionOps[A](val that: Option[A]) {
-      |  def fold0[B](ifEmpty: => B): (A => B) => B = that.fold(ifEmpty)
-      |}
-      |implicit class SeqOps[A](val that: Seq[A]) {
-      |  def foldLeft0[B](z: B): ((B, A) => B) => B = that.foldLeft(z)
-      |}
+      |class Box[+A]
+      |class Inv2[A, B] { def putA(a: A): A = a; def putB(b: B): B = b }
+      |trait Tag[+X]
+      |given Tag[Int] = ???
+      |def box: Box[Int] = ???
+      |implicit def conv[T, U](x: Box[T])(using Tag[U]): Inv2[T, U] = new Inv2[T, U]
+      |val r = box.putB("")
       |""".stripMargin
+  )
 
-  def testQualifierTypeParameterFromMemberArgument(): Unit = doTest(
-    foldOpsPrelude +
-      s"""
-         |${START}Option(1).fold0(List.empty).apply(_ => List("string"))$END
-         |//List[String]
-         |""".stripMargin,
+  // The type parameters of a conversion, which occur only covariantly in its result type, are instantiated before
+  // the member is selected, while the plugin infers those without bounds from the arguments of the member, see
+  // `update` in `ExtensionConversionHelper`, `toCovOps[Nothing](new Ctx()).first(List(""))`, which is a type
+  // mismatch for `""`
+  def testImplicitConversionUnboundedCovariantTypeParameterNotFromMemberArgument(): Unit = doEquivalenceTest(
+    s"""
+       |class Ctx
+       |class CovOps[+R] { def first(xs: List[R]): R = ??? }
+       |implicit def toCovOps[R](c: Ctx): CovOps[R] = new CovOps[R]
+       |${START}Ctx().first(List(""))$END
+       |""".stripMargin,
+    "Nothing"
+  )
+
+  // A literal type isn't widened, if the upper bound of the type parameter is another type parameter, e.g. `B <: A`,
+  // `q[Int, Int](1).put(1)`
+  def testInvocationQualifierTypeParameterInBoundOfInvariantLiteral(): Unit = doTest(
+    s"""
+       |class Inv[B] { def put(b: B): B = b }
+       |def q[A <: AnyVal, B <: A](x: Int): Inv[B] = new Inv[B]
+       |${START}q(1).put(1)$END
+       |//Int
+       |""".stripMargin,
     failIfNoAnnotatorErrorsInFileIfTestIsSupposedToFail = false
   )
 
-  def testQualifierTypeParameterFromMemberArgumentWithExpectedType(): Unit = checkTextHasNoErrors(
-    foldOpsPrelude +
-      """
-        |val v4: List[Int] = Seq(1).foldLeft0(List.empty).apply((acc, x) => acc :+ x)
-        |""".stripMargin
-  )
-
-  // the type parameter `R` of the implicit conversion is constrained by the argument of `execute` (SCL-23573)
-  def testImplicitConversionTypeParameterFromMemberArgument(): Unit = checkTextHasNoErrors(
+  // The type parameters of an extension method, which its using clause doesn't refer to, are left uninstantiated
+  // after the using clause, while the plugin instantiates them, as only the result of a candidate without implicit
+  // clauses keeps them open, see `extensionTypeParametersKeptOpen` in `ImplicitCollector`,
+  // `ext[Int | String](1)(given_Unrelated)("")`
+  def testExtensionUsingClauseNotReferringToTypeParameterHighlighting(): Unit = checkTextHasNoErrors(
     """
-      |case class Context(ctx: String)
-      |implicit class ContextOps[R >: Null](c: Context) {
-      |  def execute(f: Context ?=> R): R = f(using c)
-      |}
-      |val c = Context("Here")
-      |val r: String = c.execute { "result: " + summon[Context].ctx }
-      |""".stripMargin
-  )
-
-  // `T` of `fresh` is constrained by the receiver of the extension, `accept[String | Int](fresh[String])(42)`
-  def testExtensionReceiverTypeParameterFromMemberArgument(): Unit = checkTextHasNoErrors(
-    """
-      |class Entry[-K, +V]
-      |extension [V](entry: Entry[String, V]) {
-      |  def accept(value: V): V = value
-      |}
-      |def fresh[T]: Entry[T, T] = ???
-      |val inferred: String | Int = fresh.accept(42)
+      |trait Unrelated
+      |given Unrelated = ???
+      |extension [A](a: A)(using Unrelated) def ext(b: A): A = b
+      |val r = 1.ext("")
       |""".stripMargin
   )
 
@@ -1277,5 +1735,36 @@ class Scala2TypeParameterInstantiationAfterEachClauseTest extends TypeInferenceT
       |  val g: Meters = Option(1).getOrElse(???)
       |}
       |""".stripMargin
+  )
+
+  private val implicitClausePrelude =
+    """
+      |  class Box[+A]
+      |  class Inv[A] { def put(a: A): A = a }
+      |  trait Unrelated
+      |  implicit val unrelated: Unrelated = new Unrelated {}
+      |  def box: Box[Int] = new Box[Int]
+      |""".stripMargin
+
+  // the qualifier of a selection is instantiated after its implicit clause, `inv2[Int](1)(unrelated).put("")`
+  def testInvocationQualifierImplicitClause(): Unit = assertErrorsText(
+    "object Test {" + implicitClausePrelude +
+      """
+        |  def inv2[B](b: B)(implicit u: Unrelated): Inv[B] = new Inv[B]
+        |  def r = inv2(1).put("")
+        |}
+        |""".stripMargin,
+    """Error("",Type mismatch, expected: Int, actual: String)"""
+  )
+
+  // the implicit view is chosen before the member is applied, `conv[Int](box)(unrelated).put("")`
+  def testImplicitConversionImplicitClause(): Unit = assertErrorsText(
+    "object Test {" + implicitClausePrelude +
+      """
+        |  implicit def conv[T](x: Box[T])(implicit u: Unrelated): Inv[T] = new Inv[T]
+        |  def r = box.put("")
+        |}
+        |""".stripMargin,
+    """Error("",Type mismatch, expected: Int, actual: String)"""
   )
 }

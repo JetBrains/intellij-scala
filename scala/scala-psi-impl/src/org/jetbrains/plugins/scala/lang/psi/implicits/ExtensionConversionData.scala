@@ -7,6 +7,7 @@ import org.jetbrains.plugins.scala.extensions._
 import org.jetbrains.plugins.scala.lang.psi.ElementScope
 import org.jetbrains.plugins.scala.lang.psi.api.InferUtil
 import org.jetbrains.plugins.scala.lang.psi.api.statements.ScFunction
+import org.jetbrains.plugins.scala.lang.psi.api.statements.params.TypeParamIdOwner
 import org.jetbrains.plugins.scala.lang.psi.types.api.{FunctionType, TypeParameter}
 import org.jetbrains.plugins.scala.lang.psi.types.{ConstraintSystem, Context, ScType, ScTypeExt}
 import org.jetbrains.plugins.scala.lang.resolve.processor.{BaseProcessor, MethodResolveProcessor, ResolveProcessor}
@@ -42,7 +43,48 @@ object ExtensionConversionHelper {
         } yield resultType
     }
 
-  def extensionConversionCheck(data: ExtensionConversionData, candidate: ScalaResolveResult)(implicit context: Context): Option[ScalaResolveResult] = {
+  /**
+   * The ids of the type parameters of `conversion`, which the parameter types of its implicit clauses refer to,
+   * including those of its context bounds
+   */
+  def typeParamIdsInImplicitClauses(conversion: ScalaResolveResult): Set[Long] = conversion.element match {
+    case function: ScFunction if function.hasTypeParameters =>
+      val implicitParamTypes = function.effectiveParameterClauses.filter(_.isImplicit).flatMap(_.paramTypes)
+
+      function.typeParameters
+        .map(TypeParameter(_))
+        .filter(tp => implicitParamTypes.exists(paramType => !tp.varianceInType(paramType).isBivariant))
+        .map(_.typeParamId)
+        .toSet
+    case _ => Set.empty
+  }
+
+  /**
+   * The type parameters of a conversion, which are left uninstantiated in Scala 3, until the selected member
+   * is invoked: those, which occur non-variantly in its result type, including the bounds of the other type
+   * parameters (see `variancesWithBounds` in `InferUtil`), unless the implicit clauses of the conversion refer to them,
+   * see `keepsConversionTypeParametersOpen` in `ImplicitCollector`
+   *
+   * @param idsInImplicitClauses see [[typeParamIdsInImplicitClauses]]
+   */
+  def conversionTypeParametersKeptOpen(
+    resultType:           ScType,
+    typeParams:           Seq[TypeParameter],
+    idsInImplicitClauses: Set[Long]
+  ): Seq[TypeParameter] = {
+    val variances = InferUtil.variancesWithBounds(resultType, typeParams)
+
+    typeParams.filter { tp =>
+      !tp.lowerType.equiv(tp.upperType) &&
+        !idsInImplicitClauses.contains(tp.typeParamId) &&
+        variances.get(tp.typeParamId).exists(_.isInvariant)
+    }
+  }
+
+  def extensionConversionCheck(
+    data:      ExtensionConversionData,
+    candidate: ScalaResolveResult
+  )(implicit context: Context): Option[ScalaResolveResult] = {
     ProgressManager.checkCanceled()
     import data._
 
@@ -52,14 +94,29 @@ object ExtensionConversionHelper {
       if (!noApplicability && processor.isInstanceOf[MethodResolveProcessor]) {
         val typeParams = candidate match {
           case ScalaResolveResult(function: ScFunction, _) if function.hasTypeParameters =>
-            function.typeParameters.map(TypeParameter(_))
+            // the type parameters, which the converted type narrows, are among the unresolved ones with the narrowed bounds,
+            // see `keepsConversionTypeParametersOpen` in `ImplicitCollector`
+            val unresolved =
+              candidate.unresolvedTypeParameters.getOrElse(Seq.empty).map(tp => tp.typeParamId -> tp).toMap
+
+            function.typeParameters.map(tp => unresolved.getOrElse(tp.typeParamId, TypeParameter(tp)))
           case _ => Seq.empty
         }
 
-        findInType(tp, data, typeParams).map { tp =>
+        // In Scala 3 the type parameters, which are kept open (see conversionTypeParametersKeptOpen), are inferred
+        // by the invocation of the member, with the bounds narrowed by the converted type, rather than instantiated by
+        // this check, see `keepsConversionTypeParametersOpen` in `ImplicitCollector`
+        val keptOpenIds =
+          if (!place.isInScala3File) Set.empty[Long]
+          else
+            conversionTypeParametersKeptOpen(tp, typeParams, typeParamIdsInImplicitClauses(candidate))
+              .map(_.typeParamId)
+              .toSet
+
+        findInType(tp, data, typeParams).map { foundInType =>
           typeParams match {
             case Seq() => candidate
-            case _     => update(candidate, tp)
+            case _     => update(candidate, foundInType, keptOpenIds)
           }
         }
       }
@@ -67,12 +124,12 @@ object ExtensionConversionHelper {
     }
   }
 
-  private def update(candidate: ScalaResolveResult, foundInType: ScalaResolveResult)
+  private def update(candidate: ScalaResolveResult, foundInType: ScalaResolveResult, keptOpenIds: Set[Long])
                     (implicit context: ProjectContext = foundInType.projectContext): ScalaResolveResult = {
 
     // The member application instantiates these type parameters before they drive context argument search.
     // Use compiler-compatible widening here, while preserving types whose bounds require a singleton.
-    foundInType.applicabilityConstraints.toInstantiationSubst match {
+    foundInType.applicabilityConstraints.removeTypeParamIds(keptOpenIds).toInstantiationSubst match {
       case Some(substitutor) =>
         val parameterType = candidate.inferredType
 

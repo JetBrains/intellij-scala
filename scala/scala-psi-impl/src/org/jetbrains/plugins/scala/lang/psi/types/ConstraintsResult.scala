@@ -107,6 +107,14 @@ sealed trait ConstraintSystem extends ConstraintsResult {
   def withUnified(typeParameter: TypeParameter, into: TypeParameter): ConstraintSystem
 
   /**
+   * The constraints with `f` applied to every bound, e.g. to replace the undefined types of the type parameters,
+   * which these constraints don't constrain, by the type parameters themselves, so that the bounds refer to them
+   * after the constraints are solved. A bound, which is such an undefined type itself, is recorded as the type
+   * parameter already (see `updateLower`), but one, which only contains it, e.g. `List[T]`, isn't.
+   */
+  def mapBounds(f: ScType => ScType): ConstraintSystem
+
+  /**
    * Solves the constraints, i.e. picks a type between the lower and the upper bounds of every
    * constrained type parameter, `None` if there is no such type for one of them.
    *
@@ -303,6 +311,12 @@ private final case class ConstraintSystemImpl(
       )
     }
   }
+
+  override def mapBounds(f: ScType => ScType): ConstraintSystem =
+    copy(
+      upperMap = upperMap.transform((_, bounds) => bounds.map(f)),
+      lowerMap = lowerMap.transform((_, bounds) => bounds.map(f))
+    )
 
   private def substitutionBoundsImpl(
     canThrowSCE:                Boolean,
@@ -598,6 +612,10 @@ private final case class MultiConstraintSystem(impls: Set[ConstraintSystemImpl])
 
   override def withUnified(typeParameter: TypeParameter, into: TypeParameter): ConstraintSystem = map {
     _.withUnified(typeParameter, into)
+  }
+
+  override def mapBounds(f: ScType => ScType): ConstraintSystem = map {
+    _.mapBounds(f)
   }
 
   override def +(constraints: ConstraintSystem)(implicit context: Context): ConstraintSystem = {

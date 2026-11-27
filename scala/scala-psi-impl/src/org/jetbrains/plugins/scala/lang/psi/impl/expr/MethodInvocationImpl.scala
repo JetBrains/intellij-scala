@@ -97,6 +97,24 @@ abstract class MethodInvocationImpl(node: ASTNode) extends ScExpressionImplBase(
     case _ => None
   }
 
+  /**
+   * Whether this invocation, possibly in parentheses, is the qualifier of a selection, e.g. `fold0(List.empty)` in
+   * `Option(1).fold0(List.empty).apply(f)`, or the operand of an infix, prefix or postfix operation, which is selected
+   * on it, e.g. `inv(1)` in `inv(1) put ""`, see `isSelectionQualifier` of
+   * [[org.jetbrains.plugins.scala.lang.psi.api.InferUtil.localTypeInferenceWithApplicabilityExt]].
+   */
+  private def isSelectionQualifier: Boolean = {
+    @tailrec
+    def isQualifier(expression: ScExpression): Boolean = expression.getContext match {
+      case parenthesised: ScParenthesisedExpr => isQualifier(parenthesised)
+      case reference: ScReferenceExpression   => reference.qualifier.contains(expression)
+      case sugarCall: ScSugarCallExpr         => sugarCall.getBaseExpr == expression
+      case _                                  => false
+    }
+
+    isQualifier(this)
+  }
+
   //noinspection ScalaExtractStringToBundle
   private def innerTypeExt(expectedType: Option[ScType]): InvocationData =
     cachedWithRecursionGuard(
@@ -191,7 +209,8 @@ abstract class MethodInvocationImpl(node: ASTNode) extends ScExpressionImplBase(
             checkExpectedType    = useExpectedType && !this.isInScala3File,
             updateDeep           = updateDeep,
             isLeadingClause      = isLeadingClause,
-            followsAppliedClause = followsAppliedClause
+            followsAppliedClause = followsAppliedClause,
+            isSelectionQualifier = isSelectionQualifier
           )
 
         val actualType =
@@ -510,9 +529,10 @@ abstract class MethodInvocationImpl(node: ASTNode) extends ScExpressionImplBase(
               parameters,
               _: Seq[Expression],
               polymorphicType.typeParameters,
-              canThrowSCE     = useExpectedType,
-              paramSubst      = paramSubst.toOption,
-              scala3Inference = this.isInScala3File
+              canThrowSCE          = useExpectedType,
+              paramSubst           = paramSubst.toOption,
+              scala3Inference      = this.isInScala3File,
+              isSelectionQualifier = isSelectionQualifier
             )
           case _ =>
             (expressions: Seq[Expression]) => {

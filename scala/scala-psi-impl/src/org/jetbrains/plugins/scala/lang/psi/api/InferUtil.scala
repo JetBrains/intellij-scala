@@ -72,6 +72,11 @@ object InferUtil {
    * @param followsAppliedClause whether an argument clause of the invocation is applied before the first implicit
    *                             clause, the type parameters it constrains are instantiated before the implicit search,
    *                             see [[typeParametersInstantiatedForImplicitSearch]]
+   * @param isSelectionQualifier whether the invocation is the qualifier of a selection, e.g. `inv(1)` in
+   *                             `inv(1).put("")` with `def inv[B](b: B)(using Unrelated): Inv[B]`, or an implicit
+   *                             conversion of such a qualifier, the type parameters, which occur non-variantly in
+   *                             the type after the last implicit clause, are left uninstantiated then in Scala 3,
+   *                             see `isSelectionQualifier` of [[localTypeInferenceWithApplicabilityExt]]
    * @return                     updated type and sequence of implicit parameters
    */
   def updateTypeWithImplicitParameters(
@@ -86,7 +91,8 @@ object InferUtil {
     isLeadingClause:        Boolean           = false,
     capturedTypeParams:     Option[Seq[Long]] = None,
     inferAcrossClauses:     Boolean           = false,
-    followsAppliedClause:   Boolean           = false
+    followsAppliedClause:   Boolean           = false,
+    isSelectionQualifier:   Boolean           = false
   ): (ScType, Seq[ImplicitArgumentsClause]) = {
     implicit val elementScope: ElementScope = place.elementScope
     implicit val context: Context = Context(place)
@@ -128,7 +134,8 @@ object InferUtil {
             updateDeep           = updateDeep,
             capturedTypeParams   = capturedTypeParams,
             inferAcrossClauses   = inferAcrossClauses,
-            followsAppliedClause = followsAppliedClause
+            followsAppliedClause = followsAppliedClause,
+            isSelectionQualifier = isSelectionQualifier
           )
 
         // Nothing to update, the type parameters are kept with the bounds narrowed by the preceding argument clauses
@@ -137,7 +144,16 @@ object InferUtil {
 
         updatedType = updatedReturnType match {
           case tpt: ScTypePolymorphicType =>
-            val abstractSubst      = t.abstractOrLowerTypeSubstitutor
+            // the type parameters, which are left uninstantiated for the selected member, remain type parameters
+            // of the preceding clause as well
+            val replaced =
+              if (!isSelectionQualifier) t
+              else {
+                val remainingIds = tpt.typeParameters.map(_.typeParamId).toSet
+                t.copy(typeParameters = t.typeParameters.filterNot(tp => remainingIds.contains(tp.typeParamId)))
+              }
+
+            val abstractSubst      = replaced.abstractOrLowerTypeSubstitutor
             val mtWithoutImplicits = mt.copy(result = tpt.internalType)
 
             t.copy(
@@ -215,15 +231,24 @@ object InferUtil {
                   abstractSubstitutor
                 )
 
+              // only the type after the last clause is the type of the qualifier of a selection, the type parameters
+              // are left uninstantiated after the others anyway, see withNarrowedTypeParameters
               val (updatedWithLocalTypeInference, conformanceResult) =
                 localTypeInferenceWithApplicabilityExt(
                   retTypeSingle,
                   found.inferredParams,
                   found.exprs,
                   typeParamsSingle,
-                  canThrowSCE     = canThrowSCE || fullInfo,
-                  scala3Inference = inferAcrossClauses
+                  canThrowSCE          = canThrowSCE || fullInfo,
+                  scala3Inference      = inferAcrossClauses,
+                  isSelectionQualifier = isSelectionQualifier
                 )
+
+              // In Scala 3 a found argument, which contradicts the bounds of the type parameters, is a problem of
+              // the applicability check (see `contradictsConstraints` in `Compatibility`) rather than constraints,
+              // which can't be solved, as in Scala 2, so it fails the inference the same way
+              if (inferAcrossClauses && (canThrowSCE || fullInfo) && conformanceResult.problems.nonEmpty)
+                throw new SafeCheckException
 
               updatedType            = updatedWithLocalTypeInference
               constraints           += conformanceResult.constraints
@@ -256,7 +281,8 @@ object InferUtil {
             updateDeep           = updateDeep,
             capturedTypeParams   = capturedTypeParams,
             inferAcrossClauses   = inferAcrossClauses,
-            followsAppliedClause = followsAppliedClause
+            followsAppliedClause = followsAppliedClause,
+            isSelectionQualifier = isSelectionQualifier
           )
 
         return (mt.copy(result = updatedReturnType), appliedClauses)
@@ -298,7 +324,8 @@ object InferUtil {
               Some(tparamsCapturedOnThisIteration)
             else None,
           inferAcrossClauses   = inferAcrossClauses,
-          followsAppliedClause = true
+          followsAppliedClause = true,
+          isSelectionQualifier = isSelectionQualifier
         )
 
         val clauseKind =
@@ -958,6 +985,9 @@ object InferUtil {
    *                           [[Compatibility.checkMethodApplicability]],
    *                         - the type parameters are left uninstantiated, when `retType` is a method type, i.e.
    *                           another argument clause follows, see [[withNarrowedTypeParameters]]
+   * @param isSelectionQualifier whether the invocation is the qualifier of a selection, the type parameters, which occur
+   *                             non-variantly in `retType`, are left uninstantiated then in Scala 3 as well, see
+   *                             [[withNarrowedTypeParameters]]
    */
   def localTypeInferenceWithApplicabilityExt(
     retType:                  ScType,
@@ -968,12 +998,15 @@ object InferUtil {
     canThrowSCE:              Boolean               = false,
     filterTypeParams:         Boolean               = true,
     paramSubst:               Option[ScSubstitutor] = None,
-    scala3Inference:          Boolean               = false
+    scala3Inference:          Boolean               = false,
+    isSelectionQualifier:     Boolean               = false
   )(implicit context: Context): (ScTypePolymorphicType, ApplicabilityCheckResult) = {
     implicit val projectContext: ProjectContext = retType.projectContext
 
     val typeParamIds       = typeParams.map(_.typeParamId).toSet
-    val deferInstantiation = scala3Inference && retType.is[ScMethodType]
+    val followedByClause   = retType.is[ScMethodType]
+    val qualifiesSelection = isSelectionQualifier && !followedByClause
+    val deferInstantiation = scala3Inference && (followedByClause || qualifiesSelection)
 
     // See SCL-3052, SCL-3058
     // This corresponds to use of `isCompatible` in `Infer#methTypeArgs` in scalac, where `isCompatible` uses `weak_<:<`
@@ -1039,7 +1072,8 @@ object InferUtil {
             constraints,
             bounds,
             instantiatedIds,
-            canThrowSCE
+            canThrowSCE,
+            isSelectionQualifier = qualifiesSelection
           )
         case Some(bounds @ SubstitutionBounds(_, lowerMap, upperMap)) =>
           val unSubst = bounds.substitutor
@@ -1158,8 +1192,19 @@ object InferUtil {
    *   foo(1)(x => x)("") // A = Int, so "" doesn't conform to it
    * }}}
    *
+   * The same goes for the last argument clause of the qualifier of a selection, the type parameters, which occur
+   * non-variantly in the type of the qualifier or in the bounds of such type parameters (see [[variancesWithBounds]]),
+   * are left uninstantiated, so that the arguments of the selected member constrain them, while the others are
+   * instantiated, as `interpolateTypeVars` in dotty's `Inferencing` does, e.g.
+   * the type of `fold0(List.empty)` is `[B >: List[Nothing]] (Int => B) => B` in
+   * {{{
+   *   implicit class OptionOps[A](val that: Option[A]) { def fold0[B](ifEmpty: => B): (A => B) => B }
+   *   Option(1).fold0(List.empty).apply(_ => List("string")) // B = List[String]
+   * }}}
+   *
    * @param instantiatedTypeParamsIds the type parameters, which the function literals instantiate, see
    *                                  [[ParameterOrderArgumentTyper]]
+   * @param isSelectionQualifier      whether `retType` is the type of the qualifier of a selection
    */
   private def withNarrowedTypeParameters(
     retType:                   ScType,
@@ -1167,7 +1212,8 @@ object InferUtil {
     constraints:               ConstraintSystem,
     bounds:                    SubstitutionBounds,
     instantiatedTypeParamsIds: Set[Long],
-    canThrowSCE:               Boolean
+    canThrowSCE:               Boolean,
+    isSelectionQualifier:      Boolean
   )(implicit context: Context): ScTypePolymorphicType = {
     implicit val projectContext: ProjectContext = retType.projectContext
 
@@ -1202,10 +1248,71 @@ object InferUtil {
         tp -> solved.tvMap.getOrElse(tp.typeParamId, tp.upperType)
     }
 
+    // The type parameters of the qualifier of a selection, which occur co- or contravariantly in its type, including
+    // the bounds of the other type parameters (see variancesWithBounds), are instantiated from below or from above
+    // respectively, and those, which don't occur in it, from below, if they have a lower bound, and from above
+    // otherwise, as `instantiateTypeVars` in dotty's `Inferencing` does
+    val interpolated =
+      if (!isSelectionQualifier) Seq.empty
+      else {
+        val open      = narrowedTypeParams.filterNot(tp => instantiatedTypeParamsIds.contains(tp.typeParamId))
+        val variances = variancesWithBounds(retType, open)
+
+        open.flatMap { tp =>
+          variances.get(tp.typeParamId) match {
+            case Some(variance) if variance.isInvariant => None
+            case Some(variance) if variance.isCovariant => Option(tp -> tp.lowerType)
+            case Some(_)                                => Option(tp -> tp.upperType)
+            case None if !tp.lowerType.isNothing        => Option(tp -> tp.lowerType)
+            case None                                   => Option(tp -> tp.upperType)
+          }
+        }
+      }
+
     withInstantiatedTypeParameters(
       ScTypePolymorphicType(retType, narrowedTypeParams),
-      instances
+      instances ++ interpolated
     )
+  }
+
+  /**
+   * The variances of `typeParams`, which occur in `tpe`, including the occurrences in the bounds of the type parameters,
+   * which occur in it, as these bounds affect their solution, see `variances` in dotty's `Inferencing`:
+   *  - the lower bound of a covariant one, at the variance of the occurrence,
+   *  - the upper bound of a contravariant one, at the flipped variance of the occurrence,
+   *  - both bounds of an invariant one, as invariant.
+   *
+   * E.g. `A` is invariant in `Inv[B]` with `B <: A`, so that it's left uninstantiated, as `B` is.
+   * The type parameters, which occur in neither, are absent.
+   */
+  private[psi] def variancesWithBounds(tpe: ScType, typeParams: Seq[TypeParameter]): Map[Long, Variance] = {
+    def occurrences(in: ScType, variance: Variance): Map[Long, Variance] =
+      typeParams.flatMap { tp =>
+        val inType = tp.varianceInType(in)
+        Option.unless(inType.isBivariant)(tp.typeParamId -> variance * inType)
+      }.toMap
+
+    def merged(variances: Map[Long, Variance], others: Map[Long, Variance]): Map[Long, Variance] =
+      others.foldLeft(variances) { case (result, (id, variance)) =>
+        result.updated(id, result.get(id).fold(variance)(_ & variance))
+      }
+
+    @tailrec
+    def propagated(variances: Map[Long, Variance]): Map[Long, Variance] = {
+      val result = typeParams.foldLeft(variances) { (result, tp) =>
+        variances.get(tp.typeParamId).fold(result) { variance =>
+          val fromLower = if (variance.isContravariant) Map.empty[Long, Variance] else occurrences(tp.lowerType, variance)
+          val fromUpper = if (variance.isCovariant) Map.empty[Long, Variance] else occurrences(tp.upperType, variance)
+
+          merged(merged(result, fromLower), fromUpper)
+        }
+      }
+
+      if (result == variances) variances
+      else                     propagated(result)
+    }
+
+    propagated(occurrences(tpe, Covariant))
   }
 
   /**

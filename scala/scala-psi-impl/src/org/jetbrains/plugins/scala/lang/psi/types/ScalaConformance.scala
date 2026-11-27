@@ -161,10 +161,7 @@ trait ScalaConformance extends api.Conformance with TypeVariableUnification {
                     .withLower(rTParam, l.typeParameter.lowerType)
                     .withUpper(rTParam, l.typeParameter.upperType)
               } else
-                constraints =
-                  if (r.level > l.level)      constraints.withUpper(rTParam, l)
-                  else if (l.level > r.level) constraints.withUpper(lTParam, r)
-                  else                        constraints
+                constraints = UndefinedType.equated(l, r, constraints)
             case (UndefinedType(typeParameter, _), rt) =>
               constraints = addParam(typeParameter, rt, constraints)
             case (lt, UndefinedType(typeParameter, _)) =>
@@ -1595,13 +1592,8 @@ trait ScalaConformance extends api.Conformance with TypeVariableUnification {
           } else if (u.isWrappedExistential) {
             result = constraints.withUpper(u2TypeParam, u.typeParameter.upperType)
           } else {
-            result = if (u2.level > u.level) {
-              constraints.withUpper(u2TypeParam, u)
-            } else if (u.level > u2.level) {
-              constraints.withUpper(uTypeParam, u2)
-            } else {
-              constraints
-            }
+            // `r <: l`
+            result = UndefinedType.subtype(u2, u, constraints)
           }
         }
       }
