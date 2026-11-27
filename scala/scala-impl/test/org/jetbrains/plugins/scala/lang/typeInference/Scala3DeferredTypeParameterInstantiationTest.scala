@@ -1453,6 +1453,32 @@ class Scala3DeferredTypeParameterInstantiationTest extends DeferredTypeParameter
         |""".stripMargin,
     """Error(new CatFood,Type mismatch, expected: Dog#Food, actual: CatFood)"""
   )
+
+  // The type of a using parameter, which refers to a preceding using parameter, refers to the argument found for it
+
+  private val mirrorPrelude =
+    """
+      |import scala.deriving.Mirror
+      |def from[A](value: Product)(using mirror: Mirror.ProductOf[A], ev: value.type <:< mirror.MirroredElemTypes): A = ???
+      |case class P(i: Int, s: String)
+      |""".stripMargin
+
+  def testUsingParameterTypeDependentOnPrecedingUsingParameter(): Unit = checkTextHasNoErrors(
+    mirrorPrelude +
+      """
+        |val t = (1, "a")
+        |val p = from[P](t)
+        |""".stripMargin
+  )
+
+  def testUsingParameterTypeDependentOnPrecedingUsingParameterNotFound(): Unit = assertErrorsText(
+    mirrorPrelude +
+      """
+        |val t = (1, 2)
+        |val p = from[P](t)
+        |""".stripMargin,
+    """Error(from[P](t),No implicit arguments of type: (Int, Int) <:< (Int, String))"""
+  )
 }
 
 /**
@@ -1607,19 +1633,6 @@ class Scala3DeferredTypeParameterInstantiationFailingTest extends DeferredTypePa
       |given Unrelated = ???
       |extension [A](a: A)(using Unrelated) def ext(b: A): A = b
       |val r = 1.ext("")
-      |""".stripMargin
-  )
-
-  // The type of a using parameter, which refers to a preceding using parameter, isn't substituted by the argument
-  // found for it
-
-  def testUsingParameterTypeDependentOnPrecedingUsingParameter(): Unit = checkTextHasNoErrors(
-    """
-      |import scala.deriving.Mirror
-      |def from[A](value: Product)(using mirror: Mirror.ProductOf[A], ev: value.type <:< mirror.MirroredElemTypes): A = ???
-      |case class P(i: Int, s: String)
-      |val t = (1, "a")
-      |val p = from[P](t)
       |""".stripMargin
   )
 }

@@ -481,9 +481,17 @@ object InferUtil {
     val unresolvedParams = ArraySeq.newBuilder[(Parameter, ScType)]
     val paramsIterator   = params.iterator
 
+    // A parameter type may refer to a preceding parameter of the clause, e.g. `ev` in
+    // `(using mirror: Mirror.ProductOf[A], ev: value.type <:< mirror.MirroredElemTypes)`, which is substituted by
+    // the found argument, or by the type searched for, if there is none, as in `dependentSubstitutor`
+    var precedingArguments = ScSubstitutor.empty
+
+    def addPrecedingArgument(param: Parameter, argumentType: ScType): Unit =
+      precedingArguments = precedingArguments.followed(ScSubstitutor.paramToType(Seq(param), Seq(argumentType)))
+
     while (paramsIterator.hasNext) {
       val param     = paramsIterator.next()
-      val paramType = abstractSubstitutor(param.paramType)
+      val paramType = abstractSubstitutor(precedingArguments(param.paramType))
 
       val isParamToDepTypedMethod = param.psiParam.exists { psiParam =>
         val functionOwner = PsiTreeUtil.getContextOfType(psiParam, classOf[ScFunction]).toOption
@@ -523,6 +531,7 @@ object InferUtil {
         inferredParams  += param
         exprs          ++= resultType.map(Expression(_))
         resolveResults  += srr
+        resultType.foreach(addPrecedingArgument(param, _))
       } else {
         val compilerGenerated = SyntheticImplicitInstances.compilerGeneratedInstance(paramType, place)
 
@@ -560,8 +569,10 @@ object InferUtil {
             val resultType = srr.inferredType.getOrElse(paramType)
             inferredParams += param
             exprs          += Expression(resultType)
+            addPrecedingArgument(param, resultType)
           case None =>
             unresolvedParams += ((param, paramType.removeAbstracts))
+            addPrecedingArgument(param, paramType.removeAbstracts)
         }
       }
     }
