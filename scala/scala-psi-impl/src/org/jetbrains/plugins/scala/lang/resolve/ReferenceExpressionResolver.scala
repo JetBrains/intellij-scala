@@ -27,7 +27,7 @@ import org.jetbrains.plugins.scala.lang.psi.types.api.designator.{ScDesignatorTy
 import org.jetbrains.plugins.scala.lang.psi.types.nonvalue.{ScMethodType, ScTypePolymorphicType}
 import org.jetbrains.plugins.scala.lang.psi.types.recursiveUpdate.ScSubstitutor
 import org.jetbrains.plugins.scala.lang.psi.types.result.Typeable
-import org.jetbrains.plugins.scala.lang.psi.types.{Context, ScType, ScTypeExt, ScalaType}
+import org.jetbrains.plugins.scala.lang.psi.types.{Context, QualifierTypeParameters, ScType, ScTypeExt, ScalaType}
 import org.jetbrains.plugins.scala.lang.refactoring.util.ScalaNamesUtil._
 import org.jetbrains.plugins.scala.lang.resolve.ResolveUtils.PsiElementForExpectedTypesEx
 import org.jetbrains.plugins.scala.lang.resolve.ScalaResolveState.ResolveStateExt
@@ -630,11 +630,19 @@ class ReferenceExpressionResolver(implicit projectContext: ProjectContext) {
       ProgressManager.checkCanceled()
 
       qualifier.getNonValueType() match {
-        case Right(tpt @ ScTypePolymorphicType(internal, tp)) if tp.nonEmpty &&
-          !internal.is[ScMethodType, UndefinedType] /* optimization */ =>
+        case Right(qualifierType @ ScTypePolymorphicType(qualifierInternal, qualifierTypeParams)) if qualifierTypeParams.nonEmpty &&
+          !qualifierInternal.is[ScMethodType, UndefinedType] /* optimization */ =>
           // The uninstantiated type parameters of the qualifier are type parameters of the selected member, see
           // `getPrevTypeInfoParams`. In Scala 3 the receiver of an extension method or of an implicit conversion
-          // constrains them as well, see UndefinedType.ConvertedTypeLevel
+          // constrains them as well, see UndefinedType.ConvertedTypeLevel. In Scala 3 they are renamed to fresh ones,
+          // which are distinct from the type parameters of the member, see QualifierTypeParameters
+          val tpt =
+            if (qualifier.isInScala3File) QualifierTypeParameters.renamed(qualifier, qualifierType)
+            else                          qualifierType
+
+          val internal = tpt.internalType
+          val tp       = tpt.typeParameters
+
           val openQualifierType = Option.when(qualifier.isInScala3File)(tpt)
 
           // In Scala 3 the type parameters, which occur non-variantly in the type of the qualifier, remain type

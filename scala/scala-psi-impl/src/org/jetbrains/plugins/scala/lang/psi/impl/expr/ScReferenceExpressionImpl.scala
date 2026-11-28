@@ -527,10 +527,14 @@ class ScReferenceExpressionImpl(node: ASTNode) extends ScReferenceImpl(node) wit
       case result => result
     }
 
+    // in Scala 3 they are renamed to fresh ones, as in `processQualifier` of ReferenceExpressionResolver
     maybeExpression
-      .flatMap(_.getNonValueType(expectedType = None).toOption)
-      .collect {
-        case ScTypePolymorphicType(_, parameters) => parameters
+      .flatMap { expression =>
+        expression.getNonValueType(expectedType = None).toOption.collect {
+          case tpt: ScTypePolymorphicType if expression.isInScala3File =>
+            QualifierTypeParameters.renamed(expression, tpt).typeParameters
+          case ScTypePolymorphicType(_, parameters) => parameters
+        }
       }.getOrElse(Seq.empty)
   }
 

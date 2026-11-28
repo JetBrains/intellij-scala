@@ -848,6 +848,54 @@ class Scala3DeferredTypeParameterInstantiationTest extends DeferredTypeParameter
     "Int | String"
   )
 
+  // The type parameters, which the qualifier leaves uninstantiated, are distinct from those of the selected member,
+  // even if it's the same method, see QualifierTypeParameters
+
+  private val sameMemberPrelude =
+    """
+      |class Inv[A] { def map[B](f: A => B): Inv[B] = new Inv[B] }
+      |object Inv {
+      |  implicit class InvOps[A](x: Inv[A]) { def andThen[C](f: A => C): Inv[C] = new Inv[C] }
+      |}
+      |extension [A](x: Inv[A]) def andThen2[C](f: A => C): Inv[C] = new Inv[C]
+      |def inv: Inv[Int] = ???
+      |""".stripMargin
+
+  // `inv.map[Int](_ + 1).map[String](_.toString)`
+  def testInvocationQualifierOfSameMethod(): Unit = doTest(
+    sameMemberPrelude +
+      s"""
+         |${START}inv.map(_ + 1).map(_.toString)$END
+         |//Inv[String]
+         |""".stripMargin
+  )
+
+  // `Set.apply[Int](1).map[Int](_ + 1).map[String](_.toString)`
+  def testInvocationQualifierOfSameMethodOfSet(): Unit = doTest(
+    s"""
+       |${START}Set(1).map(_ + 1).map(_.toString)$END
+       |//Set[String]
+       |""".stripMargin
+  )
+
+  // `InvOps[String](InvOps[Int](inv).andThen[String](_.toString)).andThen[Int](_.length)`
+  def testInvocationQualifierOfSameMethodOfConversion(): Unit = doTest(
+    sameMemberPrelude +
+      s"""
+         |${START}inv.andThen(_.toString).andThen(_.length)$END
+         |//Inv[Int]
+         |""".stripMargin
+  )
+
+  // `andThen2[String](andThen2[Int](inv)[String](_.toString))[Int](_.length)`
+  def testInvocationQualifierOfSameExtensionMethod(): Unit = doTest(
+    sameMemberPrelude +
+      s"""
+         |${START}inv.andThen2(_.toString).andThen2(_.length)$END
+         |//Inv[Int]
+         |""".stripMargin
+  )
+
   private val operatorPrelude =
     """
       |class Ops[B] { infix def put(b: B): B = b; def +:(b: B): B = b }
