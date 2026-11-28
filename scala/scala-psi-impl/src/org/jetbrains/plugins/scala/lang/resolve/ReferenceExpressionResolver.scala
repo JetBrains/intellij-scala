@@ -652,20 +652,30 @@ class ReferenceExpressionResolver(implicit projectContext: ProjectContext) {
           // member is polymorphic in them (see `convertBindToType`), and its invocation only infers the type
           // parameters, which it refers to as such, e.g. from the expected type of
           // `Seq(1).foldLeft0(List.empty).apply((acc, x) => acc :+ x)` with `def foldLeft0[B](z: B): ((B, A) => B) => B`
+          val approximated = tpt.abstractOrLowerTypeSubstitutor(using context)(internal)
+
+          // the variances are those in the widened type, e.g. `T` occurs covariantly in the type `Box[T]#x` of the stable
+          // reference `Box(3).x` with `class Box[T](val x: T)`, so it's instantiated for `Box(3).x == 3`
           val substed =
-            if (openQualifierType.isEmpty) tpt.abstractOrLowerTypeSubstitutor(using context)(internal)
+            if (openQualifierType.isEmpty) approximated
             else {
-              val variant = tp.filterNot(_.varianceInType(internal).isInvariant)
+              val variant = tp.filterNot(_.varianceInType(internal.widen).isInvariant)
               ScTypePolymorphicType(internal, variant).abstractOrLowerTypeSubstitutor(using context)(internal)
             }
 
-          val found = processType(substed, qualifier, openQualifierType)
+          // The members, which aren't found in the type with the type parameters, as the lookup depends on them, e.g.
+          // `+` in the match type `Tuple.Elem[This, 1]` of `a(1)` with `a: (Int, String)`, which can't be reduced, or
+          // `toString` in `F[T] | F[U]` of `f` with `def f[F[_], T, U]: F[T] | F[U]`, are found in the approximated type,
+          // rather than in a conversion, as the compiler instantiates the type parameters for the lookup
+          val found = processType(substed, qualifier, openQualifierType, Option.unless(substed eq approximated)(approximated))
 
           if (proc.candidates.nonEmpty)
             return proc.candidates
 
-          // the implicit conversions and the extension methods are looked up with a copy of the processor
-          if (openQualifierType.isDefined && found.exists(_.isApplicable()))
+          // the implicit conversions and the extension methods are looked up with a copy of the processor. If they are
+          // ambiguous, e.g. the conversions of `Array` for the type `F[T] | F[U]` of `f` with `def f[F[_], T, U]`, they are
+          // looked up in the value type of the qualifier, as before
+          if (openQualifierType.isDefined && found.count(_.isApplicable()) == 1)
             return found
         case _ =>
       }
@@ -751,11 +761,14 @@ class ReferenceExpressionResolver(implicit projectContext: ProjectContext) {
      * @param openQualifierType the polymorphic type of a qualifier with uninstantiated type parameters, e.g. `get` with
      *                          `def get[T]: State[T, T]`, which the receiver of an extension method or of an implicit
      *                          conversion may constrain, see `processQualifier`
+     * @param approximatedType  `aType` with the type parameters of `openQualifierType` approximated, where the members
+     *                          are looked up, if there are none in `aType`, see `processQualifier`
      */
     def processType(
       aType:             ScType,
       qualifier:         ScExpression,
-      openQualifierType: Option[ScTypePolymorphicType] = None
+      openQualifierType: Option[ScTypePolymorphicType] = None,
+      approximatedType:  Option[ScType]                = None
     ): Array[ScalaResolveResult] = {
       val (fromType, matchSubst) = qualifier match {
         case ref: ScReferenceExpression =>
@@ -781,6 +794,10 @@ class ReferenceExpressionResolver(implicit projectContext: ProjectContext) {
       }
 
       proc.processType(aType, qualifier, state.withSubstitutor(matchSubst))
+
+      approximatedType.foreach { approximated =>
+        if (proc.candidates.isEmpty) proc.processType(approximated, qualifier, state.withSubstitutor(matchSubst))
+      }
 
       val candidates = proc.candidates
 

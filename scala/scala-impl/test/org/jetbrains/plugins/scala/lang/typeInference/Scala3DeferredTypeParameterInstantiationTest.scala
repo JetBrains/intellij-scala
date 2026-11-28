@@ -943,6 +943,42 @@ class Scala3DeferredTypeParameterInstantiationTest extends DeferredTypeParameter
          |""".stripMargin
   )
 
+  // The members of a qualifier with uninstantiated type parameters are looked up as the compiler does
+
+  private val lookupPrelude =
+    """
+      |class Box[T](val x: T)
+      |def f[F[_], T, U]: F[T] | F[U] = ???
+      |def a: (Int, String) = ???
+      |""".stripMargin
+
+  // `Box[Int](3).x.toLong`, `T` occurs covariantly in the type `Box[T]#x` of the stable reference, so it's instantiated
+  def testStableReferenceQualifierTypeParameterInstantiated(): Unit = doTest(
+    lookupPrelude +
+      s"""
+         |${START}Box(3).x.toLong$END
+         |//Long
+         |""".stripMargin
+  )
+
+  // `a.apply[(Int, String)](1).length`, the match type `Tuple.Elem[This, 1]` is reduced to `String` for the lookup
+  def testMatchTypeQualifierTypeParameterInstantiated(): Unit = doTest(
+    lookupPrelude +
+      s"""
+         |${START}a(1).length$END
+         |//Int
+         |""".stripMargin
+  )
+
+  // `f[[_] =>> Any, Any, Any].toString`, rather than an ambiguous conversion of `Array`
+  def testHigherKindedQualifierTypeParameterMember(): Unit = doTest(
+    lookupPrelude +
+      s"""
+         |${START}f.toString$END
+         |//String
+         |""".stripMargin
+  )
+
   // The type parameters, which the qualifier leaves uninstantiated, are distinct from those of the selected member,
   // even if it's the same method, see QualifierTypeParameters
 

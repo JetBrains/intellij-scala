@@ -14,10 +14,10 @@ import org.jetbrains.plugins.scala.lang.psi.api.base.{ScFieldId, ScNamedTupleCom
 import org.jetbrains.plugins.scala.lang.psi.api.expr._
 import org.jetbrains.plugins.scala.lang.psi.api.statements.ScFunction.CommonNames
 import org.jetbrains.plugins.scala.lang.psi.api.statements._
-import org.jetbrains.plugins.scala.lang.psi.api.statements.params.ScParameter
+import org.jetbrains.plugins.scala.lang.psi.api.statements.params.{ScParameter, TypeParamIdOwner}
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.ScTypedDefinition
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef._
-import org.jetbrains.plugins.scala.lang.psi.api.{ScPackage, ScalaElementVisitor, ScalaFile, ScalaRecursiveElementVisitor}
+import org.jetbrains.plugins.scala.lang.psi.api.{InferUtil, ScPackage, ScalaElementVisitor, ScalaFile, ScalaRecursiveElementVisitor}
 import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.{createExpressionWithContextFromText, createReferenceExpressionFromText}
 import org.jetbrains.plugins.scala.lang.psi.impl.toplevel.synthetic.ScSyntheticFunction
 import org.jetbrains.plugins.scala.lang.psi.types._
@@ -527,12 +527,20 @@ class ScReferenceExpressionImpl(node: ASTNode) extends ScReferenceImpl(node) wit
       case result => result
     }
 
-    // in Scala 3 they are renamed to fresh ones, as in `processQualifier` of ReferenceExpressionResolver
+    // In Scala 3 they are renamed to fresh ones, and those, which occur only co- or contravariantly in the type of
+    // the qualifier, including the bounds of the other type parameters (see `variancesWithBounds` in InferUtil), aren't
+    // type parameters of the member, as `processQualifier` of ReferenceExpressionResolver instantiates them, e.g. `T` of
+    // `Box(3).x` with `class Box[T](val x: T)` for `Box(3).x == 3`
     maybeExpression
       .flatMap { expression =>
         expression.getNonValueType(expectedType = None).toOption.collect {
           case tpt: ScTypePolymorphicType if expression.isInScala3File =>
-            QualifierTypeParameters.renamed(expression, tpt).typeParameters
+            val renamed   = QualifierTypeParameters.renamed(expression, tpt)
+            val variances = InferUtil.variancesWithBounds(renamed.internalType.widen, renamed.typeParameters)
+
+            renamed.typeParameters.filterNot { tp =>
+              variances.get(tp.typeParamId).exists(variance => variance.isCovariant || variance.isContravariant)
+            }
           case ScTypePolymorphicType(_, parameters) => parameters
         }
       }.getOrElse(Seq.empty)
