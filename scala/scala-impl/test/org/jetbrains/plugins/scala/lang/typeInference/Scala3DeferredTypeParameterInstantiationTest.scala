@@ -875,6 +875,74 @@ class Scala3DeferredTypeParameterInstantiationTest extends DeferredTypeParameter
     "Int | String"
   )
 
+  // A type parameter, which is left uninstantiated after the last argument clause, e.g. after a using clause, which
+  // doesn't refer to it, is instantiated to its upper bound, if it occurs non-variantly and has only an upper bound,
+  // see ScTypePolymorphicType.polymorphicTypeSubstitutor
+
+  private val remainingPrelude =
+    """
+      |trait F[A]
+      |trait Tc
+      |given Tc = ???
+      |def f[Z](g: Z => Int)(using Tc): F[Z] = ???
+      |def k[Z](g: Z => Int)(b: Int): List[Z] = ???
+      |def g[Z <: AnyRef](i: Int): F[Z] = ???
+      |def u[Z]: F[Z] = ???
+      |""".stripMargin
+
+  // `f[String]((a: String) => 1)(given_Tc)`
+  def testUsingClauseInvariantTypeParameterBoundedFromAbove(): Unit = doTest(
+    remainingPrelude +
+      s"""
+         |${START}f((a: String) => 1)$END
+         |//F[String]
+         |""".stripMargin
+  )
+
+  // `Tuple2.apply[F[String], Int](f[String]((a: String) => 1)(given_Tc), 1)`
+  def testUsingClauseInvariantTypeParameterBoundedFromAboveInTuple(): Unit = doTest(
+    remainingPrelude +
+      s"""
+         |${START}(f((a: String) => 1), 1)$END
+         |//(F[String], Int)
+         |""".stripMargin
+  )
+
+  // `g[Object](1)`
+  def testInvariantTypeParameterWithDeclaredUpperBound(): Unit = doTest(
+    remainingPrelude +
+      s"""
+         |${START}g(1)$END
+         |//F[AnyRef]
+         |""".stripMargin
+  )
+
+  // the expected type instantiates it before, `g[String](1)`
+  def testInvariantTypeParameterWithDeclaredUpperBoundFromExpectedType(): Unit = checkTextHasNoErrors(
+    remainingPrelude +
+      """
+        |val x: F[String] = g(1)
+        |""".stripMargin
+  )
+
+  // `k[Nothing]((a: String) => 1)(1)`, as it occurs covariantly
+  def testCovariantTypeParameterBoundedFromAbove(): Unit = doTest(
+    remainingPrelude +
+      s"""
+         |${START}k((a: String) => 1)(1)$END
+         |//List[Nothing]
+         |""".stripMargin
+  )
+
+  // `u[Nothing]`
+  def testUnboundedInvariantTypeParameter(): Unit = doTest(
+    remainingPrelude +
+      s"""
+         |${START}u$END
+         |//F[Nothing]
+         |""".stripMargin
+  )
+
   // The type parameters, which the qualifier leaves uninstantiated, are distinct from those of the selected member,
   // even if it's the same method, see QualifierTypeParameters
 

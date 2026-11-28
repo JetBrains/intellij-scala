@@ -521,7 +521,8 @@ private[psi] object InvocationDetailsImpl {
       // Type clauses can follow value clauses, including omitted using clauses.
       val fromBounds = types.reverseIterator.flatMap(typeClauses).foldLeft(fromArguments ++ fromExpected) {
         case (inferred, poly) =>
-          val subst = poly.polymorphicTypeSubstitutor
+          // as the type of the invocation is instantiated, see `getTypeWithoutImplicits0` in ScExpression
+          val subst = poly.polymorphicTypeSubstitutor(upperBoundOfInvariant = details.origin.isInScala3File)
           poly.typeParameters.foldLeft(inferred) { (inferred, parameter) =>
             if (inferred.contains(parameter.typeParamId)) inferred
             else inferred.updated(parameter.typeParamId, subst(TypeParameterType(parameter)))

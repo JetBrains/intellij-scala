@@ -21,10 +21,25 @@ final case class ScTypePolymorphicType(
 ) extends NonValueType {
   override implicit def projectContext: ProjectContext = internalType.projectContext
 
-  def polymorphicTypeSubstitutor: ScSubstitutor =
+  def polymorphicTypeSubstitutor: ScSubstitutor = polymorphicTypeSubstitutor(upperBoundOfInvariant = false)
+
+  /**
+   * The instances of the type parameters: the upper bound of a type parameter, which occurs only contravariantly in
+   * the internal type, and the lower bound otherwise.
+   *
+   * @param upperBoundOfInvariant whether a type parameter, which occurs non-variantly (invariantly, or both co- and
+   *                              contravariantly), and which has an upper bound, but no lower one, is instantiated to
+   *                              the upper bound, as the Scala 3 compiler does, e.g. `String` for `Z` in
+   *                              `[Z <: String] F[Z]` with an invariant `F`, as for `f((s: String) => 1)` with
+   *                              `def f[Z](g: Z => Int)(using Tc): F[Z]`, while `Nothing` for an unbounded one, e.g.
+   *                              `Set.empty`, or for one, which only occurs covariantly, e.g. `List[Nothing]` for
+   *                              `[Z <: String] List[Z]`
+   */
+  def polymorphicTypeSubstitutor(upperBoundOfInvariant: Boolean): ScSubstitutor =
     ScSubstitutor.bind(typeParameters) { tp =>
       var contraVariant = 0
-      var coOrInVariant = 0
+      var coVariant     = 0
+      var inVariant     = 0
 
       internalType.recursiveVarianceUpdate() {
         case (typez: ScType, v: Variance) =>
@@ -37,13 +52,22 @@ final case class ScTypePolymorphicType(
 
           if (typeParamId > 0) {
             if (tp.typeParamId == typeParamId) {
-              if (v == Contravariant) contraVariant += 1
-              else coOrInVariant += 1
+              if (v == Contravariant)  contraVariant += 1
+              else if (v == Invariant) inVariant += 1
+              else                     coVariant += 1
             }
           }
           ProcessSubtypes
       }
-      if (coOrInVariant == 0 && contraVariant != 0)
+
+      def isNonVariant = inVariant != 0 || (coVariant != 0 && contraVariant != 0)
+
+      def hasOnlyUpperBound =
+        tp.lowerType.isNothing && !tp.upperType.isAny && !hasRecursiveTypeParameters(tp.upperType)
+
+      if (coVariant == 0 && inVariant == 0 && contraVariant != 0)
+        tp.upperType.inferValueType
+      else if (upperBoundOfInvariant && isNonVariant && hasOnlyUpperBound)
         tp.upperType.inferValueType
       else
         tp.lowerType.inferValueType
@@ -224,9 +248,11 @@ final case class ScTypePolymorphicType(
 
   private def hasRecursiveTypeParameters(typez: ScType): Boolean = typez.hasRecursiveTypeParameters(typeParamIds)
 
-  override def inferValueType: ValueType = {
-    polymorphicTypeSubstitutor(internalType.inferValueType).asInstanceOf[ValueType]
-  }
+  override def inferValueType: ValueType = inferValueType(upperBoundOfInvariant = false)
+
+  /** @param upperBoundOfInvariant see [[polymorphicTypeSubstitutor]] */
+  def inferValueType(upperBoundOfInvariant: Boolean): ValueType =
+    polymorphicTypeSubstitutor(upperBoundOfInvariant)(internalType.inferValueType).asInstanceOf[ValueType]
 
   @tailrec
   override def equivInner(r: ScType, constraints: ConstraintSystem, falseUndef: Boolean)(implicit context: Context): ConstraintsResult = {

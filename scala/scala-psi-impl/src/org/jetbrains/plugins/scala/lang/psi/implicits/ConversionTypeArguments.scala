@@ -1,5 +1,6 @@
 package org.jetbrains.plugins.scala.lang.psi.implicits
 
+import org.jetbrains.plugins.scala.extensions.PsiElementExt
 import org.jetbrains.plugins.scala.lang.psi.api.InferUtil
 import org.jetbrains.plugins.scala.lang.psi.api.expr._
 import org.jetbrains.plugins.scala.lang.psi.api.statements.params.TypeParamIdOwner
@@ -158,7 +159,7 @@ object ConversionTypeArguments {
         .map(InferUtil.updateAccordingToExpectedType(_, filterTypeParams = false, expectedType, reference, canThrowSCE = false))
         .collect {
           case polymorphicType: ScTypePolymorphicType =>
-            val substitutor = polymorphicType.polymorphicTypeSubstitutor
+            val substitutor = polymorphicType.polymorphicTypeSubstitutor(upperBoundOfInvariant = reference.isInScala3File)
 
             LongMap.from(polymorphicType.typeParameters.collect {
               case typeParam if ids(typeParam.typeParamId) => typeParam.typeParamId -> substitutor(TypeParameterType(typeParam))
