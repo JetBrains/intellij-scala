@@ -1118,6 +1118,29 @@ class Scala3DeferredTypeParameterInstantiationTest extends DeferredTypeParameter
     """Error("",Type mismatch, expected: Int, actual: String)"""
   )
 
+  // a placeholder with a type ascription has a type, so it doesn't instantiate the type parameter, which its parameter
+  // type refers to, before it is typed, `delegate[U]((x: U) => push[U](out, x))`
+  def testTypedPlaceholderDoesNotInstantiate(): Unit = checkTextHasNoErrors(
+    """
+      |class Outlet[T]
+      |def push[T](out: Outlet[T], elem: T): Unit = ()
+      |def delegate[T](f: T => Unit): Unit = ()
+      |def send[U](out: Outlet[U]) = delegate(push(out, _: U))
+      |""".stripMargin
+  )
+
+  // `delegate[Any]((x: Any) => push(out, x))`, which is a type mismatch, the compiler reports it for `out`,
+  // as it infers `push[Any]`
+  def testUntypedPlaceholderInstantiates(): Unit = assertErrorsText(
+    """
+      |class Outlet[T]
+      |def push[T](out: Outlet[T], elem: T): Unit = ()
+      |def delegate[T](f: T => Unit): Unit = ()
+      |def send[U](out: Outlet[U]) = delegate(push(out, _))
+      |""".stripMargin,
+    """Error(_,Type mismatch, expected: U, actual: Any)"""
+  )
+
   // the type parameters, which the bound a type parameter is instantiated to refers to, are instantiated as well,
   // see `IsFullyDefinedAccumulator` in dotty
 

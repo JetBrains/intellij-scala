@@ -6,7 +6,7 @@ import com.intellij.psi.util.PsiTreeUtil
 import org.jetbrains.plugins.scala.extensions._
 import org.jetbrains.plugins.scala.lang.macros.evaluator.{MacroContext, ScalaMacroEvaluator}
 import org.jetbrains.plugins.scala.lang.psi.api.base._
-import org.jetbrains.plugins.scala.lang.psi.api.expr.{MethodInvocation, ScAssignment, ScBlockExpr, ScExpression, ScFunctionExpr, ScGenericCall, ScParenthesisedExpr, ScPostfixExpr}
+import org.jetbrains.plugins.scala.lang.psi.api.expr.{MethodInvocation, ScAssignment, ScBlockExpr, ScExpression, ScFunctionExpr, ScGenericCall, ScParenthesisedExpr, ScPostfixExpr, ScTypedExpression, ScUnderScoreSectionUtil, ScUnderscoreSection}
 import org.jetbrains.plugins.scala.lang.psi.api.statements.params.{ScParameter, ScTypeParam, TypeParamIdOwner}
 import org.jetbrains.plugins.scala.lang.psi.api.statements.{ScExtension, ScFunction, ScFunctionExt, ScSignatureClause}
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.ScNamedElement
@@ -1681,8 +1681,10 @@ object InferUtil {
    *
    * If `literal` doesn't have a parameter for each of the formals, there are no type annotations to match them with,
    * so all of `formals` are returned, e.g. `(A, B)` for both `bar((a, b) => 1)`, which is untupled, and
-   * `bar { case (a, b) => 1 }` with `def bar[A, B](f: ((A, B)) => Int): Int`. The same goes for placeholder syntax,
-   * e.g. `_ + 1`. `literal` is expected to have a parameter without a type, see [[ResolveMode.isDeferred]].
+   * `bar { case (a, b) => 1 }` with `def bar[A, B](f: ((A, B)) => Int): Int`. In placeholder syntax, a placeholder with
+   * a type ascription has a type, e.g. with `def delegate[T](f: T => Unit): Unit`, `delegate(push(out, _: U))` gives
+   * nothing, while `delegate(push(out, _))` gives `T`. `literal` is expected to have a parameter without a type,
+   * see [[ResolveMode.isDeferred]].
    */
   @tailrec
   private def untypedParameterTypes(
@@ -1708,6 +1710,19 @@ object InferUtil {
       function.parameters.zip(formals).collect {
         case (parameter, formal) if parameter.typeElement.isEmpty => formal
       }
+    case _ if ScUnderScoreSectionUtil.isUnderscoreFunction(literal) =>
+      val placeholders = ScUnderScoreSectionUtil.underscores(literal)
+
+      def hasType(placeholder: ScUnderscoreSection): Boolean = placeholder.getContext match {
+        case typed: ScTypedExpression => typed.expr == placeholder && typed.typeElement.isDefined
+        case _                        => false
+      }
+
+      if (placeholders.length != formals.length) formals
+      else
+        placeholders.zip(formals).collect {
+          case (placeholder, formal) if !hasType(placeholder) => formal
+        }
     case _ => formals
   }
 
