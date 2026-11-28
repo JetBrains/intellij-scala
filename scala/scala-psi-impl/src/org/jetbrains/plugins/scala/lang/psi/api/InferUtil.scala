@@ -188,9 +188,17 @@ object InferUtil {
             )
         }
 
+        // The type parameters of a qualifier, which are left uninstantiated for the selected member, are constrained by
+        // the application, which is the qualifier, as by an applied clause, e.g. `T` of `bar(new Foo)` in
+        // `bar(new Foo).invoke` with `def bar[T](x: T): Fn[T]` and `class Fn[T] { def invoke(implicit ev: T): T }`,
+        // see QualifierTypeParameters
+        val constrainedTypeParams =
+          if (followsAppliedClause) typeParams
+          else                      typeParams.filter(QualifierTypeParameters.isRenamed)
+
         val instantiatedTypeParameters =
-          if (inferAcrossClauses && followsAppliedClause)
-            typeParametersInstantiatedForImplicitSearch(typeParams, params)
+          if (inferAcrossClauses)
+            typeParametersInstantiatedForImplicitSearch(constrainedTypeParams, params)
               .map(tp =>
                 tp -> instanceForImplicitSearch(tp)
               )
@@ -396,12 +404,15 @@ object InferUtil {
    *   foo(new Contra[AnyVal])(true) // A >: Int <: AnyVal after the first clause
    * }}}
    * dotty doesn't instantiate a type parameter with neither bound, such a type parameter is never selected though.
+   * The lower bound is widened, as the compiler widens an instance (see `ConstraintHandling.instanceType` in dotty,
+   * [[Widening.widenInferred]]), e.g. `T` of `implicit class InfixAppend[T: SemiGroup](self: T)` is `String` rather
+   * than `"abc"` for `"abc" |+| "def"`, so that a `SemiGroup[String]` is found.
    */
-  private def instanceForImplicitSearch(tp: TypeParameter): ScType = {
+  private def instanceForImplicitSearch(tp: TypeParameter)(implicit context: Context): ScType = {
     // dotty's `direction <= 0`
     val minimize = isConstrainedFromBelow(tp) || !isConstrainedFromAbove(tp)
 
-    if (minimize && !tp.lowerType.isNothing) tp.lowerType
+    if (minimize && !tp.lowerType.isNothing) Widening.widenInferred(tp.lowerType, Option.unless(tp.upperType.isAny)(tp.upperType))
     else                                     tp.upperType
   }
 

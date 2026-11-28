@@ -948,8 +948,17 @@ class Scala3DeferredTypeParameterInstantiationTest extends DeferredTypeParameter
   private val lookupPrelude =
     """
       |class Box[T](val x: T)
+      |class Foo
+      |class Fn[T] { def invoke(implicit ev: T): T = ??? }
+      |def bar[T](x: T): Fn[T] = ???
       |def f[F[_], T, U]: F[T] | F[U] = ???
       |def a: (Int, String) = ???
+      |trait SemiGroup[T] { def append(x: T, y: T): T }
+      |object SemiGroup {
+      |  implicit class InfixAppend[T: SemiGroup](self: T) { def |+| (other: T): T = ??? }
+      |}
+      |given SemiGroup[String] = ???
+      |import SemiGroup.InfixAppend
       |""".stripMargin
 
   // `Box[Int](3).x.toLong`, `T` occurs covariantly in the type `Box[T]#x` of the stable reference, so it's instantiated
@@ -975,6 +984,26 @@ class Scala3DeferredTypeParameterInstantiationTest extends DeferredTypeParameter
     lookupPrelude +
       s"""
          |${START}f.toString$END
+         |//String
+         |""".stripMargin
+  )
+
+  // `bar[Foo](new Foo).invoke(evidence)`, `T` is instantiated before the implicit search, as the qualifier constrains it
+  def testQualifierTypeParameterInstantiatedForImplicitSearch(): Unit = checkTextHasNoErrors(
+    lookupPrelude +
+      """
+        |def search = {
+        |  implicit val evidence: Foo = new Foo
+        |  bar(new Foo).invoke
+        |}
+        |""".stripMargin
+  )
+
+  // `InfixAppend[String]("abc")(given_SemiGroup_String).|+|("def")`, the instance `"abc"` is widened for the search
+  def testConversionTypeParameterWidenedForImplicitSearch(): Unit = doTest(
+    lookupPrelude +
+      s"""
+         |${START}"abc" |+| "def"$END
          |//String
          |""".stripMargin
   )

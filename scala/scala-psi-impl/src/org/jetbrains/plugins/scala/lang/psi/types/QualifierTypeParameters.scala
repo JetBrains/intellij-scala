@@ -75,6 +75,9 @@ object QualifierTypeParameters {
     }
   }
 
+  /** Whether `typeParameter` is a fresh type parameter of a qualifier, see [[renamed]] */
+  def isRenamed(typeParameter: TypeParameter): Boolean = typeParameter.psiTypeParameter.isInstanceOf[QualifierTypeParam]
+
   /** The id of the fresh type parameter of `qualifier` for the type parameter with `id`, if it's renamed, see [[renamed]] */
   def renamedId(qualifier: ScExpression, id: Long): Option[Long] =
     Option(freshTypeParams(qualifier).get(id)).map(_.typeParamId)
