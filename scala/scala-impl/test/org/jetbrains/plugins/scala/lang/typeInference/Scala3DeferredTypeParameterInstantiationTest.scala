@@ -621,6 +621,33 @@ class Scala3DeferredTypeParameterInstantiationTest extends DeferredTypeParameter
        |""".stripMargin
   )
 
+  // `T` occurs contravariantly in the result type `RefOps[T]`, so it's instantiated from above, as `interpolateTypeVars`
+  // instantiates it, though it occurs covariantly in the parameter type `Ref[T]` as well, `RefOps[T](r).!(t)`
+
+  private val contravariantConversionPrelude =
+    """
+      |class Ref[-T]
+      |object Ref {
+      |  implicit class RefOps[-T](val ref: Ref[T]) { def !(msg: T): Unit = () }
+      |}
+      |""".stripMargin
+
+  def testImplicitConversionContravariantTypeParameterInstantiated(): Unit = checkTextHasNoErrors(
+    contravariantConversionPrelude +
+      """
+        |def send[T](r: Ref[T], t: T) = r ! t
+        |""".stripMargin
+  )
+
+  // `RefOps[Int](r).!("")`
+  def testImplicitConversionContravariantTypeParameterInstantiatedViolated(): Unit = assertErrorsText(
+    contravariantConversionPrelude +
+      """
+        |def send(r: Ref[Int]) = r ! ""
+        |""".stripMargin,
+    """Error("",Type mismatch, expected: Int, actual: String)"""
+  )
+
   // A conversion with a using clause keeps such type parameters uninstantiated as well, except for those, which occur
   // both in its receiver parameter and in the using clause: these are instantiated before the search, with the bounds
   // narrowed by the qualifier, see `adaptNoArgsImplicitMethod` in dotty's `Typer`. The arguments of the member don't

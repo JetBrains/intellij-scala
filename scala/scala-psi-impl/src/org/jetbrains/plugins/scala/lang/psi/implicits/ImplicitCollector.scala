@@ -902,28 +902,38 @@ class ImplicitCollector(
   private def conversionTypeParametersKeptOpen(nonValueType: ScType, candidate: ScalaResolveResult): Seq[TypeParameter] =
     nonValueType match {
       case ScTypePolymorphicType(internalType, typeParams) if keepsConversionTypeParametersOpen(candidate) =>
-        // the result type of the conversion, without its parameter clauses
-        @tailrec
-        def methodResult(tpe: ScType): ScType = tpe match {
-          case ScMethodType(result, _, _) => methodResult(result)
-          case _                          => tpe
-        }
-
-        val resultType = internalType match {
-          case FunctionType(result, _)  => result
-          case methodType: ScMethodType => methodResult(methodType)
-          case _                        => internalType
-        }
-
         ExtensionConversionHelper.conversionTypeParametersKeptOpen(
-          resultType,
+          conversionResultType(internalType),
           typeParams,
           ExtensionConversionHelper.typeParamIdsInImplicitClauses(candidate)
         )
       case _ => Seq.empty
     }
 
+  /** The result type of a conversion, without its parameter clauses */
+  private def conversionResultType(internalType: ScType): ScType = {
+    @tailrec
+    def methodResult(tpe: ScType): ScType = tpe match {
+      case ScMethodType(result, _, _) => methodResult(result)
+      case _                          => tpe
+    }
+
+    internalType match {
+      case FunctionType(result, _)  => result
+      case methodType: ScMethodType => methodResult(methodType)
+      case _                        => internalType
+    }
+  }
+
   /**
+   * The type parameters of a conversion, which have bounds and aren't `keptOpen`, are instantiated by their variance
+   * in the result type of the conversion, as `interpolateTypeVars` in dotty's `Inferencing` instantiates them in
+   * the type of the application of the conversion, e.g. `T` of `implicit class RefOps[-T](ref: Ref[T])` with
+   * `class Ref[-T]` is instantiated from above, as it occurs contravariantly in `RefOps[T]`, though it occurs
+   * covariantly in the parameter type of `Ref[T] => RefOps[T]` as well. Only in Scala 3 the type of the conversion
+   * keeps the type parameters, which the converted type constrains, with the narrowed bounds (see
+   * [[updateNonValueType]]), otherwise the constraints instantiate them before.
+   *
    * @param keptOpen the type parameters, which are left uninstantiated, see [[conversionTypeParametersKeptOpen]]
    */
   private def filterTypeParamsAndInferValueType(
@@ -943,9 +953,11 @@ class ImplicitCollector(
                 (!tp.lowerType.equiv(Nothing) || !tp.upperType.equiv(Any)) && !keptOpenIds.contains(tp.typeParamId)
               }
 
-            val newPolymorphicType = ScTypePolymorphicType(internalType, filteredTypeParams)
+            val instantiated =
+              ScTypePolymorphicType(conversionResultType(internalType), filteredTypeParams)
+                .polymorphicTypeSubstitutor(internalType.inferValueType)
 
-            val updated = newPolymorphicType.inferValueType.updateLeaves {
+            val updated = instantiated.updateLeaves {
               case u: UndefinedType => u.inferValueType
             }
 
