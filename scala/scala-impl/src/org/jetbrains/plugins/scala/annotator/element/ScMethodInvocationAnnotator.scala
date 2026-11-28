@@ -148,7 +148,15 @@ object ScMethodInvocationAnnotator extends ElementAnnotator[MethodInvocation] {
   }
 
   private def funAndProblemsFor(call: MethodInvocation): (Option[PsiNamedElement], Seq[ApplicabilityProblem]) = {
-    call.applyOrUpdateElement.map(rr => (Option(rr.element), rr.problems))
+    call.applyOrUpdateElement
+      .map { rr =>
+        // In Scala 3 the arguments are checked against the bounds of the type parameters, which the expected type of
+        // the call narrows, e.g. `A <: Int` of `List.apply` for `val x: List[Int] = List("")`, so `""` is a type
+        // mismatch, as the compiler reports it, while the problems of the reference are computed without the expected
+        // type, see `contradictsConstraints` in `Compatibility`
+        val problems = if (call.isInScala3File) call.applicationProblems else rr.problems
+        (Option(rr.element), problems)
+      }
       .getOrElse {
 
         //Ideally, only scala 3 branch should be left, but

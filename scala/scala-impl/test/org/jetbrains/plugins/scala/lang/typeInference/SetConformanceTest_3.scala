@@ -5,6 +5,9 @@ import org.jetbrains.plugins.scala.ScalaVersion
 class SetConformanceTest_3 extends SetConformanceTestBase {
   override protected def supportedIn(version: ScalaVersion): Boolean = version == ScalaVersion.Latest.Scala_3
 
+  // TODO: replace with "checkTextHasNoErrors" when SCL-4941 is fixed, the compiler reports no error. The block is
+  //  typed against the parameter type `B` of `->`, which the expected type `(Int, Set[Int])` of the argument of `+=`
+  //  narrows to `B <: Set[Int]`, so the type mismatch is reported for the block, rather than for the tuple
   override def testSCL4941(): Unit = checkErrorsText(
     s"""import scala.collection._
        |
@@ -18,10 +21,10 @@ class SetConformanceTest_3 extends SetConformanceTestBase {
        |}
        |//true
     """.stripMargin,
-    """Error(t1 -> {
+    """Error({
       |      val s = m.getOrElse(t1, mutable.LinkedHashSet.empty)
       |      s
-      |    },Type mismatch, expected: (Int, Set[Int]), actual: (Int, Set[? <: Int]))""".stripMargin
+      |    },Type mismatch, expected: Set[Int], actual: Set[? <: Int])""".stripMargin
   )
 
   def testSCL11139(): Unit = checkTextHasNoErrors(

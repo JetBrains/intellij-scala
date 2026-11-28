@@ -196,6 +196,31 @@ class Scala3DeferredTypeParameterInstantiationTest extends DeferredTypeParameter
     """Error("",Type mismatch, expected: Int, actual: String)"""
   )
 
+  // the argument is reported for a sugared `apply` call as well, see `funAndProblemsFor` in ScMethodInvocationAnnotator
+  def testUpperBoundFromExpectedTypeViolatedForApply(): Unit = assertErrorsText(
+    """
+      |val r: List[Int] = List("")
+      |""".stripMargin,
+    """Error("",Type mismatch, expected: Int, actual: String)"""
+  )
+
+  def testUpperBoundFromExpectedTypeViolatedForApplyOfObject(): Unit = assertErrorsText(
+    """
+      |class Box[+T](t: T)
+      |object O { def apply[A](a: A): Box[A] = new Box(a) }
+      |val r: Box[Int] = O("")
+      |""".stripMargin,
+    """Error("",Type mismatch, expected: Int, actual: String)"""
+  )
+
+  def testUpperBoundFromParameterTypeViolatedForApply(): Unit = assertErrorsText(
+    """
+      |def f(a: List[Int]): Unit = ()
+      |f(List(""))
+      |""".stripMargin,
+    """Error("",Type mismatch, expected: Int, actual: String)"""
+  )
+
   // the invocation isn't typed again without the expected type, which only the argument contradicts, although its
   // result could be converted to the expected type then, unlike when the result type can't conform to the expected
   // type, see testExpectedTypeDisregardedForResultConversion
@@ -1721,6 +1746,17 @@ class Scala3DeferredTypeParameterInstantiationFailingTest extends DeferredTypePa
     version >= LatestScalaVersions.Scala_3_0
 
   override protected def shouldPass: Boolean = false
+
+  // `List.apply[Int]("")`: the compiler gives the erroneous argument the type it has to conform to, so it constrains
+  // `A`. The type of an invocation with a problem is its polymorphic type, without the constraints of the arguments
+  // (see `localTypeInferenceWithApplicabilityExt` in `InferUtil`), so `A <: Int`, which the expected type narrows it
+  // to, is instantiated to `Nothing`, `List[Nothing]`
+  def testUpperBoundFromExpectedTypeViolatedType(): Unit = doTest(
+    s"""
+       |val r: List[Int] = ${START}List("")$END
+       |//List[Int]
+       |""".stripMargin
+  )
 
   // The type parameters, which are instantiated before an implicit search, are those, the bounds of which differ from
   // the declared ones (see `typeParametersInstantiatedForImplicitSearch` in `InferUtil`), rather than those, which
