@@ -200,7 +200,7 @@ class ScalazCoreSemanticTest extends SemanticTestBase("org.scalaz" %% "scalaz-co
     //scalaz.Digit
     //scalaz.DigitInstances
     scalaz.DisjunctionInstances
-    //scalaz.DisjunctionInstances0
+    scalaz.DisjunctionInstances0
     //scalaz.DisjunctionInstances1
     scalaz.DisjunctionInstances2
     //scalaz.Distributive

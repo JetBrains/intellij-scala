@@ -140,6 +140,11 @@ trait ScExpression extends ScBlockStatement
     implicitConversion(fromUnderscore, expectedOption).map(_.element)
   }
 
+  /**
+   * The implicit conversion of this expression. For a qualifier in Scala 3, the conversion may leave type parameters
+   * uninstantiated, which the application of the selected member infers, see
+   * [[org.jetbrains.plugins.scala.lang.psi.implicits.ConversionTypeArguments]]
+   */
   def implicitConversion(fromUnderscore: Boolean = false,
                          expectedOption: => Option[ScType] = this.smartExpectedType()): Option[ScalaResolveResult] = {
 

@@ -273,7 +273,7 @@ class PlaySemanticTest extends SemanticTestBase("com.typesafe.play" %% "play" % 
     //play.api.libs.json.JsObject
     //play.api.libs.json.JsObjectBuilder
     //play.api.libs.json.JsPath
-    //play.api.libs.json.JsReadable
+    play.api.libs.json.JsReadable
     //play.api.libs.json.JsResult
     play.api.libs.json.JsResultException
     play.api.libs.json.JsString
