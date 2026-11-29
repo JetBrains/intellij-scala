@@ -16,7 +16,7 @@ class CatsLawsSemanticTest extends SemanticTestBase("org.typelevel" %% "cats-law
     //cats.laws.ApplicativeLaws
     //cats.laws.ApplyLaws
     //cats.laws.ArrowChoiceLaws
-    //cats.laws.ArrowLaws
+    cats.laws.ArrowLaws
     cats.laws.BifoldableLaws
     cats.laws.BifunctorLaws
     //cats.laws.BimonadLaws

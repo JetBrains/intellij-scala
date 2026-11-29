@@ -32,17 +32,57 @@ trait UndefinedType extends NonValueType with LeafType {
     else
       `type` match {
         case _ if falseUndef                                   => constraints
-        case UndefinedType(_, thatLevel) if thatLevel == level => constraints
-        case UndefinedType(tp, thatLevel) if thatLevel > level =>
-          constraints.withUpper(tp, this)
-        case that: UndefinedType if that.level < level =>
-          constraints.withUpper(typeParameter, that)
+        case that: UndefinedType                               => UndefinedType.equated(this, that, constraints)
         case that =>
           constraints.withLower(typeParameter, that).withUpper(typeParameter, that)
       }
 }
 
 object UndefinedType {
+
+  /**
+   * The level of the undefined types of the uninstantiated type parameters of the polymorphic type being converted,
+   * while the receiver of an extension method or the parameter of an implicit conversion is matched against it,
+   * see `ImplicitCollector`, e.g. `T` of `[T] Entry[T, T]`, the type of `fresh` in `fresh.accept(42)`.
+   *
+   * The Scala 3 compiler leaves such a type parameter uninstantiated, if it occurs non-variantly in the converted type
+   * (see `interpolateTypeVars` in dotty's `Inferencing`), so that the receiver may constrain it as any other
+   * type variable, e.g. `T >: String` for `fresh.accept(42)` with `def fresh[T]: Entry[T, T]` and
+   * `extension [V](entry: Entry[String, V]) def accept(value: V): V`.
+   *
+   * It is the outermost level, below those of the type parameters of the candidate (1, see
+   * `ScalaPsiUtil.undefineMethodTypeParams`) and of its given instance (0), so that their relations to these
+   * type parameters are recorded on them, see [[equated]], e.g. `S >: T <: T` for `State[T, T]` matched against
+   * the receiver `State[S, A]` of an extension method.
+   */
+  val ConvertedTypeLevel: Int = -1
+
+  /**
+   * The constraints, which equate the undefined types `first` and `second`.
+   *
+   * The constraints never relate two undefined types of the same level. Otherwise the relation is recorded on
+   * the one of the higher level, so that its bounds refer to the one of the lower level, which is inferred later
+   * or elsewhere, e.g. a type parameter of the candidate of an implicit search, which refers to an open type parameter
+   * of the converted type, see [[ConvertedTypeLevel]].
+   */
+  private[types] def equated(first: UndefinedType, second: UndefinedType, constraints: ConstraintSystem)
+                            (implicit context: Context): ConstraintSystem =
+    if (first.level == second.level) constraints
+    else {
+      val (inner, outer) = if (first.level > second.level) (first, second) else (second, first)
+      constraints.withLower(inner.typeParameter, outer).withUpper(inner.typeParameter, outer)
+    }
+
+  /**
+   * The constraints, which make the undefined type `sub` a subtype of the undefined type `sup`, recorded on the one
+   * of the higher level, see [[equated]].
+   */
+  private[types] def subtype(sub: UndefinedType, sup: UndefinedType, constraints: ConstraintSystem)
+                            (implicit context: Context): ConstraintSystem =
+    if (sub.level == sup.level)     constraints
+    else if (sub.level > sup.level) constraints.withUpper(sub.typeParameter, sup)
+    else                            constraints.withLower(sup.typeParameter, sub)
+
   //todo undefined type should store only typeParamId
   private case class FromTypeParameter(override val typeParameter: TypeParameter, override val level: Int = 0) extends UndefinedType
 

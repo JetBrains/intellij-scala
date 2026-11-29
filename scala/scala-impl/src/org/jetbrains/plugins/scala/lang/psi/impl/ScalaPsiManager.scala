@@ -485,7 +485,7 @@ class ScalaPsiManager(override implicit val project: Project) extends ScalaClass
 
   val rootManager: ModificationTracker = caches.rootManager
 
-  val collectImplicitObjectsCache: ConcurrentMap[(ScType, GlobalSearchScope, Boolean), Seq[ScType]] =
+  val collectImplicitObjectsCache: ConcurrentMap[(ScType, GlobalSearchScope, Boolean, Boolean), Seq[ScType]] =
     caches.collectImplicitObjectsCache
 
   val implicitCollectorCache: ImplicitCollectorCache = caches.implicitCollectorCache

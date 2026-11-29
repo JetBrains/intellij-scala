@@ -397,4 +397,39 @@ class ImplicitParametersScala3Test extends ImplicitParametersTestBase {
        |}
        |""".stripMargin
   )
+
+  // the implicit scope of a type parameter or an abstract type includes those of both its bounds in Scala 3,
+  // see `implicitScope` in dotty's `Implicits`, only that of its upper bound in Scala 2
+
+  def testImplicitScopeOfTypeParameterLowerBound(): Unit = checkNoImplicitParameterProblems(
+    s"""
+       |trait TC[+A]
+       |class Foo
+       |object Foo { implicit val tcFoo: TC[Foo] = new TC[Foo] {} }
+       |
+       |def rigid[T >: Foo]: TC[T] = ${START}implicitly[TC[T]]$END
+       |""".stripMargin
+  )
+
+  def testImplicitScopeOfAbstractTypeLowerBound(): Unit = checkNoImplicitParameterProblems(
+    s"""
+       |trait TC[+A]
+       |class Foo
+       |object Foo { implicit val tcFoo: TC[Foo] = new TC[Foo] {} }
+       |object O { type T >: Foo }
+       |
+       |def member: TC[O.T] = ${START}implicitly[TC[O.T]]$END
+       |""".stripMargin
+  )
+
+  def testImplicitScopeOfAbstractTypeUpperBound(): Unit = checkNoImplicitParameterProblems(
+    s"""
+       |trait TC[-A]
+       |class Bar
+       |object Bar { implicit val tcBar: TC[Bar] = new TC[Bar] {} }
+       |object O { type U <: Bar }
+       |
+       |def member: TC[O.U] = ${START}implicitly[TC[O.U]]$END
+       |""".stripMargin
+  )
 }

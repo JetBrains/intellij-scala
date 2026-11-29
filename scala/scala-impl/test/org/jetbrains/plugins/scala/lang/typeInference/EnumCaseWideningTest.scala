@@ -52,6 +52,9 @@ class EnumCaseWideningTest extends TypeInferenceTestBase {
       |""".stripMargin
   )
 
+  // `"123"` is a type mismatch for `T <: Int`, which the expected type narrows `T` to. The compiler types the call as
+  // `Foo.Bar.apply[Int]("123")`, see testUpperBoundFromExpectedTypeViolatedType in
+  // Scala3DeferredTypeParameterInstantiationFailingTest
   def testDoesNotConformToExpected(): Unit = doTest(
     s"""
        |enum Foo[+T] {
@@ -62,7 +65,7 @@ class EnumCaseWideningTest extends TypeInferenceTestBase {
        |  import Foo._
        |  val x: Foo[Int] = ${START}Bar("123")$END
        |}
-       |//Foo.Bar[String]
+       |//Foo[Nothing]
        |""".stripMargin
   )
 

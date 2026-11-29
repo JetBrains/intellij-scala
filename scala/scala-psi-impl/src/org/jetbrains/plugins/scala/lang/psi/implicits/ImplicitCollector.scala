@@ -21,7 +21,7 @@ import org.jetbrains.plugins.scala.lang.psi.light.LightContextFunctionParameter
 import org.jetbrains.plugins.scala.lang.psi.types._
 import org.jetbrains.plugins.scala.lang.psi.types.api._
 import org.jetbrains.plugins.scala.lang.psi.types.api.designator._
-import org.jetbrains.plugins.scala.lang.psi.types.nonvalue.ScTypePolymorphicType
+import org.jetbrains.plugins.scala.lang.psi.types.nonvalue.{ScMethodType, ScTypePolymorphicType}
 import org.jetbrains.plugins.scala.lang.psi.types.recursiveUpdate.ScSubstitutor
 import org.jetbrains.plugins.scala.lang.psi.types.result._
 import org.jetbrains.plugins.scala.lang.refactoring.util.ScalaNamesUtil
@@ -171,6 +171,11 @@ object ImplicitCollector {
  *                                In this case, a special kind of lexical scope is used, even though `place` is technically
  *                                inside the template definition, only constructor parameters contribute to it.
  * @param withExtensions          If true, include Scala 3 extension methods.
+ * @param openTypeParameters      The uninstantiated type parameters of the polymorphic type being converted, which
+ *                                the argument type of `tp` refers to, for an implicit conversion or an extension method
+ *                                of a selection, e.g. `T` of `[T >: Int] Box[List[T]]`, the type of `fresh` in
+ *                                `fresh.self`. The receiver of a candidate constrains them, see
+ *                                [[UndefinedType.ConvertedTypeLevel]].
  */
 class ImplicitCollector(
   place:                      PsiElement,
@@ -184,7 +189,8 @@ class ImplicitCollector(
   previousDivergenceStack:    Option[DivergenceChecker.DivergenceStack] = None,
   withExtensions:             Boolean                                   = false,
   forCompletion:              Boolean                                   = false,
-  forDeferredGivenInClass:    Option[ScTemplateDefinition]              = None
+  forDeferredGivenInClass:    Option[ScTemplateDefinition]              = None,
+  openTypeParameters:         Seq[TypeParameter]                        = Seq.empty
 ) {
   def this(state: ImplicitState) =
     this(
@@ -224,7 +230,50 @@ class ImplicitCollector(
 
   private def isExtensionConversion: Boolean = extensionData.isDefined
 
-  lazy val tooUnspecificToSearch: Boolean =
+  private lazy val openTypeParameterIds: Set[Long] = openTypeParameters.map(_.typeParamId).toSet
+
+  /**
+   * `tpe` with the open type parameters of the converted type undefined, so that the receiver constrains them,
+   * see [[UndefinedType.ConvertedTypeLevel]].
+   */
+  private def withOpenTypeParametersUndefined(tpe: ScType): ScType =
+    if (openTypeParameters.isEmpty) tpe
+    else
+      ScSubstitutor
+        .bind(openTypeParameters)(UndefinedType(_, level = UndefinedType.ConvertedTypeLevel))(tpe)
+
+  /** `tpe` with the undefined open type parameters of the converted type replaced by the type parameters again */
+  private def withOpenTypeParametersRestored(tpe: ScType): ScType =
+    if (openTypeParameters.isEmpty) tpe
+    else
+      tpe.updateLeaves {
+        case u: UndefinedType if openTypeParameterIds.contains(u.typeParameter.typeParamId) =>
+          u.inferValueType
+      }
+
+  /**
+   * `typeParam` with the bounds `declaredLower` and `declaredUpper` narrowed by those, which the receiver of
+   * a candidate narrows it to, if any. The lower bound is widened as the instance of the type parameter would be,
+   * e.g. `Int` rather than `1`. See `openTypeParametersNarrowedByReceiver` and `extensionTypeParametersKeptOpen`.
+   */
+  private def narrowedByReceiver(
+    typeParam:      TypeParameter,
+    declaredLower:  ScType,
+    declaredUpper:  ScType,
+    lowerNarrowing: Option[ScType],
+    upperNarrowing: Option[ScType]
+  ): TypeParameter = {
+    val upper = upperNarrowing.fold(declaredUpper)(_.glb(declaredUpper))
+
+    val lower = Widening.widenInferred(
+      lowerNarrowing.fold(declaredLower)(_.lub(declaredLower)),
+      Option.unless(upper.isAny)(upper)
+    )
+
+    TypeParameter(typeParam.psiTypeParameter, typeParam.typeParameters, lower, upper)
+  }
+
+  private lazy val tooUnspecificToSearch: Boolean =
     ImplicitCollector.isUnderspecified(isImplicitConversion, isExtensionConversion, place, tp)
 
   /**
@@ -401,7 +450,7 @@ class ImplicitCollector(
       val withoutLocalTypeInference =
         collectCompatibleCandidates(
           candidates,
-          withLocalTypeInference             = false,
+          withLocalTypeInference            = false,
           allowExtensionReceiverConversions = allowReceiverConversion
         ).toSeq
 
@@ -411,7 +460,7 @@ class ImplicitCollector(
       else
         withoutLocalTypeInference ++ collectCompatibleCandidates(
           candidates,
-          withLocalTypeInference             = true,
+          withLocalTypeInference            = true,
           allowExtensionReceiverConversions = allowReceiverConversion
         )
     }
@@ -802,7 +851,13 @@ class ImplicitCollector(
     val subst = c.substitutor
     ty match {
       case Right(t) =>
-        val conformance = subst(t).conforms(tp, ConstraintSystem.empty)(using Context(place))
+        val conformance =
+          subst(t)
+            .conforms(
+              withOpenTypeParametersUndefined(tp),
+              ConstraintSystem.empty
+            )(using Context(place))
+
         conformance match {
           case ConstraintSystem(subst) =>
             //Update synthetic parameters, coming from expected context-function type
@@ -820,35 +875,111 @@ class ImplicitCollector(
     }
   }
 
+  /**
+   * Whether the type parameters of `candidate`, an implicit conversion of the qualifier of a selection, which occur
+   * non-variantly in its result type, are left uninstantiated, as the Scala 3 compiler leaves them uninstantiated
+   * before the member is selected (see `interpolateTypeVars` in dotty's `Inferencing`), so that the arguments of
+   * the member constrain them, e.g. `R` in `ContextOps[R]` for `c.execute { ... }` with
+   * `implicit class ContextOps[R >: Null](c: Context) { def execute(f: Context ?=> R): R }`. The bounds, which the
+   * converted type narrows them to, are kept, see [[updateNonValueType]]. The variances include the bounds of the other
+   * type parameters, see `variancesWithBounds` in `InferUtil`.
+   *
+   * The implicit arguments of a conversion are inferred as those of an invocation, which is the qualifier of
+   * a selection, see `isSelectionQualifier` of `InferUtil.updateTypeWithImplicitParameters`. So the type parameters,
+   * which occur both in the receiver parameter and in the implicit clauses, are instantiated before the search
+   * (see `adaptNoArgsImplicitMethod` in dotty's `Typer`), and the others are left uninstantiated as well, e.g. `T` in
+   * `implicit def conv[T](x: Box[T])(using Unrelated): Inv[T]`. The type parameters, which the implicit clauses refer
+   * to, are instantiated by the arguments of the member before the implicit arguments are searched for, see
+   * `extensionConversionCheck`. The compiler does so only, if the search without the arguments of the member fails,
+   * e.g. as ambiguous, while the plugin always does.
+   */
+  private def keepsConversionTypeParametersOpen(candidate: ScalaResolveResult): Boolean =
+    isScala3File &&
+      isExtensionConversion &&
+      !candidate.isExtensionCall
+
+  /** The type parameters of `nonValueType`, which are left uninstantiated, see [[keepsConversionTypeParametersOpen]] */
+  private def conversionTypeParametersKeptOpen(nonValueType: ScType, candidate: ScalaResolveResult): Seq[TypeParameter] =
+    nonValueType match {
+      case ScTypePolymorphicType(internalType, typeParams) if keepsConversionTypeParametersOpen(candidate) =>
+        ExtensionConversionHelper.conversionTypeParametersKeptOpen(
+          conversionResultType(internalType),
+          typeParams,
+          ExtensionConversionHelper.typeParamIdsInImplicitClauses(candidate)
+        )
+      case _ => Seq.empty
+    }
+
+  /** The result type of a conversion, without its parameter clauses */
+  private def conversionResultType(internalType: ScType): ScType = {
+    @tailrec
+    def methodResult(tpe: ScType): ScType = tpe match {
+      case ScMethodType(result, _, _) => methodResult(result)
+      case _                          => tpe
+    }
+
+    internalType match {
+      case FunctionType(result, _)  => result
+      case methodType: ScMethodType => methodResult(methodType)
+      case _                        => internalType
+    }
+  }
+
+  /**
+   * The type parameters of a conversion, which have bounds and aren't `keptOpen`, are instantiated by their variance
+   * in the result type of the conversion, as `interpolateTypeVars` in dotty's `Inferencing` instantiates them in
+   * the type of the application of the conversion, e.g. `T` of `implicit class RefOps[-T](ref: Ref[T])` with
+   * `class Ref[-T]` is instantiated from above, as it occurs contravariantly in `RefOps[T]`, though it occurs
+   * covariantly in the parameter type of `Ref[T] => RefOps[T]` as well. Only in Scala 3 the type of the conversion
+   * keeps the type parameters, which the converted type constrains, with the narrowed bounds (see
+   * [[updateNonValueType]]), otherwise the constraints instantiate them before.
+   *
+   * @param keptOpen the type parameters, which are left uninstantiated, see [[conversionTypeParametersKeptOpen]]
+   */
   private def filterTypeParamsAndInferValueType(
     tp:             ScType,
-    inferValueType: Boolean = true
+    inferValueType: Boolean            = true,
+    keptOpen:       Seq[TypeParameter] = Seq.empty
   ): (ScType, Seq[TypeParameter]) = {
     if (!inferValueType) (tp, Seq.empty)
-    else  {
+    else {
       if (isExtensionConversion) {
         tp match {
           case ScTypePolymorphicType(internalType, typeParams) =>
+            val keptOpenIds = keptOpen.map(_.typeParamId).toSet
+
             val filteredTypeParams =
-              typeParams.filter(tp => !tp.lowerType.equiv(Nothing) || !tp.upperType.equiv(Any))
-            val newPolymorphicType = ScTypePolymorphicType(internalType, filteredTypeParams)
-            val updated = newPolymorphicType.inferValueType.updateLeaves {
+              typeParams.filter { tp =>
+                (!tp.lowerType.equiv(Nothing) || !tp.upperType.equiv(Any)) && !keptOpenIds.contains(tp.typeParamId)
+              }
+
+            val instantiated =
+              ScTypePolymorphicType(conversionResultType(internalType), filteredTypeParams)
+                .polymorphicTypeSubstitutor(internalType.inferValueType)
+
+            val updated = instantiated.updateLeaves {
               case u: UndefinedType => u.inferValueType
             }
+
             (updated, typeParams)
           case _ => (tp.inferValueType, Seq.empty)
         }
       } else tp match {
         case ScTypePolymorphicType(_, typeParams) => (tp.inferValueType, typeParams)
-        case _ => (tp.inferValueType, Seq.empty)
+        case _                                    => (tp.inferValueType, Seq.empty)
       }
     }
   }
 
-  private def updateNonValueType(nonValueType0: ScType): ScType = {
+  /**
+   * @param keepTypeParameters whether the type parameters, which the expected type constrains, are kept with
+   *                           the bounds narrowed by the constraints rather than instantiated, see
+   *                           [[keepsConversionTypeParametersOpen]]
+   */
+  private def updateNonValueType(nonValueType0: ScType, keepTypeParameters: Boolean): ScType = {
     InferUtil.updateAccordingToExpectedType(
       nonValueType0,
-      filterTypeParams         = isImplicitConversion,
+      filterTypeParams         = isImplicitConversion && !keepTypeParameters,
       expectedType             = Some(tp),
       expr                     = place,
       canThrowSCE              = true,
@@ -910,19 +1041,125 @@ class ImplicitCollector(
       )
     }
 
+    /**
+     * The constraints of the receiver on the type parameters of the candidate, in which the open type parameters of
+     * the converted type (see [[openTypeParameters]]) are the type parameters themselves rather than undefined types, so
+     * that the bounds, which the receiver narrows the type parameters of the candidate to, refer to them, e.g.
+     * `V = List[T]` for `Box[List[T]]` matched against the receiver `Box[V]` of an extension method. Otherwise the
+     * undefined type would remain in the type of the selected member, where it isn't an occurrence of `T`, e.g. for
+     * `varianceInType`. A bound, which is an open type parameter itself, such as `A >: T` for `State[T, T]` matched
+     * against `State[S, A]`, is recorded as the type parameter anyway, see `updateLower` in `ConstraintSystemImpl`.
+     */
+    lazy val candidateConstraints: ConstraintSystem =
+      if (openTypeParameters.isEmpty)
+        conformanceConstraints
+      else
+        conformanceConstraints
+          .removeTypeParamIds(openTypeParameterIds)
+          .mapBounds(withOpenTypeParametersRestored)
+
+    /**
+     * The open type parameters of the converted type (see [[openTypeParameters]]) with the bounds, which the receiver
+     * narrows them to, e.g. `T >: String` for `fresh.accept(42)` with
+     * {{{
+     *   def fresh[T]: Entry[T, T]
+     *   extension [V](entry: Entry[String, V]) def accept(value: V): V
+     * }}}
+     * and `T >: Nothing <: Nothing` for an extension method on `Entry[Nothing, Nothing]`. They are type parameters
+     * of the selected member, see `convertBindToType` in `ScReferenceExpressionImpl`, so all of them are returned,
+     * the ones, which the receiver doesn't narrow, as they are. The relations to the type parameters of the candidate
+     * are recorded on the latter, see [[candidateConstraints]].
+     */
+    def openTypeParametersNarrowedByReceiver(candidate: ScalaResolveResult): Seq[TypeParameter] =
+      if (openTypeParameters.isEmpty) Seq.empty
+      else {
+        val candidateTypeParamIds =
+          fun.typeParametersWithExtension(candidate.exportedInExtension).map(_.typeParamId) ++
+            candidate.unresolvedTypeParameters.getOrElse(Seq.empty).map(_.typeParamId)
+
+        val openBounds =
+          conformanceConstraints.removeTypeParamIds(candidateTypeParamIds.toSet).substitutionBounds(canThrowSCE = false)
+
+        def narrowing(id: Long, isLower: Boolean): Option[ScType] =
+          openBounds
+            .flatMap(bounds => (if (isLower) bounds.lowerMap else bounds.upperMap).get(id))
+            .filterNot(_.subtypeExists(_.is[UndefinedType]))
+
+        openTypeParameters.map { typeParam =>
+          val id             = typeParam.typeParamId
+          val lowerNarrowing = narrowing(id, isLower = true)
+          val upperNarrowing = narrowing(id, isLower = false)
+
+          if (lowerNarrowing.isEmpty && upperNarrowing.isEmpty) typeParam
+          else narrowedByReceiver(typeParam, typeParam.lowerType, typeParam.upperType, lowerNarrowing, upperNarrowing)
+        }
+      }
+
+    /**
+     * The type parameters of the extension of `candidate`, an extension method, which are left uninstantiated.
+     * Scala 3 doesn't instantiate the type parameters of an extension before the following argument clauses are typed,
+     * the receiver is just the first argument clause of the extension method, e.g. `A` is `Int | String` in
+     * {{{
+     *   extension [A](a: A) def ext(b: A): A = a
+     *   1.ext("")
+     * }}}
+     * So all of them are left uninstantiated, with the bounds narrowed by the receiver, if any, except those, which
+     * the receiver fully determines, and the type of the reference to the extension method keeps them as its type
+     * parameters, see `convertBindToType` in `ScReferenceExpressionImpl`.
+     */
+    def extensionTypeParametersKeptOpen(candidate: ScalaResolveResult): Seq[TypeParameter] =
+      if (!candidate.isExtensionCall) Seq.empty
+      else {
+        val extensionTypeParams =
+          fun.extensionMethodOwner.orElse(candidate.exportedInExtension).toSeq.flatMap(_.typeParameters)
+
+        lazy val receiverBounds = candidateConstraints.substitutionBounds(canThrowSCE = false)
+
+        extensionTypeParams.map(TypeParameter(_)).flatMap { typeParam =>
+          val id = typeParam.typeParamId
+
+          def narrowing(isLower: Boolean): Option[ScType] =
+            receiverBounds.flatMap(bounds => (if (isLower) bounds.lowerMap else bounds.upperMap).get(id))
+
+          val narrowed =
+            narrowedByReceiver(
+              typeParam,
+              candidate.substitutor(typeParam.lowerType),
+              candidate.substitutor(typeParam.upperType),
+              narrowing(isLower = true),
+              narrowing(isLower = false)
+            )
+
+          Option.unless(narrowed.lowerType.equiv(narrowed.upperType))(narrowed)
+        }
+      }
+
     def noImplicitParametersResult(
       candidate:    ScalaResolveResult,
       nonValueType: ScType
     ): Option[ScalaResolveResult] = {
-      val (valueType, typeParams) = filterTypeParamsAndInferValueType(nonValueType, !isLeadingImplicitsCase)
+      val conversionKeptOpen = conversionTypeParametersKeptOpen(nonValueType, candidate)
 
-      val subst = conformanceConstraints.instantiationSubstOrEmpty
+      val (valueType, typeParams) =
+        filterTypeParamsAndInferValueType(nonValueType, !isLeadingImplicitsCase, conversionKeptOpen)
+
+      val extensionKeptOpen     = extensionTypeParametersKeptOpen(candidate)
+      val extensionKeptOpenIds  = extensionKeptOpen.map(_.typeParamId).toSet
+      val conversionKeptOpenIds = conversionKeptOpen.map(_.typeParamId).toSet
+
+      val subst =
+        candidateConstraints.removeTypeParamIds(extensionKeptOpenIds ++ conversionKeptOpenIds).instantiationSubstOrEmpty
+
+      val unresolvedTps =
+        typeParams.filterNot(tp => extensionKeptOpenIds.contains(tp.typeParamId)) ++
+          extensionKeptOpen ++
+          openTypeParametersNarrowedByReceiver(candidate)
 
       val result = candidate.copy(
         subst                    = candidate.substitutor.followed(subst),
         inferredType             = Option(valueType),
         implicitReason           = OkResult,
-        unresolvedTypeParameters = Option(typeParams)
+        unresolvedTypeParameters = Option(unresolvedTps)
       )
       Option(result)
     }
@@ -934,8 +1171,13 @@ class ImplicitCollector(
       constraints:        ConstraintSystem,
       checkConformance:   Boolean = false
     ): Option[ScalaResolveResult] = {
-      val (valueType, typeParams) = filterTypeParamsAndInferValueType(resType, inferValueType = !isLeadingImplicitsCase)
-      val allConstraints          = constraints + conformanceConstraints
+      val keptOpen = conversionTypeParametersKeptOpen(resType, candidate)
+
+      val (valueType, typeParams) =
+        filterTypeParamsAndInferValueType(resType, inferValueType = !isLeadingImplicitsCase, keptOpen = keptOpen)
+
+      val allConstraints =
+        (constraints + candidateConstraints).removeTypeParamIds(keptOpen.map(_.typeParamId).toSet)
 
       val constraintSubst = allConstraints.toInstantiationSubst
 
@@ -951,11 +1193,11 @@ class ImplicitCollector(
           inferredType             = Option(valueType),
           implicitArguments        = candidate.implicitArguments ++ implicitArgClauses,
           implicitReason           = OkResult,
-          unresolvedTypeParameters = Option(typeParams),
+          unresolvedTypeParameters = Option(typeParams ++ openTypeParametersNarrowedByReceiver(candidate)),
           importsUsed              = allImportsUsed
         )
 
-        if (checkConformance && !valueType.conforms(tp))
+        if (checkConformance && !valueType.conforms(withOpenTypeParametersUndefined(tp)))
           reportWrong(result, TypeDoesntConformResult, Seq(WrongTypeParameterInferred))
         else Option(result)
       }
@@ -986,7 +1228,10 @@ class ImplicitCollector(
     ): Either[ScalaResolveResult, ScalaResolveResult] =
       if (extensionData.isEmpty) Right(candidate)
       else {
-        filterTypeParamsAndInferValueType(nonValueType) match {
+        filterTypeParamsAndInferValueType(
+          nonValueType,
+          keptOpen = conversionTypeParametersKeptOpen(nonValueType, candidate)
+        ) match {
           case (FunctionType(rt, _), _) =>
             val withResultType = candidate.copy(inferredType = Some(rt))
             val memberCheckResult = applyExtensionPredicate(withResultType)
@@ -1012,7 +1257,7 @@ class ImplicitCollector(
       try {
         val updated =
           if (isLeadingImplicitsCase) nonValueType0
-          else                        updateNonValueType(nonValueType0)
+          else                        updateNonValueType(nonValueType0, keepsConversionTypeParametersOpen(c))
 
         val noDependents =
           if (hadDependents) UndefinedType.revertDependentTypes(updated)
@@ -1059,6 +1304,12 @@ class ImplicitCollector(
 
       try {
         val constrainedNonValueType = candidate.substitutor(nonValueType)
+
+        // In Scala 3 the implicit arguments of a conversion are inferred as those of an invocation, the receiver is
+        // applied before them, and a conversion of the qualifier of a selection leaves the type parameters, which
+        // occur non-variantly in its result type, uninstantiated, see keepsConversionTypeParametersOpen. Those of
+        // the other candidates, e.g. a given with a using clause found for an implicit parameter, are still inferred
+        // as in Scala 2 for now
         val (resType, implicitArgsByClause) =
           InferUtil.updateTypeWithImplicitParameters(
             constrainedNonValueType,
@@ -1069,7 +1320,10 @@ class ImplicitCollector(
             implicitRecursionDepth = recursionDepth + 1,
             fullInfo               = fullInfo,
             updateDeep             = !isLeadingImplicitsCase,
-            isLeadingClause        = isLeadingImplicitsCase
+            isLeadingClause        = isLeadingImplicitsCase,
+            inferAcrossClauses     = isScala3File && isImplicitConversion,
+            followsAppliedClause   = isImplicitConversion && !isLeadingImplicitsCase,
+            isSelectionQualifier   = keepsConversionTypeParametersOpen(candidate)
           )
 
         val implicitArgs = implicitArgsByClause.flatMap(_.args)
@@ -1273,7 +1527,7 @@ class ImplicitCollector(
 
             val undefinedConforms =
               if (isImplicitConversion) {
-                val pt = maskTypeParametersInExtensions(tp, cand)
+                val pt = maskTypeParametersInExtensions(withOpenTypeParametersUndefined(tp), cand)
                 if (cand.isExtensionCall)
                   checkExtensionConformance(
                     cand,

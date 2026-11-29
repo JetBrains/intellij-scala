@@ -2944,6 +2944,227 @@ class InvocationDetailsTest_Scala3 extends InvocationDetailsTestBase {
       |"""
   )
 
+  // `make[Int | String](1).put("")` in the compiler: the type of `make(1)` leaves `A` uninstantiated, and the application
+  // of the selected `put` instantiates it
+  def testTypeArgumentInferredBySelection(): Unit = doTest(
+    """
+      |class Inv[A] { def put(x: A): Inv[A] = this }
+      |def make[A](a: A): Inv[A] = ???
+      |
+      |make(1).put("")
+      |""",
+    """
+      |make(1).put("")
+      |  target:   put
+      |  thisExpr: make(1)
+      |  (x = "") (explicit, after `make(1).put`)
+      |make(1).put
+      |  no call
+      |make(1)
+      |  target:   make
+      |  [A = ?String | Int] (inferred, after `make`)
+      |  (a = 1) (explicit, after `make`)
+      |make
+      |  no call
+      |"""
+  )
+
+  // `get[Int](1)[String]` in the compiler: unlike `A` of `f(1)` in testUnconstrainedTypeArgumentWithExpectedType, which
+  // the argument inference considers, `B` of the type clause after the applied clause is inferred from the expected type,
+  // as for a parameterless method
+  def testTypeClauseAfterTermClauseInferredFromExpectedType(): Unit = doTest(
+    """
+      |def get[A](x: A)[B]: Either[B, A] = ???
+      |
+      |val r: Either[String, Int] = get(1)
+      |""",
+    """
+      |get(1)
+      |  target:   get
+      |  [A = ?Int] (inferred, after `get`)
+      |  (x = 1) (explicit, after `get`)
+      |  [B = ?String] (inferred, after `get(1)`)
+      |get
+      |  no call
+      |"""
+  )
+
+  // `(u: Int) => f[Int](1)(u)` in the compiler: the eta expansion applies the clause, so `T` is instantiated to its lower
+  // bound, as by an application, rather than by its variance, which would give `Any`
+  def testEtaExpansionWithoutExpectedTypeInfersItsTypeArguments(): Unit = doTest(
+    """
+      |def f[T](t: T)(u: T): Unit = ()
+      |
+      |val g = f(1)
+      |""",
+    """
+      |f(1)
+      |  props:    partially applied
+      |  target:   f
+      |  [T = ?Int] (inferred, after `f`)
+      |  (t = 1) (explicit, after `f`)
+      |  (u: Int) (eta expanded, after `f(1)`)
+      |f
+      |  no call
+      |"""
+  )
+
+  // `(u: String) => f[String | Int](1)(u)` in the compiler: the parameter of the expected function type is an argument
+  // of the eta expanded clause
+  def testEtaExpansionInfersTypeArgumentsFromExpectedParameterType(): Unit = doTest(
+    """
+      |def f[T](t: T)(u: T): Unit = ()
+      |
+      |val g: String => Unit = f(1)
+      |""",
+    """
+      |f(1)
+      |  props:    partially applied
+      |  target:   f
+      |  [T = ?Int | String] (inferred, after `f`)
+      |  (t = 1) (explicit, after `f`)
+      |  (u: Int | String) (eta expanded, after `f(1)`)
+      |f
+      |  no call
+      |"""
+  )
+
+  // `(g: Int => String) => c[String]((s: String) => 1)(g)` in the compiler: the applied clause constrains `T` only from
+  // above, which the eta expanded clause keeps
+  def testEtaExpansionOfTypeArgumentWithOnlyUpperBound(): Unit = doTest(
+    """
+      |def c[T](f: T => Int)(g: Int => T): Unit = ()
+      |
+      |val h = c((s: String) => 1)
+      |""",
+    """
+      |c((s: String) => 1)
+      |  props:    partially applied
+      |  target:   c
+      |  [T = ?String] (inferred, after `c`)
+      |  (f = (s: String) => 1) (explicit, after `c`)
+      |  (g: Int => String) (eta expanded, after `c((s: String) => 1)`)
+      |c
+      |  no call
+      |"""
+  )
+
+  // `make[String]((s: String) => 1).toString()` in the compiler: the selected member doesn't constrain `A`, which has
+  // only an upper bound
+  def testTypeArgumentNotConstrainedBySelection(): Unit = doTest(
+    """
+      |class Inv[A]
+      |def make[A](f: A => Int): Inv[A] = ???
+      |
+      |make((s: String) => 1).toString
+      |""",
+    """
+      |make((s: String) => 1).toString
+      |  target:   toString
+      |  thisExpr: make((s: String) => 1)
+      |  () (auto applied, after `make((s: String) => 1).toString`)
+      |make((s: String) => 1)
+      |  target:   make
+      |  [A = ?String] (inferred, after `make`)
+      |  (f = (s: String) => 1) (explicit, after `make`)
+      |make
+      |  no call
+      |"""
+  )
+
+  // `fromGraph[Resp, Req, NotUsed](d).asInstanceOf[...]` in the compiler, as in akka.http.javadsl.IncomingConnection
+  def testTypeArgumentsNotConstrainedBySelectionWithVariance(): Unit = doTest(
+    """
+      |trait Graph[+S, +M]
+      |final class FlowShape[-I, +O]
+      |class SFlow[-In, +Out, +Mat] extends Graph[FlowShape[In, Out], Mat]
+      |final class JFlow[In, Out, Mat]
+      |def fromGraph[I, O, M](g: Graph[FlowShape[I, O], M]): JFlow[I, O, M] = ???
+      |class Resp; class Req; class NotUsed
+      |
+      |def flow(d: SFlow[Resp, Req, NotUsed]): JFlow[Any, Any, Any] = fromGraph(d).asInstanceOf[JFlow[Any, Any, Any]]
+      |""",
+    """
+      |fromGraph(d).asInstanceOf[JFlow[Any, Any, Any]]
+      |  target:   asInstanceOf
+      |  thisExpr: fromGraph(d)
+      |  [TypeParameterForSyntheticFunction = JFlow[Any, Any, Any]] (explicit, after `fromGraph(d).asInstanceOf`)
+      |fromGraph(d).asInstanceOf
+      |  no call
+      |fromGraph(d)
+      |  target:   fromGraph
+      |  [I = ?Resp, O = ?Req, M = ?NotUsed] (inferred, after `fromGraph`)
+      |  (g = d) (explicit, after `fromGraph`)
+      |fromGraph
+      |  no call
+      |d
+      |  no call
+      |"""
+  )
+
+  // `make[String]((s: String) => 1) <-> new Inv[String]` in the compiler: the selected member is a member of the implicit
+  // conversion of the qualifier
+  def testTypeArgumentInferredBySelectionOnConversion(): Unit = doTest(
+    """
+      |final case class IsEq[A](lhs: A, rhs: A)
+      |implicit final class IsEqArrow[A](private val lhs: A) { def <->(rhs: A): IsEq[A] = IsEq(lhs, rhs) }
+      |class Inv[A]
+      |def make[A](f: A => Int): Inv[A] = ???
+      |
+      |make((s: String) => 1) <-> new Inv[String]
+      |""",
+    """
+      |make((s: String) => 1) <-> new Inv[String]
+      |  target:   <->
+      |  thisExpr: make((s: String) => 1)
+      |  (rhs = new Inv[String]) (explicit, after `<->`)
+      |make((s: String) => 1)
+      |  target:   make
+      |  [A = ?String] (inferred, after `make`)
+      |  (f = (s: String) => 1) (explicit, after `make`)
+      |make
+      |  no call
+      |<->
+      |  no call
+      |Inv[String]
+      |  props:    constructor invocation
+      |  target:   Inv
+      |  [A = String] (explicit, after `Inv[String]`)
+      |  () (auto applied, after `Inv[String]`)
+      |"""
+  )
+
+  // `tr[G, A, B](_$1)(f)(G)` in the compiler, as in cats.free.CofreeTraverse: the type arguments of a recursive call
+  // are the type parameters of the enclosing method
+  def testRecursiveCallWithPlaceholderAndImplicitClause(): Unit = doTest(
+    """
+      |trait Applicative[G[_]]
+      |def tr[G[_], A, B](fa: List[A])(f: A => G[B])(implicit G: Applicative[G]): G[B] = {
+      |  val g: List[A] => G[B] = tr(_)(f)
+      |  ???
+      |}
+      |""",
+    """
+      |tr(_)(f)
+      |  props:    partially applied
+      |  target:   tr
+      |  [G = ?G, A = ?A, B = ?B] (inferred, after `tr`)
+      |  (fa = _) (explicit, after `tr`)
+      |  (f = f) (explicit, after `tr(_)`)
+      |  (using G) (inferred, after `tr(_)(f)`)
+      |tr(_)
+      |  no call
+      |tr
+      |  no call
+      |_
+      |  no call
+      |f
+      |  no call
+      |???
+      |  target:   ???
+      |"""
+  )
+
   def testTypeClausesAroundUsingClauses(): Unit = doTest(
     """
       |def get[A](using x: A)[B <: A](using y: B): A = ???

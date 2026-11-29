@@ -79,6 +79,12 @@ trait MethodInvocation extends ScExpression with ScalaPsiElement with Invocation
 
   protected def matchedParametersInner: Seq[(Parameter, ScExpression, ScType)]
 
+  /**
+   * The type parameters, which this invocation instantiates, including by its implicit arguments, with their instances.
+   * Those, which the type of it leaves uninstantiated, are matched where they are instantiated: by a later invocation,
+   * e.g. `A` of `def foo[A](a: A)[B](b: B)` by `foo(1)("text")`, or by a selection on it, e.g. `A` of `make(1)` in
+   * `make(1).put("")`, see [[org.jetbrains.plugins.scala.lang.psi.types.SelectionTypeArguments]].
+   */
   def matchedTypeParameters: Seq[(ScType, TypeParameter)] = Seq.empty
 
   /** Whether this argument list was adapted to a single tuple (or `Unit`) argument. */

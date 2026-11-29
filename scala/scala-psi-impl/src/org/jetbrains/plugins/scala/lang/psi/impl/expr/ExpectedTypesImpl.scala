@@ -312,6 +312,19 @@ class ExpectedTypesImpl extends ExpectedTypes {
                   // parameters are inferred together with the ones of `apply`, e.g. `R` of `def scoped[R]: Scoped[R]`
                   case ScalaResolveResult.ApplyMethodInnerResolve(_) =>
                     Right(tp.fold(_ => applyType, withTypeParametersOfInvoked(_, applyType)))
+                  // In Scala 3 an explicit `apply` keeps the uninstantiated type parameters of its qualifier, which
+                  // the members refer to as type parameters (see `processQualifier` in `ReferenceExpressionResolver`),
+                  // as the type of the reference does (see `convertBindToType`), e.g. `B` for
+                  // `Seq(1).foldLeft0(List.empty).apply((acc, x) => acc :+ x)` with
+                  // `def foldLeft0[B](z: B): ((B, A) => B) => B`
+                  case _ if expr.isInScala3File && srr.unresolvedTypeParameters.exists(_.nonEmpty) =>
+                    val unresolved = srr.unresolvedTypeParameters.get
+
+                    Right(applyType match {
+                      case ScTypePolymorphicType(internal, typeParams) =>
+                        ScTypePolymorphicType(internal, typeParams ++ unresolved)
+                      case _ => ScTypePolymorphicType(applyType, unresolved)
+                    })
                   case _ => Right(applyType)
                 }
               }
@@ -355,7 +368,12 @@ class ExpectedTypesImpl extends ExpectedTypes {
       }
 
       val updatedWithExpected =
-        resolvedTypes.map(resolved => resolved.copy(tpe = resolved.tpe.map(invocation.updateAccordingToExpectedType)))
+        resolvedTypes.map(
+          resolved =>
+            resolved.copy(
+              tpe = resolved.tpe.map(invocation.updateAccordingToExpectedType)
+            )
+        )
 
       updatedWithExpected
         .filterNot(_.tpe.exists(_.equiv(Nothing)))
@@ -678,6 +696,71 @@ class ExpectedTypesImpl extends ExpectedTypes {
         }
       else tpe
 
+    /**
+     * In Scala 3 a function literal with missing parameter types instantiates the type parameters, which its
+     * parameter types refer to, before it is typed, from the constraints of the preceding arguments, so the expected
+     * types of the function literal and of the following arguments refer to the instances, see
+     * [[InferUtil.ParameterOrderArgumentTyper]].
+     *
+     * The preceding function literals are only typed for the expected type of a function literal: the expected type
+     * of another argument doesn't depend on their types (unless a type parameter, which a function literal
+     * instantiates, is constrained by the result type of a preceding one), while typing them would type
+     * the argument itself, see [[ResolveMode.Narrow]].
+     */
+    def instantiatedBefore(
+      params:     Seq[Parameter],
+      typeParams: Seq[TypeParameter],
+      subst:      ScSubstitutor
+    ): Seq[Parameter] =
+      if (!expr.isInScala3File || typeParams.isEmpty) params
+      else {
+        val undefSubst = ScSubstitutor.bind(typeParams)(UndefinedType(_))
+
+        def toCheck(p: Parameter): Parameter =
+          p.copy(
+            paramType    = undefSubst(p.paramType),
+            expectedType = subst(p.paramType),
+            defaultType  = p.defaultType.map(undefSubst)
+          )
+
+        val argument = argExprs.lift(idx)
+
+        def isMatchOfArgument(argumentMatch: Compatibility.ArgumentMatch): Boolean = argumentMatch match {
+          case Compatibility.ArgumentMatch.Explicit(_, _, matched, _) =>
+            argument.exists {
+              case assignment: ScAssignment => assignment == matched || assignment.rightExpression.contains(matched)
+              case other                    => other == matched
+            }
+          case _ => false
+        }
+
+        val builder = Compatibility.applicabilityCheckResultBuilder(
+          params.map(toCheck),
+          argExprs,
+          withImplicits = true,
+          shapesOnly    = false
+        )
+
+        builder.parameterOrderMatches match {
+          case Some(matches) if matches.exists(InferUtil.isFunctionLiteral) =>
+            matches.indexWhere(isMatchOfArgument) match {
+              case -1 => params
+              case targetIdx =>
+                val typing               = new InferUtil.ParameterOrderArgumentTyper(params, typeParams, builder, toCheck)
+                val target               = matches(targetIdx)
+                val typeFunctionLiterals = InferUtil.isFunctionLiteral(target)
+
+                matches.take(targetIdx).foreach { argumentMatch =>
+                  if (typeFunctionLiterals || !InferUtil.isFunctionLiteral(argumentMatch)) typing.processArgument(argumentMatch)
+                  else                                                                     typing.parameterOf(argumentMatch)
+                }
+
+                params.updated(target.parameterIndex, typing.parameterOf(target))
+            }
+          case _ => params
+        }
+      }
+
     // If the invoked method only has leading using clauses, its type after them is the one an apply method is
     // inserted on, e.g. `foo(x => x + 1)` with `def foo[A](using Foo[A]): Bar[A]`, see mapResolves
     invokedExprType.map(applyLeadingUsingClause) match {
@@ -690,7 +773,10 @@ class ExpectedTypesImpl extends ExpectedTypes {
           case _                           => callPt
         }
 
-        fromMethodParams(extractParamsFromMethodType(mt), tpt.argsProtoTypeSubst(unwrappedPt.toOption, constraints))
+        val subst  = tpt.argsProtoTypeSubst(unwrappedPt.toOption, constraints, withTypeParameterBounds = expr.isInScala3File)
+        val params = instantiatedBefore(extractParamsFromMethodType(mt), tpt.typeParameters, subst)
+
+        fromMethodParams(params, subst)
       case Right(anotherType) if !forApply =>
         tryApplyMethod(anotherType) match {
           case Some((applyInvokedType, isApplyDynamicNamed)) =>
@@ -883,13 +969,25 @@ private object ExpectedTypesImpl {
   }
 
   implicit class ScMethodCallEx(private val invocation: MethodInvocation) extends AnyVal {
-    def updateAccordingToExpectedType(`type`: ScType): ScType =
-      InferUtil.updateAccordingToExpectedType(
-        `type`,
-        filterTypeParams = false,
-        invocation.expectedType().map(ScTypePolymorphicType.withContravariantAbstractsLowered),
-        invocation,
-        canThrowSCE = false
-      )
+    /**
+     * Scala 3 disregards the expected type, if the result type can't conform to it, e.g. within the bounds of the type
+     * parameters (see `constrainResult` in `Application.init` in dotty's `Applications`), as the invocation itself is
+     * typed again without the expected type then, see [[MethodInvocationImpl]].
+     */
+    def updateAccordingToExpectedType(`type`: ScType): ScType = {
+      def update(canThrowSCE: Boolean): ScType =
+        InferUtil.updateAccordingToExpectedType(
+          `type`,
+          filterTypeParams = false,
+          invocation.expectedType().map(ScTypePolymorphicType.withContravariantAbstractsLowered),
+          invocation,
+          canThrowSCE
+        )
+
+      if (invocation.isInScala3File)
+        try update(canThrowSCE = true)
+        catch { case _: InferUtil.SafeCheckException => `type` }
+      else update(canThrowSCE = false)
+    }
   }
 }

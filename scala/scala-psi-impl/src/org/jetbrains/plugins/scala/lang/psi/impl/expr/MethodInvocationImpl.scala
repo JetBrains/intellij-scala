@@ -97,6 +97,24 @@ abstract class MethodInvocationImpl(node: ASTNode) extends ScExpressionImplBase(
     case _ => None
   }
 
+  /**
+   * Whether this invocation, possibly in parentheses, is the qualifier of a selection, e.g. `fold0(List.empty)` in
+   * `Option(1).fold0(List.empty).apply(f)`, or the operand of an infix, prefix or postfix operation, which is selected
+   * on it, e.g. `inv(1)` in `inv(1) put ""`, see `isSelectionQualifier` of
+   * [[org.jetbrains.plugins.scala.lang.psi.api.InferUtil.localTypeInferenceWithApplicabilityExt]].
+   */
+  private def isSelectionQualifier: Boolean = {
+    @tailrec
+    def isQualifier(expression: ScExpression): Boolean = expression.getContext match {
+      case parenthesised: ScParenthesisedExpr => isQualifier(parenthesised)
+      case reference: ScReferenceExpression   => reference.qualifier.contains(expression)
+      case sugarCall: ScSugarCallExpr         => sugarCall.getBaseExpr == expression
+      case _                                  => false
+    }
+
+    isQualifier(this)
+  }
+
   //noinspection ScalaExtractStringToBundle
   private def innerTypeExt(expectedType: Option[ScType]): InvocationData =
     cachedWithRecursionGuard(
@@ -180,12 +198,19 @@ abstract class MethodInvocationImpl(node: ASTNode) extends ScExpressionImplBase(
             !isLeadingClause &&
             expectedType.exists(FunctionType.isFunctionType)
 
+        // the receiver of an extension method is applied before its leading clauses
+        val followsAppliedClause = !isLeadingClause || srr.exists(_.isExtensionCall)
+
+        // Scala 2 types the invocation again without the expected type, if the implicit arguments for the type
+        // parameters inferred from it aren't found, see `adaptToImplicitMethod` in scalac's `Typers`, Scala 3 doesn't
         val (newType, arguments) =
           this.updatedWithImplicitArguments(
             tpe,
-            useExpectedType,
-            updateDeep      = updateDeep,
-            isLeadingClause = isLeadingClause
+            checkExpectedType    = useExpectedType && !this.isInScala3File,
+            updateDeep           = updateDeep,
+            isLeadingClause      = isLeadingClause,
+            followsAppliedClause = followsAppliedClause,
+            isSelectionQualifier = isSelectionQualifier
           )
 
         val actualType =
@@ -265,7 +290,13 @@ abstract class MethodInvocationImpl(node: ASTNode) extends ScExpressionImplBase(
               } else (inferredType, Seq.empty)
 
             this.setImplicitArguments(leadingImplicits ++ trailingImplicits, expectedType)
-            regularCase.copy(inferredType = updatedType)
+
+            val matchedTParams =
+              instantiatedByImplicitClauses(withoutLeadingEmptyConstructorClause, withoutLeadingImplicitClauses, leadingImplicits) ++
+                regularCase.matchedTypeParameters ++
+                instantiatedByImplicitClauses(inferredType, updatedType, trailingImplicits)
+
+            regularCase.copy(inferredType = updatedType, matchedTypeParameters = matchedTParams)
           case _ =>
             val anchor =
               getEffectiveInvokedExpr match {
@@ -313,7 +344,13 @@ abstract class MethodInvocationImpl(node: ASTNode) extends ScExpressionImplBase(
                     )
 
                   this.setImplicitArguments(leadingImplicits ++ leadingImplicitsApply ++ trailingImplicitsApply, expectedType)
-                  regularCase.copy(inferredType = updatedWithImplicits)
+
+                  val matchedTParams =
+                    instantiatedByImplicitClauses(processedType, withoutLeadingImplicitClauses, leadingImplicitsApply) ++
+                      regularCase.matchedTypeParameters ++
+                      instantiatedByImplicitClauses(regularCase.inferredType, updatedWithImplicits, trailingImplicitsApply)
+
+                  regularCase.copy(inferredType = updatedWithImplicits, matchedTypeParameters = matchedTParams)
                 }
 
                 SyntheticCase(
@@ -338,30 +375,6 @@ abstract class MethodInvocationImpl(node: ASTNode) extends ScExpressionImplBase(
     useExpectedType:    Boolean,
   )(function:           Seq[Expression] => (ScType, ApplicabilityCheckResult)
   ): RegularCase = {
-    def matchedTypeParameters(applicability: ApplicabilityCheckResult): Seq[(ScType, TypeParameter)] = {
-      val inferredConstraints = applicability.constraints
-
-      inferredConstraints
-        .substitutionBounds(canThrowSCE = useExpectedType, widenInferredTypeArguments = true)
-        .toSeq
-        .flatMap { initialBounds =>
-          val constraintsWithBounds =
-            constraintsWithTypeParameterBounds(inferredConstraints, initialBounds, typeParameters)
-
-          constraintsWithBounds
-            .substitutionBounds(canThrowSCE = useExpectedType, widenInferredTypeArguments = true)
-            .toSeq
-            .flatMap { bounds =>
-              typeParameters.collect {
-                case typeParameter =>
-                  bounds
-                    .substitutor(TypeParameterType(typeParameter))
-                    .removeAbstracts -> typeParameter
-              }
-            }
-        }
-    }
-
     def asRegularCase(expressions: Seq[Expression]): RegularCase = {
       val (tp, applicability @ ApplicabilityCheckResult(problems, _, _, matched)) = function(expressions)
 
@@ -370,7 +383,14 @@ abstract class MethodInvocationImpl(node: ASTNode) extends ScExpressionImplBase(
         case _                                      => tp
       }
 
-      val matchedTParams = matchedTypeParameters(applicability)
+      // the type parameters, which the type leaves uninstantiated, are matched where they are instantiated, e.g. `A` of
+      // `def foo[A](a: A)[B](b: B)` by `foo(1)("text")` rather than by `foo(1)`, or of `make(1)` by the selection of `put`
+      // in `make(1).put("")`, see SelectionTypeArguments
+      val openIds = openTypeParamIds(tp)
+
+      val matchedTParams =
+        instancesOf(typeParameters, applicability.constraints, canThrowSCE = useExpectedType)
+          .filterNot { case (_, typeParameter) => openIds(typeParameter.typeParamId) }
 
       RegularCase(
         sanitizedTp,
@@ -391,6 +411,55 @@ abstract class MethodInvocationImpl(node: ASTNode) extends ScExpressionImplBase(
     nonTupled.withSubstitutedType
       .orElse(tupledWithSubstitutedType)
       .getOrElse(nonTupled)
+  }
+
+  /**
+   * The instances of `typeParameters`, which `constraints` and the bounds of them give, as the local type inference
+   * instantiates them, see `localTypeInferenceWithApplicabilityExt` in [[org.jetbrains.plugins.scala.lang.psi.api.InferUtil]]
+   */
+  private def instancesOf(
+    typeParameters: Seq[TypeParameter],
+    constraints:    ConstraintSystem,
+    canThrowSCE:    Boolean
+  ): Seq[(ScType, TypeParameter)] =
+    constraints
+      .substitutionBounds(canThrowSCE = canThrowSCE, widenInferredTypeArguments = true)
+      .toSeq
+      .flatMap { initialBounds =>
+        constraintsWithTypeParameterBounds(constraints, initialBounds, typeParameters)
+          .substitutionBounds(canThrowSCE = canThrowSCE, widenInferredTypeArguments = true)
+          .toSeq
+          .flatMap { bounds =>
+            typeParameters.map { typeParameter =>
+              bounds.substitutor(TypeParameterType(typeParameter)).removeAbstracts -> typeParameter
+            }
+          }
+      }
+
+  /** The ids of the type parameters, which `tpe` leaves uninstantiated */
+  private def openTypeParamIds(tpe: ScType): Set[Long] = tpe match {
+    case ScTypePolymorphicType(_, typeParameters) => typeParameters.map(_.typeParamId).toSet
+    case _                                        => Set.empty
+  }
+
+  /**
+   * The type parameters, which `before` leaves uninstantiated and the implicit `clauses` applied to it, resulting in
+   * `after`, instantiate, with their instances, e.g. `A` and `B` of `h(1)` with `def h[A, B](a: A)(using Conv[A, B]): B`.
+   * In Scala 3 `A` is instantiated before the implicit search, as the applied argument clause constrains it, and the
+   * found argument constrains `B`, see `updateTypeWithImplicitParameters` in [[org.jetbrains.plugins.scala.lang.psi.api.InferUtil]]
+   */
+  private def instantiatedByImplicitClauses(
+    before:  ScType,
+    after:   ScType,
+    clauses: Seq[ImplicitArgumentsClause]
+  ): Seq[(ScType, TypeParameter)] = before match {
+    case ScTypePolymorphicType(_, typeParameters) if clauses.nonEmpty =>
+      val openIds     = openTypeParamIds(after)
+      val constraints = clauses.foldLeft(ConstraintSystem.empty)(_ + _.constraints)
+
+      instancesOf(typeParameters, constraints, canThrowSCE = false)
+        .filterNot { case (_, typeParameter) => openIds(typeParameter.typeParamId) }
+    case _ => Seq.empty
   }
 
   private def replaceLastComponent(in: ScType, replaceWith: ScType => ScType): ScType = in match {
@@ -493,15 +562,21 @@ abstract class MethodInvocationImpl(node: ASTNode) extends ScExpressionImplBase(
               case other                              => other
             }
 
-            val paramSubst = polymorphicType.argsProtoTypeSubst(unwrappedExpectedType)
+            val paramSubst =
+              polymorphicType.argsProtoTypeSubst(
+                unwrappedExpectedType,
+                withTypeParameterBounds = this.isInScala3File
+              )
 
             localTypeInferenceWithApplicabilityExt(
               returnType,
               parameters,
               _: Seq[Expression],
               polymorphicType.typeParameters,
-              canThrowSCE = useExpectedType,
-              paramSubst  = paramSubst.toOption
+              canThrowSCE          = useExpectedType,
+              paramSubst           = paramSubst.toOption,
+              scala3Inference      = this.isInScala3File,
+              isSelectionQualifier = isSelectionQualifier
             )
           case _ =>
             (expressions: Seq[Expression]) => {
@@ -657,7 +732,7 @@ object MethodInvocationImpl {
     problems:              Seq[ApplicabilityProblem]              = Seq.empty,
     matchedParameters:     Seq[(Parameter, ScExpression, ScType)] = Seq.empty,
     matchedTypeParameters: Seq[(ScType, TypeParameter)]           = Seq.empty,
-    isAutoTupling:         Boolean                               = false
+    isAutoTupling:         Boolean                                = false
   ) extends InvocationData {
 
     override def typeResult: TypeResult = Right(inferredType)

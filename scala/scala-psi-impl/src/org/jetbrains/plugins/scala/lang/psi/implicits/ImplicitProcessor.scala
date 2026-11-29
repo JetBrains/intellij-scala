@@ -134,7 +134,8 @@ abstract class ImplicitProcessor(
         .findImplicitScopeParts(
           expandedType.removeAliasDefinitionsAndReduceMatchTypes()(using Context(getPlace)),
           getPlace.resolveScope,
-          includePackagePrefix
+          includePackagePrefix,
+          withLowerBounds = getPlace.isInScala3File
         )
 
     scopeParts.foreach(partTpe =>
@@ -177,22 +178,29 @@ object ImplicitProcessor {
       }
   }
 
+  /**
+   * @param withLowerBounds whether the parts of a type parameter, an abstract type or a type, which is still to be
+   *                        inferred, include those of its lower bound, as in Scala 3 (see `implicitScope` in dotty's
+   *                        `Implicits`), not only those of its upper bound, as in Scala 2 (see `getParts` in
+   *                        scalac's `Implicits`)
+   */
   private def findImplicitScopeParts(
     `type`:               ScType,
     scope:                GlobalSearchScope,
-    includePackagePrefix: Boolean
+    includePackagePrefix: Boolean,
+    withLowerBounds:      Boolean
   )(implicit
     projectContext: ProjectContext,
     context: Context
   ): Seq[ScType] = {
     val implicitObjectsCache = ScalaPsiCaches.instance.collectImplicitObjectsCache
-    val cacheKey             = (`type`, scope, includePackagePrefix)
+    val cacheKey             = (`type`, scope, includePackagePrefix, withLowerBounds)
 
     implicitObjectsCache.get(cacheKey) match {
       case null =>
         val implicitObjects =
           findImplicitObjectsImpl(
-            `type`, includePackagePrefix
+            `type`, includePackagePrefix, withLowerBounds
           )(using ElementScope(projectContext.project, scope), context)
 
         implicitObjectsCache.put(cacheKey, implicitObjects)
@@ -203,7 +211,8 @@ object ImplicitProcessor {
 
   private def findImplicitObjectsImpl(
     `type`:               ScType,
-    includePackagePrefix: Boolean
+    includePackagePrefix: Boolean,
+    withLowerBounds:      Boolean
   )(implicit
     elementScope: ElementScope,
     context: Context
@@ -318,6 +327,16 @@ object ImplicitProcessor {
       }
     }
 
+    /**
+     * In Scala 3 the implicit scope of an abstract type includes those of its lower and upper bounds, in addition to
+     * its companion, see `implicitScope` in dotty's `Implicits`, e.g. `Foo`'s companion for `O.T` in
+     * `object O { type T >: Foo }`.
+     */
+    def collectAbstractTypeBoundsParts(declaration: ScTypeAliasDeclaration, subst: ScSubstitutor): Unit = {
+      collectPartsTypeResult(declaration.lowerBound.map(subst))
+      collectPartsTypeResult(declaration.upperBound.map(subst))
+    }
+
     def collectTypeAliasDefinitionParts(tp: ScType, tdef: ScTypeAliasDefinition): Unit =
       if (tdef.isEffectivelyOpaque) parts += tp
       else if (tdef.isMatchTypeAlias) {
@@ -349,7 +368,9 @@ object ImplicitProcessor {
         case ScAndType(lhs, rhs)                   => collectParts(lhs); collectParts(rhs)
         case ScOrType(lhs, rhs)                    => collectParts(lhs); collectParts(rhs)
         case ScDesignatorType(alias: ScTypeAliasDefinition) => collectTypeAliasDefinitionParts(tp, alias)
-        case ScDesignatorType(alias: ScTypeAliasDeclaration) if alias.isInScala3File => parts += tp
+        case ScDesignatorType(alias: ScTypeAliasDeclaration) if alias.isInScala3File =>
+          parts += tp
+          collectAbstractTypeBoundsParts(alias, ScSubstitutor.empty)
         case ParameterizedType(a: ScAbstractType, args) =>
           collectParts(a)
           collectPartsIterable(args)
@@ -392,7 +413,9 @@ object ImplicitProcessor {
             case v: ScFieldId                => collectPartsTypeResult(v.`type`().map(proj.actualSubst))
             case v: ScParameter              => collectPartsTypeResult(v.insideParamType.map(proj.actualSubst))
             case tdef: ScTypeAliasDefinition => collectTypeAliasDefinitionParts(tp, tdef)
-            case v: ScTypeAliasDeclaration if v.isInScala3File => parts += tp
+            case v: ScTypeAliasDeclaration if v.isInScala3File =>
+              parts += tp
+              collectAbstractTypeBoundsParts(v, proj.actualSubst)
             case _                                             => ()
           }
 
@@ -402,9 +425,13 @@ object ImplicitProcessor {
               collectPartsFromSuperTypes(clazz, subst)
             case _ =>
           }
-        case ScAbstractType(_, _, upper) => collectParts(upper)
+        case ScAbstractType(_, lower, upper) =>
+          if (withLowerBounds) collectParts(lower)
+          collectParts(upper)
         case ScExistentialType(quant, _) => collectParts(quant)
-        case tpt: TypeParameterType      => collectParts(tpt.upperType)
+        case tpt: TypeParameterType =>
+          if (withLowerBounds) collectParts(tpt.lowerType)
+          collectParts(tpt.upperType)
         case _ =>
           tp.extractClassType match {
             case Some((clazz, subst)) =>

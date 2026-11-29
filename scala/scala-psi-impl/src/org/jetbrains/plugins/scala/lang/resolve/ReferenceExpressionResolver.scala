@@ -27,7 +27,7 @@ import org.jetbrains.plugins.scala.lang.psi.types.api.designator.{ScDesignatorTy
 import org.jetbrains.plugins.scala.lang.psi.types.nonvalue.{ScMethodType, ScTypePolymorphicType}
 import org.jetbrains.plugins.scala.lang.psi.types.recursiveUpdate.ScSubstitutor
 import org.jetbrains.plugins.scala.lang.psi.types.result.Typeable
-import org.jetbrains.plugins.scala.lang.psi.types.{Context, ScType, ScTypeExt, ScalaType}
+import org.jetbrains.plugins.scala.lang.psi.types.{Context, QualifierTypeParameters, ScType, ScTypeExt, ScalaType}
 import org.jetbrains.plugins.scala.lang.refactoring.util.ScalaNamesUtil._
 import org.jetbrains.plugins.scala.lang.resolve.ResolveUtils.PsiElementForExpectedTypesEx
 import org.jetbrains.plugins.scala.lang.resolve.ScalaResolveState.ResolveStateExt
@@ -39,6 +39,7 @@ import org.jetbrains.plugins.scala.project.{ProjectContext, ProjectPsiElementExt
 import scala.annotation.tailrec
 
 class ReferenceExpressionResolver(implicit projectContext: ProjectContext) {
+
   private def argumentsOf(ref: PsiElement): Seq[Expression] = {
     ref.getContext match {
       case infixExpr: ScInfixExpr =>
@@ -194,7 +195,13 @@ class ReferenceExpressionResolver(implicit projectContext: ProjectContext) {
                 val constructors = cls.constructors
                 if (constructors.nonEmpty)
                   constructors.map(cons =>
-                    new ScalaResolveResult(cons, ScSubstitutor.empty, srr.importsUsed, parentElement = Some(cls))
+                    new ScalaResolveResult(
+                      cons,
+                      ScSubstitutor.empty,
+                      srr.importsUsed,
+                      parentElement            = Some(cls),
+                      unresolvedTypeParameters = srr.unresolvedTypeParameters
+                    )
                   )
                 else Seq(srr)
               case _ => Seq(srr)
@@ -623,24 +630,53 @@ class ReferenceExpressionResolver(implicit projectContext: ProjectContext) {
       ProgressManager.checkCanceled()
 
       qualifier.getNonValueType() match {
-        case Right(tpt @ ScTypePolymorphicType(internal, tp)) if tp.nonEmpty &&
-          !internal.is[ScMethodType, UndefinedType] /* optimization */ =>
-          val substed = tpt.abstractOrLowerTypeSubstitutor(using context)(internal)
-          // Keep the qualifier's type parameters open for extension lookup, so call arguments
-          // can infer them as for ordinary members (SCL-22528).
-          // CompletionProcessor collects names without MethodResolveProcessor's invocation inference.
-          // Keep its inferred receiver: open Box[A] would hide extensions/conversions on Box[Nothing].
-          val typeForExtensions = if (proc.is[CompletionProcessor]) None else Some(internal)
+        case Right(qualifierType @ ScTypePolymorphicType(qualifierInternal, qualifierTypeParams)) if qualifierTypeParams.nonEmpty &&
+          !qualifierInternal.is[ScMethodType, UndefinedType] /* optimization */ =>
+          // The uninstantiated type parameters of the qualifier are type parameters of the selected member, see
+          // `getPrevTypeInfoParams`. In Scala 3 the receiver of an extension method or of an implicit conversion
+          // constrains them as well, see UndefinedType.ConvertedTypeLevel. In Scala 3 they are renamed to fresh ones,
+          // which are distinct from the type parameters of the member, see QualifierTypeParameters
+          val tpt =
+            if (qualifier.isInScala3File) QualifierTypeParameters.renamed(qualifier, qualifierType)
+            else                          qualifierType
 
-          val withExtensions = processType(substed, qualifier, typeForExtensions)
+          val internal = tpt.internalType
+          val tp       = tpt.typeParameters
+
+          val openQualifierType = Option.when(qualifier.isInScala3File)(tpt)
+
+          // In Scala 3 the type parameters, which occur non-variantly in the type of the qualifier, remain type
+          // parameters in the members, rather than their lower bounds, which may be narrowed by the arguments of the
+          // qualifier, e.g. `put(b: B)` rather than `put(b: Int)` for `inv(1).put("")` with `def inv[B](b: B): Inv[B]`,
+          // see `withNarrowedTypeParameters` in `InferUtil`. They aren't abstract types either: the type of the selected
+          // member is polymorphic in them (see `convertBindToType`), and its invocation only infers the type
+          // parameters, which it refers to as such, e.g. from the expected type of
+          // `Seq(1).foldLeft0(List.empty).apply((acc, x) => acc :+ x)` with `def foldLeft0[B](z: B): ((B, A) => B) => B`
+          val approximated = tpt.abstractOrLowerTypeSubstitutor(using context)(internal)
+
+          // the variances are those in the widened type, e.g. `T` occurs covariantly in the type `Box[T]#x` of the stable
+          // reference `Box(3).x` with `class Box[T](val x: T)`, so it's instantiated for `Box(3).x == 3`
+          val substed =
+            if (openQualifierType.isEmpty) approximated
+            else {
+              val variant = tp.filterNot(_.varianceInType(internal.widen).isInvariant)
+              ScTypePolymorphicType(internal, variant).abstractOrLowerTypeSubstitutor(using context)(internal)
+            }
+
+          // The members, which aren't found in the type with the type parameters, as the lookup depends on them, e.g.
+          // `+` in the match type `Tuple.Elem[This, 1]` of `a(1)` with `a: (Int, String)`, which can't be reduced, or
+          // `toString` in `F[T] | F[U]` of `f` with `def f[F[_], T, U]: F[T] | F[U]`, are found in the approximated type,
+          // rather than in a conversion, as the compiler instantiates the type parameters for the lookup
+          val found = processType(substed, qualifier, openQualifierType, Option.unless(substed eq approximated)(approximated))
 
           if (proc.candidates.nonEmpty)
             return proc.candidates
 
-          // Extension lookup copies a MethodResolveProcessor; retain its applicable results
-          // before retrying with the qualifier's inferred value type.
-          if (withExtensions.exists(c => c.isExtensionCall && c.isApplicable()))
-            return withExtensions
+          // the implicit conversions and the extension methods are looked up with a copy of the processor. If they are
+          // ambiguous, e.g. the conversions of `Array` for the type `F[T] | F[U]` of `f` with `def f[F[_], T, U]`, they are
+          // looked up in the value type of the qualifier, as before
+          if (openQualifierType.isDefined && found.count(_.isApplicable()) == 1)
+            return found
         case _ =>
       }
 
@@ -721,10 +757,18 @@ class ReferenceExpressionResolver(implicit projectContext: ProjectContext) {
     def shouldTryImplicitConversions(cands: Array[ScalaResolveResult]) =
       cands.isEmpty || (!isShape && cands.forall(!_.isApplicable()))
 
+    /**
+     * @param openQualifierType the polymorphic type of a qualifier with uninstantiated type parameters, e.g. `get` with
+     *                          `def get[T]: State[T, T]`, which the receiver of an extension method or of an implicit
+     *                          conversion may constrain, see `processQualifier`
+     * @param approximatedType  `aType` with the type parameters of `openQualifierType` approximated, where the members
+     *                          are looked up, if there are none in `aType`, see `processQualifier`
+     */
     def processType(
       aType:             ScType,
       qualifier:         ScExpression,
-      typeForExtensions: Option[ScType] = None
+      openQualifierType: Option[ScTypePolymorphicType] = None,
+      approximatedType:  Option[ScType]                = None
     ): Array[ScalaResolveResult] = {
       val (fromType, matchSubst) = qualifier match {
         case ref: ScReferenceExpression =>
@@ -751,6 +795,10 @@ class ReferenceExpressionResolver(implicit projectContext: ProjectContext) {
 
       proc.processType(aType, qualifier, state.withSubstitutor(matchSubst))
 
+      approximatedType.foreach { approximated =>
+        if (proc.candidates.isEmpty) proc.processType(approximated, qualifier, state.withSubstitutor(matchSubst))
+      }
+
       val candidates = proc.candidates
 
       aType match {
@@ -771,19 +819,19 @@ class ReferenceExpressionResolver(implicit projectContext: ProjectContext) {
       if (shouldTryImplicitConversions(withExplicitApply) || withImplicitConversion) {
         val procForConversions = updateResolveProcessor(proc)(_.copy(noImplicitsForArgs = candidates.nonEmpty))
 
-        // Prefer the open polymorphic receiver from processQualifier: recomputing its value
-        // type here could instantiate parameters to Nothing before call-argument inference.
-        // Other receivers use their usual inferred type without implicit conversions.
-        val precalculatedType = typeForExtensions
-          .orElse(qualifier.getTypeWithoutImplicits().toOption)
-          .map(_.tryExtractDesignatorSingleton)
+        // an open qualifier is converted with its polymorphic type, the value type would instantiate its type
+        // parameters before the receiver constrains them
+        val precalculatedType = openQualifierType match {
+          case Some(tpt) => Option(tpt.copy(internalType = tpt.internalType.tryExtractDesignatorSingleton))
+          case None      => qualifier.getTypeWithoutImplicits().toOption.map(_.tryExtractDesignatorSingleton)
+        }
 
         ImplicitConversionResolveResult.processImplicitConversionsAndExtensions(
           targetNameForImplicitProcessor(proc),
           ref,
           procForConversions,
           precalculatedType  = precalculatedType,
-          noImplicitsForArgs  = candidates.nonEmpty,
+          noImplicitsForArgs = candidates.nonEmpty,
           forCompletion      = procForConversions.is[CompletionProcessor]
         )(_.withImports.withImplicitConversionResultType.withType)(using qualifier)
 

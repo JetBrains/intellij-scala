@@ -19,6 +19,7 @@ import org.jetbrains.plugins.scala.lang.psi.api.toplevel.templates.ScExtendsBloc
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.{ScClass, ScEnum, ScGiven, ScGivenDefinition, ScMember, ScObject, ScTemplateDefinition, ScTrait, ScTypeDefinition}
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.{ScModifierListOwner, ScNamedElement, ScPackaging, ScTypeBoundsOwner, ScTypeParametersOwner, ScTypedDefinition}
 import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiManager
+import org.jetbrains.plugins.scala.lang.psi.implicits.ConversionTypeArguments
 import org.jetbrains.plugins.scala.lang.psi.types.ValueClassType.isValueClass
 import org.jetbrains.plugins.scala.lang.psi.types.api.designator.{ScDesignatorType, ScProjectionType}
 import org.jetbrains.plugins.scala.lang.psi.types.api.{FunctionType, ParameterizedType, TypeParameterType}
@@ -304,7 +305,9 @@ private class ClassPrinter(isScala3: Boolean, extendsSeparator: String = " ", wi
 
     //a call writes the clauses the implicit search filled in where the callee takes them, in the
     //order of the signature rather than after everything the source writes, see textOfClauses
-    e.implicitConversion().map(textOfImplicitConversion(_, text, e)).getOrElse(text)
+    e.implicitConversion()
+      .map(conversion => textOfImplicitConversion(ConversionTypeArguments.instantiated(e, conversion), text, e))
+      .getOrElse(text)
   }
 
   // Keep literal escaping consistent with the compiler-side SourceCode printer.

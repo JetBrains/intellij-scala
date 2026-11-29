@@ -140,6 +140,11 @@ trait ScExpression extends ScBlockStatement
     implicitConversion(fromUnderscore, expectedOption).map(_.element)
   }
 
+  /**
+   * The implicit conversion of this expression. For a qualifier in Scala 3, the conversion may leave type parameters
+   * uninstantiated, which the application of the selected member infers, see
+   * [[org.jetbrains.plugins.scala.lang.psi.implicits.ConversionTypeArguments]]
+   */
   def implicitConversion(fromUnderscore: Boolean = false,
                          expectedOption: => Option[ScType] = this.smartExpectedType()): Option[ScalaResolveResult] = {
 
@@ -535,9 +540,13 @@ object ScExpression {
             val widened      = nonValueType.widenLiteralType(expr, expectedType)
             val maybeSAMpt   = expectedType.flatMap(widened.expectedSAMType(expr, fromUnderscore, _))
 
+            // In Scala 3 a type parameter, which occurs non-variantly and has only an upper bound, is instantiated
+            // to it, see ScTypePolymorphicType.polymorphicTypeSubstitutor
+            val upperBoundOfInvariant = expr.isInScala3File
+
             def inferValueTypeRetractingNothing(tpe: ScType): ScType = tpe match {
               case tpt @ ScTypePolymorphicType(internalType, _) =>
-                val subst = tpt.polymorphicTypeSubstitutor
+                val subst = tpt.polymorphicTypeSubstitutor(upperBoundOfInvariant)
 
                 internalType.inferValueType.recursiveVarianceUpdate() {
                   case (tpt: TypeParameterType, variance) =>
@@ -560,11 +569,13 @@ object ScExpression {
               case _ => tpe.inferValueType
             }
 
-            def inferValueType(tpe: ScType): ScType =
-              if (expr.is[ScPolyFunctionExpr])                 tpe
-              else if (keepOpenTypeVariables)                  OpenTypeVariables.interpolate(tpe)
-              else if (expr.getContext.is[ScArgumentExprList]) inferValueTypeRetractingNothing(tpe)
-              else                                             tpe.inferValueType
+            def inferValueType(tpe: ScType): ScType = tpe match {
+              case _ if expr.is[ScPolyFunctionExpr]                    => tpe
+              case _ if keepOpenTypeVariables                          => OpenTypeVariables.interpolate(tpe)
+              case _ if expr.getContext.is[ScArgumentExprList]         => inferValueTypeRetractingNothing(tpe)
+              case tpt: ScTypePolymorphicType if upperBoundOfInvariant => tpt.inferValueType(upperBoundOfInvariant)
+              case _                                                   => tpe.inferValueType
+            }
 
 
             val withExpected =
@@ -614,11 +625,19 @@ object ScExpression {
       newType
     }
 
+    /**
+     * @param followsAppliedClause whether an argument clause of the invocation is applied before the implicit clauses,
+     *                             see [[InferUtil.updateTypeWithImplicitParameters]]
+     * @param isSelectionQualifier whether the invocation is the qualifier of a selection,
+     *                             see [[InferUtil.updateTypeWithImplicitParameters]]
+     */
     def updatedWithImplicitArguments(
-      tpe:               ScType,
-      checkExpectedType: Boolean,
-      updateDeep:        Boolean,
-      isLeadingClause:   Boolean = false
+      tpe:                  ScType,
+      checkExpectedType:    Boolean,
+      updateDeep:           Boolean,
+      isLeadingClause:      Boolean = false,
+      followsAppliedClause: Boolean = false,
+      isSelectionQualifier: Boolean = false
     ): (ScType, Seq[ImplicitArgumentsClause]) =  {
       val shouldUpdate = expr.is[MethodInvocation, ScGenericCall] || ScalaPsiUtil.isEtaExpandedExpression(expr)
 
@@ -628,10 +647,13 @@ object ScExpression {
             tpe,
             expr,
             None,
-            canThrowSCE     = checkExpectedType,
-            fullInfo        = false,
-            updateDeep      = updateDeep,
-            isLeadingClause = isLeadingClause
+            canThrowSCE          = checkExpectedType,
+            fullInfo             = false,
+            updateDeep           = updateDeep,
+            isLeadingClause      = isLeadingClause,
+            inferAcrossClauses   = expr.isInScala3File,
+            followsAppliedClause = followsAppliedClause,
+            isSelectionQualifier = isSelectionQualifier
           )
         (updatedType, implicits)
       } else (tpe, Seq.empty)

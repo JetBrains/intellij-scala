@@ -3258,7 +3258,7 @@ final class ReferenceComparisonTest_Scala3_LTS_Part32 extends ReferenceCompariso
   def test_typealias_dubious(): Unit = doTest("typealias_dubious", true)
   def test_typealiases(): Unit = doTest("typealiases", true)
   def test_typeclass_encoding(): Unit = doTest("typeclass-encoding", true) // #unionType
-  def test_typeclass_encoding3(): Unit = doTest("typeclass-encoding3", false) // #typeLambda
+  def test_typeclass_encoding3(): Unit = doTest("typeclass-encoding3", true) // #typeLambda
   def test_typedapply(): Unit = doTest("typedapply", true)
   def test_typedIdents(): Unit = doTest("typedIdents", true)
   def test_typeinferNull(): Unit = doTest("typeinferNull", true)
