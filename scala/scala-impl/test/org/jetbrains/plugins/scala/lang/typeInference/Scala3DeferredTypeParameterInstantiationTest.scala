@@ -1517,6 +1517,73 @@ class Scala3DeferredTypeParameterInstantiationTest extends DeferredTypeParameter
     """Error("",Type mismatch, expected: Int, actual: String)"""
   )
 
+  // The using clause after the receiver of an extension is applied to the selected extension method, so the type
+  // parameters of the extension, which it doesn't refer to, are left uninstantiated, as after the receiver, see
+  // `NonValueFunctionTypes`, `ext[Int | String](1)(given_Unrelated)("")`
+  def testExtensionUsingClauseNotReferringToTypeParameter(): Unit = doEquivalenceTest(
+    s"""
+       |trait Unrelated
+       |given Unrelated = ???
+       |extension [A](a: A)(using Unrelated) def ext(b: A): A = b
+       |${START}1.ext("")$END
+       |""".stripMargin,
+    "Int | String"
+  )
+
+  def testExtensionUsingClauseNotReferringToTypeParameterHighlighting(): Unit = checkTextHasNoErrors(
+    """
+      |trait Unrelated
+      |given Unrelated = ???
+      |extension [A](a: A)(using Unrelated) def ext(b: A): A = b
+      |val r = 1.ext("")
+      |""".stripMargin
+  )
+
+  // The type parameters of the extension are left uninstantiated after the using clause, which a type clause follows,
+  // as after one, which an argument clause follows, `both[Int | String](1)(given_Unrelated)[String]("", "")`
+  def testExtensionUsingClauseFollowedByTypeClause(): Unit = doEquivalenceTest(
+    s"""
+       |trait Unrelated
+       |given Unrelated = ???
+       |extension [A](a: A)(using Unrelated) def both[B](b: B, c: A): (A, B) = (a, b)
+       |${START}1.both("", "")$END
+       |""".stripMargin,
+    "(Int | String, String)"
+  )
+
+  def testExtensionUsingClauseFollowedByTypeClauseHighlighting(): Unit = checkTextHasNoErrors(
+    """
+      |trait Unrelated
+      |given Unrelated = ???
+      |extension [A](a: A)(using Unrelated) def both[B](b: B, c: A): (A, B) = (a, b)
+      |val r = 1.both("", "")
+      |""".stripMargin
+  )
+
+  // the explicit type arguments are those of the type clause, which follows the using clause
+  def testExtensionUsingClauseFollowedByTypeClauseExplicitTypeArguments(): Unit = doEquivalenceTest(
+    s"""
+       |trait Unrelated
+       |given Unrelated = ???
+       |extension [A](a: A)(using Unrelated) def both[B](b: B, c: A): (A, B) = (a, b)
+       |${START}1.both[String]("", "")$END
+       |""".stripMargin,
+    "(Int | String, String)"
+  )
+
+  // The function literal instantiates `A >: Int`, which is left uninstantiated after the using clause,
+  // `fmap[Box, Int](Box.apply[Int](42))(given_Functor_Box)[Int]((_$3: Int) => _$3 + 1)`
+  def testExtensionUsingClauseFollowedByTypeClauseFunctionLiteral(): Unit = doTest(
+    s"""
+       |trait Functor[F[_]]
+       |case class Box[A](value: A)
+       |given Functor[Box] = ???
+       |extension [F[_], A](fa: F[A])(using Functor[F]) def fmap[B](f: A => B): F[B] = ???
+       |val m = ${START}Box(42).fmap(_ + 1)$END
+       |//Box[Int]
+       |""".stripMargin
+  )
+
   // no argument clause is applied before the search, so `A` isn't instantiated, although the expected type
   // constrains it to `A <: AnyVal`
   def testLeadingUsingClauseUpperBoundFromExpectedType(): Unit = doTest(
@@ -1888,19 +1955,6 @@ class Scala3DeferredTypeParameterInstantiationFailingTest extends DeferredTypePa
        |//Int
        |""".stripMargin,
     failIfNoAnnotatorErrorsInFileIfTestIsSupposedToFail = false
-  )
-
-  // The type parameters of an extension method, which its using clause doesn't refer to, are left uninstantiated
-  // after the using clause, while the plugin instantiates them, as only the result of a candidate without implicit
-  // clauses keeps them open, see `extensionTypeParametersKeptOpen` in `ImplicitCollector`,
-  // `ext[Int | String](1)(given_Unrelated)("")`
-  def testExtensionUsingClauseNotReferringToTypeParameterHighlighting(): Unit = checkTextHasNoErrors(
-    """
-      |trait Unrelated
-      |given Unrelated = ???
-      |extension [A](a: A)(using Unrelated) def ext(b: A): A = b
-      |val r = 1.ext("")
-      |""".stripMargin
   )
 }
 

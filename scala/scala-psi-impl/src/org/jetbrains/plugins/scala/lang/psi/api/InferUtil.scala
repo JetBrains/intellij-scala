@@ -835,11 +835,18 @@ object InferUtil {
     shouldTruncateImplicitParameters: Boolean,
     shouldTruncateMethodType:         Boolean
   ): ScType = {
+    // A type clause after an argument clause, which only Scala 3 has, e.g. `[B <: A]` in
+    // `def get[A](x: A)[B <: A](using y: B): A`, is looked through, as its type arguments are inferred as well, unless
+    // they are given explicitly, which a generic call does, so that the expected type of `get(1)` constrains `A`,
+    // before the implicit argument for `y` is searched for, see `constrainResult` in dotty's `ProtoTypes`.
+    // Its type parameters are instantiated with the value type, see `doLocalTypeInference`.
     def withoutImplicitClause(internal: ScType): ScType = if (shouldTruncateImplicitParameters) {
       internal match {
         case ScMethodType(retType, _, true) => withoutImplicitClause(retType)
         case m @ ScMethodType(retType, params, false) =>
           ScMethodType(withoutImplicitClause(retType), params)(using m.elementScope)
+        case tpt @ ScTypePolymorphicType(internalType, _) =>
+          tpt.copy(internalType = withoutImplicitClause(internalType))
         case other => other
       }
     } else internal
@@ -851,10 +858,11 @@ object InferUtil {
         case _                     => acc
       }
 
-    @tailrec
     def removeNComponents(tp: ScType, n: Int): ScType = tp match {
       case ScMethodType(resTpe, _, _) if n > 0 => removeNComponents(resTpe, n - 1)
-      case _                                   => tp
+      case tpt @ ScTypePolymorphicType(internalType, _) if n > 0 =>
+        tpt.copy(internalType = removeNComponents(internalType, n))
+      case _ => tp
     }
 
     @tailrec
@@ -1005,8 +1013,10 @@ object InferUtil {
    *                           the constraints of the preceding argument clauses and of the expected type, and against
    *                           the arguments before them, see `boundedTypeParameters` of
    *                           [[Compatibility.checkMethodApplicability]],
-   *                         - the type parameters are left uninstantiated, when `retType` is a method type, i.e.
-   *                           another argument clause follows, see [[withNarrowedTypeParameters]]
+   *                         - the type parameters are left uninstantiated, when `retType` is a method type or
+   *                           a polymorphic one, i.e. another argument clause or a type clause follows, e.g. after
+   *                           the using clause of `extension [A](a: A)(using Unrelated) def ext[B](b: B, c: A)`,
+   *                           see [[withNarrowedTypeParameters]]
    * @param isSelectionQualifier whether the invocation is the qualifier of a selection, the type parameters, which occur
    *                             non-variantly in `retType`, are left uninstantiated then in Scala 3 as well, see
    *                             [[withNarrowedTypeParameters]]
@@ -1026,7 +1036,7 @@ object InferUtil {
     implicit val projectContext: ProjectContext = retType.projectContext
 
     val typeParamIds       = typeParams.map(_.typeParamId).toSet
-    val followedByClause   = retType.is[ScMethodType]
+    val followedByClause   = retType.is[ScMethodType, ScTypePolymorphicType]
     val qualifiesSelection = isSelectionQualifier && !followedByClause
     val deferInstantiation = scala3Inference && (followedByClause || qualifiesSelection)
 
@@ -1194,7 +1204,21 @@ object InferUtil {
       }
     } else ScTypePolymorphicType(retType, typeParams)
 
-    (tpe, conformanceResult)
+    (withFollowingTypeClauseMerged(tpe), conformanceResult)
+  }
+
+  /**
+   * `tpt` with the type parameters of the type clause, which follows its own type parameters, appended to those of
+   * the type clause, e.g. `[B, A >: Int] (b: B, c: A) => (A, B)` rather than `[A >: Int] [B] (b: B, c: A) => (A, B)`
+   * for `1.both` after its using clause with `extension [A](a: A)(using Unrelated) def both[B](b: B, c: A): (A, B)`,
+   * as the type of a reference to such an extension method has them in that order, see `convertBindToType` in
+   * `ScReferenceExpressionImpl`. A nested polymorphic type isn't applicable, and the explicit type arguments are bound
+   * to the leading type parameters, see `substPolymorphicType` in `ScGenericCallImpl`.
+   */
+  private def withFollowingTypeClauseMerged(tpt: ScTypePolymorphicType): ScTypePolymorphicType = tpt match {
+    case ScTypePolymorphicType(following: ScTypePolymorphicType, typeParams) =>
+      following.copy(typeParameters = following.typeParameters ++ typeParams)
+    case _ => tpt
   }
 
   /**

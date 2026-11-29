@@ -3,15 +3,16 @@ package org.jetbrains.plugins.scala.lang.psi.impl.expr
 import com.intellij.lang.ASTNode
 import com.intellij.psi.PsiMethod
 import org.jetbrains.plugins.scala.caches.{ModTracker, cached}
-import org.jetbrains.plugins.scala.extensions.ObjectExt
+import org.jetbrains.plugins.scala.extensions.{ObjectExt, PsiElementExt}
 import org.jetbrains.plugins.scala.externalLibraries.kindProjector.KindProjectorUtil.kindProjectorPolymorphicLambdaType
 import org.jetbrains.plugins.scala.externalLibraries.kindProjector.PolymorphicLambda
 import org.jetbrains.plugins.scala.lang.psi.ScalaPsiBundle
 import org.jetbrains.plugins.scala.lang.psi.api.InferUtil
 import org.jetbrains.plugins.scala.lang.psi.api.expr.ScExpression.Ext
 import org.jetbrains.plugins.scala.lang.psi.api.expr._
+import org.jetbrains.plugins.scala.lang.psi.api.statements.params.TypeParamIdOwner
 import org.jetbrains.plugins.scala.lang.psi.types._
-import org.jetbrains.plugins.scala.lang.psi.types.api.Nothing
+import org.jetbrains.plugins.scala.lang.psi.types.api.{Nothing, TypeParameter}
 import org.jetbrains.plugins.scala.lang.psi.types.nonvalue.{ScMethodType, ScTypePolymorphicType}
 import org.jetbrains.plugins.scala.lang.psi.types.recursiveUpdate.ScSubstitutor
 import org.jetbrains.plugins.scala.lang.psi.types.result._
@@ -86,6 +87,23 @@ class ScGenericCallImpl(node: ASTNode) extends ScExpressionImplBase(node) with S
 
           setImplicitArguments(implicits, expectedType)
           updated
+        // The uninstantiated type parameters of the qualifier or of the extension of an extension method (see
+        // `convertBindToType` in ScReferenceExpressionImpl) aren't those, which the type arguments are for, they are
+        // given to the type clause after the using clause, e.g. `B` for `1.both[String]` with
+        // `extension [A](a: A)(using Unrelated) def both[B](b: B, c: A): (A, B)`
+        case tpt @ ScTypePolymorphicType(mt: ScMethodType, typeParams)
+          if mt.isImplicit && !isShape && this.isInScala3File && areUnresolvedTypeParameters(typeParams) =>
+          val (updated, implicits) =
+            this.updatedWithImplicitArguments(
+              tpt,
+              checkExpectedType    = false,
+              updateDeep           = false,
+              isLeadingClause      = true,
+              followsAppliedClause = bindInvokedExpr.exists(_.isExtensionCall)
+            )
+
+          setImplicitArguments(implicits, expectedType)
+          updated
         case tpe => tpe
       }
       .map(processNonPolymorphic(mode))
@@ -94,6 +112,17 @@ class ScGenericCallImpl(node: ASTNode) extends ScExpressionImplBase(node) with S
         if (isShape) tpe
         else         updateWithExpected(tpe, expectedType)
       )
+  }
+
+  /**
+   * Whether `typeParams` are all among the unresolved type parameters of the referenced member, see
+   * `unresolvedTypeParameters` of [[ScalaResolveResult]].
+   */
+  private def areUnresolvedTypeParameters(typeParams: Seq[TypeParameter]): Boolean = {
+    val unresolvedIds =
+      bindInvokedExpr.flatMap(_.unresolvedTypeParameters).getOrElse(Seq.empty).map(_.typeParamId).toSet
+
+    typeParams.nonEmpty && typeParams.forall(tp => unresolvedIds.contains(tp.typeParamId))
   }
 
   private val polymorphicLambdaType = cached("polymorphicLambdaType", ModTracker.physicalPsiChange(getProject), () => {
