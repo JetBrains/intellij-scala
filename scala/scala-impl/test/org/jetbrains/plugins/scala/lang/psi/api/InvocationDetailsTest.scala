@@ -3049,6 +3049,122 @@ class InvocationDetailsTest_Scala3 extends InvocationDetailsTestBase {
       |"""
   )
 
+  // `make[String]((s: String) => 1).toString()` in the compiler: the selected member doesn't constrain `A`, which has
+  // only an upper bound
+  def testTypeArgumentNotConstrainedBySelection(): Unit = doTest(
+    """
+      |class Inv[A]
+      |def make[A](f: A => Int): Inv[A] = ???
+      |
+      |make((s: String) => 1).toString
+      |""",
+    """
+      |make((s: String) => 1).toString
+      |  target:   toString
+      |  thisExpr: make((s: String) => 1)
+      |  () (auto applied, after `make((s: String) => 1).toString`)
+      |make((s: String) => 1)
+      |  target:   make
+      |  [A = ?String] (inferred, after `make`)
+      |  (f = (s: String) => 1) (explicit, after `make`)
+      |make
+      |  no call
+      |"""
+  )
+
+  // `fromGraph[Resp, Req, NotUsed](d).asInstanceOf[...]` in the compiler, as in akka.http.javadsl.IncomingConnection
+  def testTypeArgumentsNotConstrainedBySelectionWithVariance(): Unit = doTest(
+    """
+      |trait Graph[+S, +M]
+      |final class FlowShape[-I, +O]
+      |class SFlow[-In, +Out, +Mat] extends Graph[FlowShape[In, Out], Mat]
+      |final class JFlow[In, Out, Mat]
+      |def fromGraph[I, O, M](g: Graph[FlowShape[I, O], M]): JFlow[I, O, M] = ???
+      |class Resp; class Req; class NotUsed
+      |
+      |def flow(d: SFlow[Resp, Req, NotUsed]): JFlow[Any, Any, Any] = fromGraph(d).asInstanceOf[JFlow[Any, Any, Any]]
+      |""",
+    """
+      |fromGraph(d).asInstanceOf[JFlow[Any, Any, Any]]
+      |  target:   asInstanceOf
+      |  thisExpr: fromGraph(d)
+      |  [TypeParameterForSyntheticFunction = JFlow[Any, Any, Any]] (explicit, after `fromGraph(d).asInstanceOf`)
+      |fromGraph(d).asInstanceOf
+      |  no call
+      |fromGraph(d)
+      |  target:   fromGraph
+      |  [I = ?Resp, O = ?Req, M = ?NotUsed] (inferred, after `fromGraph`)
+      |  (g = d) (explicit, after `fromGraph`)
+      |fromGraph
+      |  no call
+      |d
+      |  no call
+      |"""
+  )
+
+  // `make[String]((s: String) => 1) <-> new Inv[String]` in the compiler: the selected member is a member of the implicit
+  // conversion of the qualifier
+  def testTypeArgumentInferredBySelectionOnConversion(): Unit = doTest(
+    """
+      |final case class IsEq[A](lhs: A, rhs: A)
+      |implicit final class IsEqArrow[A](private val lhs: A) { def <->(rhs: A): IsEq[A] = IsEq(lhs, rhs) }
+      |class Inv[A]
+      |def make[A](f: A => Int): Inv[A] = ???
+      |
+      |make((s: String) => 1) <-> new Inv[String]
+      |""",
+    """
+      |make((s: String) => 1) <-> new Inv[String]
+      |  target:   <->
+      |  thisExpr: make((s: String) => 1)
+      |  (rhs = new Inv[String]) (explicit, after `<->`)
+      |make((s: String) => 1)
+      |  target:   make
+      |  [A = ?String] (inferred, after `make`)
+      |  (f = (s: String) => 1) (explicit, after `make`)
+      |make
+      |  no call
+      |<->
+      |  no call
+      |Inv[String]
+      |  props:    constructor invocation
+      |  target:   Inv
+      |  [A = String] (explicit, after `Inv[String]`)
+      |  () (auto applied, after `Inv[String]`)
+      |"""
+  )
+
+  // `tr[G, A, B](_$1)(f)(G)` in the compiler, as in cats.free.CofreeTraverse: the type arguments of a recursive call
+  // are the type parameters of the enclosing method
+  def testRecursiveCallWithPlaceholderAndImplicitClause(): Unit = doTest(
+    """
+      |trait Applicative[G[_]]
+      |def tr[G[_], A, B](fa: List[A])(f: A => G[B])(implicit G: Applicative[G]): G[B] = {
+      |  val g: List[A] => G[B] = tr(_)(f)
+      |  ???
+      |}
+      |""",
+    """
+      |tr(_)(f)
+      |  props:    partially applied
+      |  target:   tr
+      |  [G = ?G, A = ?A, B = ?B] (inferred, after `tr`)
+      |  (fa = _) (explicit, after `tr`)
+      |  (f = f) (explicit, after `tr(_)`)
+      |  (using G) (inferred, after `tr(_)(f)`)
+      |tr(_)
+      |  no call
+      |tr
+      |  no call
+      |_
+      |  no call
+      |f
+      |  no call
+      |???
+      |  target:   ???
+      |"""
+  )
+
   def testTypeClausesAroundUsingClauses(): Unit = doTest(
     """
       |def get[A](using x: A)[B <: A](using y: B): A = ???

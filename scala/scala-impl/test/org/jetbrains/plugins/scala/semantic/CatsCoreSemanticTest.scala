@@ -148,7 +148,7 @@ class CatsCoreSemanticTest extends SemanticTestBase("org.typelevel" %% "cats-cor
     //cats.compat.SortedSet
     //cats.compat.Vector
     cats.conversions.AllConversions
-    //cats.conversions.VarianceConversions
+    cats.conversions.VarianceConversions
     cats.conversions.VarianceConversionsLowPriority
     cats.data.AbstractNonEmptyInstances
     //cats.data.AndThen

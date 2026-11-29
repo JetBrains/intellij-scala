@@ -664,7 +664,7 @@ private[psi] object InvocationDetailsImpl {
       val applications = remaining.foldLeft(this)((call, _) => call.omit).appliedReversed.reverse
       // Finding implicit arguments may type the expression, so keep each pair of reads together.
       val typingResults = expressionsReversed.reverse.map { expression =>
-        val tpe = expression.getNonValueType().toOption
+        val tpe = nonValueTypeOfNode(expression)
         val arguments = expression.findImplicitArguments
         // A synthetic apply/update records the receiver's clauses on the same PSI node.
         // They are passed to the preceding invocation when that call is finished.
@@ -704,6 +704,14 @@ private[psi] object InvocationDetailsImpl {
       )
     }
   }
+
+  /**
+   * The type of `expression`, or of the body of the anonymous function with placeholders, which `expression` is, e.g.
+   * of `tr(_)(f)` rather than `List[A] => G[B]`, as it has the type parameters, which the call leaves uninstantiated
+   */
+  private def nonValueTypeOfNode(expression: ScExpression): Option[ScType] =
+    if (ScUnderScoreSectionUtil.underscores(expression).isEmpty) expression.getNonValueType().toOption
+    else expression.getNonValueType(fromUnderscore = true, expectedType = expression.expectedType(fromUnderscore = true)).toOption
 
   private def substituteParameter(parameter: Parameter, subst: ScSubstitutor): Parameter =
     parameter.copy(paramType = subst(parameter.paramType), expectedType = subst(parameter.expectedType))

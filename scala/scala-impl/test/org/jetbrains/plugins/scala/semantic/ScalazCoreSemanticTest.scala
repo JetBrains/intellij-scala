@@ -576,7 +576,7 @@ class ScalazCoreSemanticTest extends SemanticTestBase("org.scalaz" %% "scalaz-co
     //scalaz.ListT
     //scalaz.ListTDecidable
     scalaz.ListTFunctor
-    //scalaz.ListTHoist
+    scalaz.ListTHoist
     //scalaz.ListTInstances
     scalaz.ListTInstances1
     scalaz.ListTInstances2

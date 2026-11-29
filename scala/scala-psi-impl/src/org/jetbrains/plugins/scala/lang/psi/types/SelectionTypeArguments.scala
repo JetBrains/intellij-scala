@@ -4,7 +4,7 @@ import org.jetbrains.plugins.scala.extensions.PsiElementExt
 import org.jetbrains.plugins.scala.lang.psi.api.InferUtil
 import org.jetbrains.plugins.scala.lang.psi.api.expr._
 import org.jetbrains.plugins.scala.lang.psi.api.statements.params.TypeParamIdOwner
-import org.jetbrains.plugins.scala.lang.psi.types.api.{TypeParameter, TypeParameterType}
+import org.jetbrains.plugins.scala.lang.psi.types.api.{TypeParameter, TypeParameterType, UndefinedType}
 import org.jetbrains.plugins.scala.lang.psi.types.nonvalue.ScTypePolymorphicType
 
 import scala.annotation.tailrec
@@ -103,6 +103,11 @@ object SelectionTypeArguments {
    * The type arguments of the polymorphic type of `reference`, as the value type of it instantiates them, e.g. `toList`
    * in `box.toList` with `def toList: List[T]`, see `getTypeWithoutImplicits0` in [[ScExpression]]. For an invoked
    * reference, these are the type arguments, which the invocations don't infer.
+   *
+   * In Scala 3 a type parameter, which the type doesn't refer to, is instantiated to its lower bound, if it has one, and
+   * to its upper bound otherwise, as the compiler instantiates a type variable, which doesn't occur in the type, see
+   * `instantiateTypeVars` in `Inferencing`, e.g. `make[String]((s: String) => 1).toString()` with
+   * `def make[A](f: A => Int): Inv[A]`, where `A` of the qualifier has only the upper bound `String`.
    */
   private def typeArgumentsOfReference(reference: ScReferenceExpression, ids: Set[Long]): LongMap[ScType] =
     if (ids.isEmpty) LongMap.empty
@@ -115,12 +120,33 @@ object SelectionTypeArguments {
         .map(InferUtil.updateAccordingToExpectedType(_, filterTypeParams = false, expectedType, reference, canThrowSCE = false))
         .collect {
           case polymorphicType: ScTypePolymorphicType =>
-            val substitutor = polymorphicType.polymorphicTypeSubstitutor(upperBoundOfInvariant = reference.isInScala3File)
+            val isScala3    = reference.isInScala3File
+            val substitutor = polymorphicType.polymorphicTypeSubstitutor(upperBoundOfInvariant = isScala3)
+            val occurring   = typeParamIdsIn(polymorphicType.internalType)
+
+            def instance(typeParam: TypeParameter): ScType =
+              if (!isScala3 || occurring(typeParam.typeParamId)) substitutor(TypeParameterType(typeParam))
+              else if (typeParam.lowerType.isNothing)            typeParam.upperType.inferValueType
+              else                                               typeParam.lowerType.inferValueType
 
             LongMap.from(polymorphicType.typeParameters.collect {
-              case typeParam if ids(typeParam.typeParamId) => typeParam.typeParamId -> substitutor(TypeParameterType(typeParam))
+              case typeParam if ids(typeParam.typeParamId) => typeParam.typeParamId -> instance(typeParam)
             })
         }
         .getOrElse(LongMap.empty)
     }
+
+  /** The ids of the type parameters, which `tpe` refers to, as counted in `polymorphicTypeSubstitutor` of [[ScTypePolymorphicType]] */
+  private def typeParamIdsIn(tpe: ScType): Set[Long] = {
+    val ids = Set.newBuilder[Long]
+
+    tpe.visitRecursively {
+      case tpt: TypeParameterType          => ids += tpt.typeParamId
+      case UndefinedType(typeParam, _)     => ids += typeParam.typeParamId
+      case ScAbstractType(typeParam, _, _) => ids += typeParam.typeParamId
+      case _                               =>
+    }
+
+    ids.result()
+  }
 }

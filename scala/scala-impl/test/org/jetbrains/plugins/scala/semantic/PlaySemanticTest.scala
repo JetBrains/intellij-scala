@@ -345,7 +345,7 @@ class PlaySemanticTest extends SemanticTestBase("com.typesafe.play" %% "play" % 
     play.api.mvc.ActionFilter
     //play.api.mvc.ActionFunction
     play.api.mvc.ActionRefiner
-    //play.api.mvc.ActionTransformer
+    play.api.mvc.ActionTransformer
     play.api.mvc.AnyContent
     play.api.mvc.AnyContentAsEmpty
     play.api.mvc.AnyContentAsFormUrlEncoded
