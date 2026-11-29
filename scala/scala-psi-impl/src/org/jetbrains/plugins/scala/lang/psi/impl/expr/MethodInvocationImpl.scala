@@ -290,7 +290,13 @@ abstract class MethodInvocationImpl(node: ASTNode) extends ScExpressionImplBase(
               } else (inferredType, Seq.empty)
 
             this.setImplicitArguments(leadingImplicits ++ trailingImplicits, expectedType)
-            regularCase.copy(inferredType = updatedType)
+
+            val matchedTParams =
+              instantiatedByImplicitClauses(withoutLeadingEmptyConstructorClause, withoutLeadingImplicitClauses, leadingImplicits) ++
+                regularCase.matchedTypeParameters ++
+                instantiatedByImplicitClauses(inferredType, updatedType, trailingImplicits)
+
+            regularCase.copy(inferredType = updatedType, matchedTypeParameters = matchedTParams)
           case _ =>
             val anchor =
               getEffectiveInvokedExpr match {
@@ -338,7 +344,13 @@ abstract class MethodInvocationImpl(node: ASTNode) extends ScExpressionImplBase(
                     )
 
                   this.setImplicitArguments(leadingImplicits ++ leadingImplicitsApply ++ trailingImplicitsApply, expectedType)
-                  regularCase.copy(inferredType = updatedWithImplicits)
+
+                  val matchedTParams =
+                    instantiatedByImplicitClauses(processedType, withoutLeadingImplicitClauses, leadingImplicitsApply) ++
+                      regularCase.matchedTypeParameters ++
+                      instantiatedByImplicitClauses(regularCase.inferredType, updatedWithImplicits, trailingImplicitsApply)
+
+                  regularCase.copy(inferredType = updatedWithImplicits, matchedTypeParameters = matchedTParams)
                 }
 
                 SyntheticCase(
@@ -363,30 +375,6 @@ abstract class MethodInvocationImpl(node: ASTNode) extends ScExpressionImplBase(
     useExpectedType:    Boolean,
   )(function:           Seq[Expression] => (ScType, ApplicabilityCheckResult)
   ): RegularCase = {
-    def matchedTypeParameters(applicability: ApplicabilityCheckResult): Seq[(ScType, TypeParameter)] = {
-      val inferredConstraints = applicability.constraints
-
-      inferredConstraints
-        .substitutionBounds(canThrowSCE = useExpectedType, widenInferredTypeArguments = true)
-        .toSeq
-        .flatMap { initialBounds =>
-          val constraintsWithBounds =
-            constraintsWithTypeParameterBounds(inferredConstraints, initialBounds, typeParameters)
-
-          constraintsWithBounds
-            .substitutionBounds(canThrowSCE = useExpectedType, widenInferredTypeArguments = true)
-            .toSeq
-            .flatMap { bounds =>
-              typeParameters.collect {
-                case typeParameter =>
-                  bounds
-                    .substitutor(TypeParameterType(typeParameter))
-                    .removeAbstracts -> typeParameter
-              }
-            }
-        }
-    }
-
     def asRegularCase(expressions: Seq[Expression]): RegularCase = {
       val (tp, applicability @ ApplicabilityCheckResult(problems, _, _, matched)) = function(expressions)
 
@@ -395,7 +383,14 @@ abstract class MethodInvocationImpl(node: ASTNode) extends ScExpressionImplBase(
         case _                                      => tp
       }
 
-      val matchedTParams = matchedTypeParameters(applicability)
+      // the type parameters, which the type leaves uninstantiated, are matched where they are instantiated, e.g. `A` of
+      // `def foo[A](a: A)[B](b: B)` by `foo(1)("text")` rather than by `foo(1)`, or of `make(1)` by the selection of `put`
+      // in `make(1).put("")`, see SelectionTypeArguments
+      val openIds = openTypeParamIds(tp)
+
+      val matchedTParams =
+        instancesOf(typeParameters, applicability.constraints, canThrowSCE = useExpectedType)
+          .filterNot { case (_, typeParameter) => openIds(typeParameter.typeParamId) }
 
       RegularCase(
         sanitizedTp,
@@ -416,6 +411,55 @@ abstract class MethodInvocationImpl(node: ASTNode) extends ScExpressionImplBase(
     nonTupled.withSubstitutedType
       .orElse(tupledWithSubstitutedType)
       .getOrElse(nonTupled)
+  }
+
+  /**
+   * The instances of `typeParameters`, which `constraints` and the bounds of them give, as the local type inference
+   * instantiates them, see `localTypeInferenceWithApplicabilityExt` in [[org.jetbrains.plugins.scala.lang.psi.api.InferUtil]]
+   */
+  private def instancesOf(
+    typeParameters: Seq[TypeParameter],
+    constraints:    ConstraintSystem,
+    canThrowSCE:    Boolean
+  ): Seq[(ScType, TypeParameter)] =
+    constraints
+      .substitutionBounds(canThrowSCE = canThrowSCE, widenInferredTypeArguments = true)
+      .toSeq
+      .flatMap { initialBounds =>
+        constraintsWithTypeParameterBounds(constraints, initialBounds, typeParameters)
+          .substitutionBounds(canThrowSCE = canThrowSCE, widenInferredTypeArguments = true)
+          .toSeq
+          .flatMap { bounds =>
+            typeParameters.map { typeParameter =>
+              bounds.substitutor(TypeParameterType(typeParameter)).removeAbstracts -> typeParameter
+            }
+          }
+      }
+
+  /** The ids of the type parameters, which `tpe` leaves uninstantiated */
+  private def openTypeParamIds(tpe: ScType): Set[Long] = tpe match {
+    case ScTypePolymorphicType(_, typeParameters) => typeParameters.map(_.typeParamId).toSet
+    case _                                        => Set.empty
+  }
+
+  /**
+   * The type parameters, which `before` leaves uninstantiated and the implicit `clauses` applied to it, resulting in
+   * `after`, instantiate, with their instances, e.g. `A` and `B` of `h(1)` with `def h[A, B](a: A)(using Conv[A, B]): B`.
+   * In Scala 3 `A` is instantiated before the implicit search, as the applied argument clause constrains it, and the
+   * found argument constrains `B`, see `updateTypeWithImplicitParameters` in [[org.jetbrains.plugins.scala.lang.psi.api.InferUtil]]
+   */
+  private def instantiatedByImplicitClauses(
+    before:  ScType,
+    after:   ScType,
+    clauses: Seq[ImplicitArgumentsClause]
+  ): Seq[(ScType, TypeParameter)] = before match {
+    case ScTypePolymorphicType(_, typeParameters) if clauses.nonEmpty =>
+      val openIds     = openTypeParamIds(after)
+      val constraints = clauses.foldLeft(ConstraintSystem.empty)(_ + _.constraints)
+
+      instancesOf(typeParameters, constraints, canThrowSCE = false)
+        .filterNot { case (_, typeParameter) => openIds(typeParameter.typeParamId) }
+    case _ => Seq.empty
   }
 
   private def replaceLastComponent(in: ScType, replaceWith: ScType => ScType): ScType = in match {
@@ -688,7 +732,7 @@ object MethodInvocationImpl {
     problems:              Seq[ApplicabilityProblem]              = Seq.empty,
     matchedParameters:     Seq[(Parameter, ScExpression, ScType)] = Seq.empty,
     matchedTypeParameters: Seq[(ScType, TypeParameter)]           = Seq.empty,
-    isAutoTupling:         Boolean                               = false
+    isAutoTupling:         Boolean                                = false
   ) extends InvocationData {
 
     override def typeResult: TypeResult = Right(inferredType)

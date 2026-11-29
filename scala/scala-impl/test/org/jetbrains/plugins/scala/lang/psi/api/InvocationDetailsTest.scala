@@ -2944,6 +2944,111 @@ class InvocationDetailsTest_Scala3 extends InvocationDetailsTestBase {
       |"""
   )
 
+  // `make[Int | String](1).put("")` in the compiler: the type of `make(1)` leaves `A` uninstantiated, and the application
+  // of the selected `put` instantiates it
+  def testTypeArgumentInferredBySelection(): Unit = doTest(
+    """
+      |class Inv[A] { def put(x: A): Inv[A] = this }
+      |def make[A](a: A): Inv[A] = ???
+      |
+      |make(1).put("")
+      |""",
+    """
+      |make(1).put("")
+      |  target:   put
+      |  thisExpr: make(1)
+      |  (x = "") (explicit, after `make(1).put`)
+      |make(1).put
+      |  no call
+      |make(1)
+      |  target:   make
+      |  [A = ?String | Int] (inferred, after `make`)
+      |  (a = 1) (explicit, after `make`)
+      |make
+      |  no call
+      |"""
+  )
+
+  // `get[Int](1)[String]` in the compiler: unlike `A` of `f(1)` in testUnconstrainedTypeArgumentWithExpectedType, which
+  // the argument inference considers, `B` of the type clause after the applied clause is inferred from the expected type,
+  // as for a parameterless method
+  def testTypeClauseAfterTermClauseInferredFromExpectedType(): Unit = doTest(
+    """
+      |def get[A](x: A)[B]: Either[B, A] = ???
+      |
+      |val r: Either[String, Int] = get(1)
+      |""",
+    """
+      |get(1)
+      |  target:   get
+      |  [A = ?Int] (inferred, after `get`)
+      |  (x = 1) (explicit, after `get`)
+      |  [B = ?String] (inferred, after `get(1)`)
+      |get
+      |  no call
+      |"""
+  )
+
+  // `(u: Int) => f[Int](1)(u)` in the compiler: the eta expansion applies the clause, so `T` is instantiated to its lower
+  // bound, as by an application, rather than by its variance, which would give `Any`
+  def testEtaExpansionWithoutExpectedTypeInfersItsTypeArguments(): Unit = doTest(
+    """
+      |def f[T](t: T)(u: T): Unit = ()
+      |
+      |val g = f(1)
+      |""",
+    """
+      |f(1)
+      |  props:    partially applied
+      |  target:   f
+      |  [T = ?Int] (inferred, after `f`)
+      |  (t = 1) (explicit, after `f`)
+      |  (u: Int) (eta expanded, after `f(1)`)
+      |f
+      |  no call
+      |"""
+  )
+
+  // `(u: String) => f[String | Int](1)(u)` in the compiler: the parameter of the expected function type is an argument
+  // of the eta expanded clause
+  def testEtaExpansionInfersTypeArgumentsFromExpectedParameterType(): Unit = doTest(
+    """
+      |def f[T](t: T)(u: T): Unit = ()
+      |
+      |val g: String => Unit = f(1)
+      |""",
+    """
+      |f(1)
+      |  props:    partially applied
+      |  target:   f
+      |  [T = ?Int | String] (inferred, after `f`)
+      |  (t = 1) (explicit, after `f`)
+      |  (u: Int | String) (eta expanded, after `f(1)`)
+      |f
+      |  no call
+      |"""
+  )
+
+  // `(g: Int => String) => c[String]((s: String) => 1)(g)` in the compiler: the applied clause constrains `T` only from
+  // above, which the eta expanded clause keeps
+  def testEtaExpansionOfTypeArgumentWithOnlyUpperBound(): Unit = doTest(
+    """
+      |def c[T](f: T => Int)(g: Int => T): Unit = ()
+      |
+      |val h = c((s: String) => 1)
+      |""",
+    """
+      |c((s: String) => 1)
+      |  props:    partially applied
+      |  target:   c
+      |  [T = ?String] (inferred, after `c`)
+      |  (f = (s: String) => 1) (explicit, after `c`)
+      |  (g: Int => String) (eta expanded, after `c((s: String) => 1)`)
+      |c
+      |  no call
+      |"""
+  )
+
   def testTypeClausesAroundUsingClauses(): Unit = doTest(
     """
       |def get[A](using x: A)[B <: A](using y: B): A = ???

@@ -482,7 +482,11 @@ private[psi] object InvocationDetailsImpl {
       case _ => false
     }
 
-    private def expectedTypeArguments(tpe: Option[ScType], expected: Option[ScType]): LongMap[ScType] = {
+    /**
+     * @param consideredIds the ids of the type parameters, which the argument inference of the call considers, see
+     *                      [[typeParamIdsBeforeAppliedClause]]
+     */
+    private def expectedTypeArguments(tpe: Option[ScType], expected: Option[ScType], consideredIds: Set[Long]): LongMap[ScType] = {
       // A parameterless method can be constrained only from above by its expected result.
       // Solve those constraints before falling back to the polymorphic type's lower bounds.
       val inferredFromExpected = for {
@@ -498,18 +502,68 @@ private[psi] object InvocationDetailsImpl {
         poly.typeParameters
           // Parameters already considered by argument inference use their inferred bounds,
           // even if unconstrained: an expected Either[E, A] must not widen Right(a)'s Nothing to E.
-          .filter(p => constraints.isApplicable(p.typeParamId) && !inferred.contains(p.typeParamId))
+          .filter(p => constraints.isApplicable(p.typeParamId) && !inferred.contains(p.typeParamId) && !consideredIds(p.typeParamId))
           .map(p => p.typeParamId -> bounds.substitutor(TypeParameterType(p)))
       )
       inferredFromExpected.getOrElse(LongMap.empty)
     }
+
+    /**
+     * The ids of the type parameters of the type clauses before the last argument clause, which an invocation applies,
+     * i.e. the type parameters, which the argument inference of the invocations considers, even if it leaves them
+     * uninstantiated, see `matchedTypeParameters` of [[MethodInvocation]]
+     */
+    private def typeParamIdsBeforeAppliedClause(applications: List[(Signature, ArgumentClause)]): Set[Long] = {
+      val lastApplied = applications.lastIndexWhere { case (_, clause) => clause.is[ValueClause] }
+
+      applications.take(lastApplied).flatMap {
+        case (signature: TypeSignature, _) => signature.parameters.map(_.typeParamId)
+        case _                             => Seq.empty
+      }.toSet
+    }
+
+    /**
+     * The type arguments, which the application of an argument clause infers for the type parameters, which the call
+     * leaves uninstantiated before it, if no invocation applies that clause, i.e. it is eta expanded. E.g. the compiler
+     * writes `(u: Int) => e[Int](1)(u)` for `val g: Int => Unit = e(1)` with `def e[T](t: T)(u: T): Unit`, so `T` is
+     * instantiated to its lower bound, as by the local type inference, rather than as the type of `e(1)` is.
+     * An invocation, which applies the clause, matches the type parameters itself, which takes precedence.
+     *
+     * @param consideredIds the ids of the type parameters, which the argument inference of the call considers, see
+     *                      [[typeParamIdsBeforeAppliedClause]]
+     */
+    private def etaExpansionTypeArguments(types: Seq[ScType], consideredIds: Set[Long]): LongMap[ScType] =
+      types.reverseIterator.foldLeft(LongMap.empty[ScType]) {
+        case (inferred, ScTypePolymorphicType(method: ScMethodType, typeParameters)) if !method.isImplicit =>
+          typeParameters.foldLeft(inferred) { (inferred, parameter) =>
+            val id = parameter.typeParamId
+
+            if (!consideredIds(id) || inferred.contains(id) || parameter.lowerType.isNothing) inferred
+            else inferred.updated(id, parameter.lowerType)
+          }
+        case (inferred, _) => inferred
+      }
+
+    /**
+     * The type arguments, which a selection on the call infers for the type parameters, which the call leaves
+     * uninstantiated, e.g. `A` of `make(1)` in `make(1).put("")` with `def make[A](a: A): Inv[A]` and
+     * `class Inv[A] { def put(x: A): Inv[A] }`, see [[SelectionTypeArguments]]
+     */
+    private def selectionTypeArguments(lastExpression: Option[ScExpression], lastType: Option[ScType]): LongMap[ScType] =
+      (lastExpression, lastType) match {
+        case (Some(expression), Some(poly: ScTypePolymorphicType)) =>
+          SelectionTypeArguments.inferredBySelectionOn(expression, poly.typeParameters.map(_.typeParamId).toSet)
+        case _ => LongMap.empty
+      }
 
     private def inferredTypeArguments(
       types: Seq[ScType],
       implicits: Seq[ImplicitArgumentsClause],
       typeParameters: Seq[TypeParameter],
       fromArguments: LongMap[ScType],
-      fromExpected: LongMap[ScType]
+      fromExpected: LongMap[ScType],
+      fromEtaExpansion: LongMap[ScType],
+      fromSelection: LongMap[ScType]
     ): LongMap[ScType] = {
       def typeClauses(tpe: ScType): Iterator[ScTypePolymorphicType] = tpe match {
         case poly: ScTypePolymorphicType => Iterator.single(poly) ++ typeClauses(poly.internalType)
@@ -517,9 +571,11 @@ private[psi] object InvocationDetailsImpl {
         case _ => Iterator.empty
       }
 
-      // Later nodes have more precise bounds. Argument inference takes precedence over the fallback.
+      // Later nodes have more precise bounds. Argument inference, the expected type, an eta expansion and a selection on
+      // the call take precedence over the fallback.
       // Type clauses can follow value clauses, including omitted using clauses.
-      val fromBounds = types.reverseIterator.flatMap(typeClauses).foldLeft(fromArguments ++ fromExpected) {
+      val inferredBeforeBounds = fromEtaExpansion ++ fromExpected ++ fromArguments ++ fromSelection
+      val fromBounds = types.reverseIterator.flatMap(typeClauses).foldLeft(inferredBeforeBounds) {
         case (inferred, poly) =>
           // as the type of the invocation is instantiated, see `getTypeWithoutImplicits0` in ScExpression
           val subst = poly.polymorphicTypeSubstitutor(upperBoundOfInvariant = details.origin.isInScala3File)
@@ -633,8 +689,10 @@ private[psi] object InvocationDetailsImpl {
       val implicits = initialImplicits ++ typingResults.flatMap(_._2) ++ trailingImplicits
       val typeParameters = applications.collect { case (t: TypeSignature, _) => t.parameters }.flatten
       val fromArguments = argumentTypeInference
+      val consideredIds = typeParamIdsBeforeAppliedClause(applications)
       val inferred = inferredTypeArguments(types, implicits, typeParameters, fromArguments,
-        expectedTypeArguments(lastType, expected))
+        expectedTypeArguments(lastType, expected, consideredIds), etaExpansionTypeArguments(types, consideredIds),
+        selectionTypeArguments(lastExpression, lastType))
       val clauses = resolveClauses(applications, implicits, expected, substitution(inferred))
 
       details.copy(
