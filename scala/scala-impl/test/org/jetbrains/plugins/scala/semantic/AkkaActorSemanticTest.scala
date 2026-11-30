@@ -37,7 +37,7 @@ class AkkaActorSemanticTest extends SemanticTestBase("com.typesafe.akka" %% "akk
     //akka.actor.ActorInterruptedException
     akka.actor.ActorKilledException
     //akka.actor.ActorLogMarker
-    //akka.actor.ActorLogging
+    akka.actor.ActorLogging
     akka.actor.ActorNotFound
     //akka.actor.ActorPath
     //akka.actor.ActorPathExtractor

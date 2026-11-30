@@ -437,7 +437,7 @@ class PlaySemanticTest extends SemanticTestBase("com.typesafe.play" %% "play" % 
     //play.api.mvc.Security
     //play.api.mvc.Session
     //play.api.mvc.SessionCookieBaker
-    //play.api.mvc.UnsatisfiableRangeSet
+    play.api.mvc.UnsatisfiableRangeSet
     //play.api.mvc.UrlEncodedCookieDataCodec
     //play.api.mvc.WebSocket
     play.api.mvc.WithEntityLengthRange

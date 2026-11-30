@@ -174,7 +174,7 @@ class QuillSemanticTest extends SemanticTestBase("io.getquill" %% "quill-sql" % 
     io.getquill.ast.Distinct
     io.getquill.ast.DistinctOn
     io.getquill.ast.Drop
-    //io.getquill.ast.Dynamic
+    io.getquill.ast.Dynamic
     //io.getquill.ast.Entity
     io.getquill.ast.EqualityOperator
     io.getquill.ast.External
@@ -435,7 +435,7 @@ class QuillSemanticTest extends SemanticTestBase("io.getquill" %% "quill-sql" % 
     io.getquill.context.sql.UnionOperation
     io.getquill.context.sql.idiom.ConcatSupport
     io.getquill.context.sql.idiom.Error
-    //io.getquill.context.sql.idiom.InvalidSqlQuery
+    io.getquill.context.sql.idiom.InvalidSqlQuery
     //io.getquill.context.sql.idiom.NoConcatSupport
     //io.getquill.context.sql.idiom.OnConflictSupport
     //io.getquill.context.sql.idiom.PositionalBindVariables

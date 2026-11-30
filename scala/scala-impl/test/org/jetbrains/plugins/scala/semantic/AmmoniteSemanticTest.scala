@@ -14,7 +14,7 @@ class AmmoniteSemanticTest extends SemanticTestBase("com.lihaoyi" % "ammonite_3.
     //ammonite.compiler.AmmonitePhase
     ammonite.compiler.AsmPositionUpdater
     //ammonite.compiler.CodeClassWrapper
-    //ammonite.compiler.CompatibilityParser
+    ammonite.compiler.CompatibilityParser
     //ammonite.compiler.Compiler
     //ammonite.compiler.CompilerBuilder
     ammonite.compiler.CompilerExtensions
@@ -31,7 +31,7 @@ class AmmoniteSemanticTest extends SemanticTestBase("com.lihaoyi" % "ammonite_3.
     ammonite.compiler.iface.CompilerLifecycleManager
     //ammonite.compiler.iface.Parser
     ammonite.compiler.iface.Preprocessor
-    //ammonite.compiler.internal.CompilerHelper
+    ammonite.compiler.internal.CompilerHelper
     ammonite.compiler.tools.desugar
     ammonite.compiler.tools.source
     //ammonite.interp.DependencyLoader
@@ -105,7 +105,7 @@ class AmmoniteSemanticTest extends SemanticTestBase("com.lihaoyi" % "ammonite_3.
     //ammonite.runtime.tools.grep
     //ammonite.runtime.tools.tail
     ammonite.runtime.tools.time
-    //ammonite.terminal.AnsiNav
+    ammonite.terminal.AnsiNav
     ammonite.terminal.ClearScreen
     //ammonite.terminal.ConsoleDim
     //ammonite.terminal.Debug
