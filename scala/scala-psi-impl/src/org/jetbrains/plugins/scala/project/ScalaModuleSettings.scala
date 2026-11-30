@@ -55,6 +55,12 @@ private class ScalaModuleSettings private(
 
   val compilerPlugins: Set[ScalacPlugin] = settingsForHighlighting.flatMap(_.plugins).toSet
 
+  private val compilerOptions = ScalaCompilerOptions(
+    settingsForHighlighting.flatMap(_.getOptionsAsStrings(forScala3Compiler = scalaLanguageLevel.isScala3)) ++
+      (if (isBuildModule) implicitSbtCompilerOptions else Nil),
+    scalaLanguageLevel
+  )
+
   val additionalCompilerOptions: Set[String] =
     settingsForHighlighting.flatMap(_.additionalCompilerOptions).toSet ++
       (if (isBuildModule) implicitSbtCompilerOptions else Nil)
@@ -89,36 +95,21 @@ private class ScalaModuleSettings private(
   val isScalaNative: Boolean =
     compilerPlugins.exists(p => p.hasPluginJarWithName("scala-native") || p.hasPluginJarWithName("nscplugin"))
 
-  val isTrailingCommasEnabled: Boolean = {
-    val version = compilerVersion.map(Version.apply)
-    val `is scala 2.12.2` = version.exists(_ >= Scala_2_12_2_version)
-    `is scala 2.12.2`
-  }
-
   val literalTypesEnabled: Boolean = scalaLanguageLevel >= ScalaLanguageLevel.Scala_2_13 ||
     additionalCompilerOptions.contains("-Yliteral-types")
 
   val kindProjectorPlugin: Option[String] =
     compilerPlugins.find(_.hasPluginJarWithName("kind-projector")).flatMap(_.pluginJar)
 
-  def kindProjectorUnderscorePlaceholdersEnabled: Boolean =
-    additionalCompilerOptions.contains("-P:kind-projector:underscore-placeholders")
+  def kindProjectorUnderscorePlaceholdersEnabled: Boolean = compilerOptions.Scala2.kindProjectorUnderscorePlaceholdersEnabled
 
-  def YKindProjectorOptionEnabled: Boolean =
-    scalaLanguageLevel < Scala_3_5 &&
-      additionalCompilerOptions.exists(_.startsWith("-Ykind-projector"))
+  def YKindProjectorOptionEnabled: Boolean = compilerOptions.Scala3.YKindProjectorOptionEnabled
 
-  def XKindProjectorOptionEnabled: Boolean =
-    scalaLanguageLevel >= Scala_3_5 &&
-      additionalCompilerOptions.exists(_.startsWith("-Xkind-projector"))
+  def XKindProjectorOptionEnabled: Boolean = compilerOptions.Scala3.XKindProjectorOptionEnabled
 
-  def YKindProjectorUnderscoresOptionEnabled: Boolean =
-    scalaLanguageLevel < Scala_3_5 &&
-      additionalCompilerOptions.contains("-Ykind-projector:underscores")
+  def YKindProjectorUnderscoresOptionEnabled: Boolean = compilerOptions.Scala3.YKindProjectorUnderscoresOptionEnabled
 
-  def XKindProjectorUnderscoresOptionEnabled: Boolean =
-    scalaLanguageLevel >= Scala_3_5 &&
-      additionalCompilerOptions.contains("-Xkind-projector:underscores")
+  def XKindProjectorUnderscoresOptionEnabled: Boolean = compilerOptions.Scala3.XKindProjectorUnderscoresOptionEnabled
 
   val betterMonadicForPluginEnabled: Boolean =
     compilerPlugins.exists(_.hasPluginJarWithName("better-monadic-for"))
@@ -142,16 +133,14 @@ private class ScalaModuleSettings private(
     case _ => false
   }
 
-  val source3Options: Source3Options = Source3Options.fromAdditionalCompilerFlags(additionalCompilerOptions)
+  val source3Options: Source3Options = compilerOptions.Scala2.source3Options
 
   val isSource3Enabled: Boolean =
     source3Options.isSource3Enabled
 
-  val hasSourceFutureFlag: Boolean =
-    additionalCompilerOptions.contains("-source:future") || additionalCompilerOptions.contains("--source:future")
+  val hasSourceFutureFlag: Boolean = compilerOptions.Scala3.hasSourceFutureFlag
 
-  val hasSource3Migration: Boolean =
-    additionalCompilerOptions.contains("-source:3.0-migration") || additionalCompilerOptions.contains("--source:3.0-migration")
+  val hasSource3Migration: Boolean = compilerOptions.Scala3.hasSource3Migration
 
   /**
    * The language level of the `-source` compiler option of a Scala 3 module, if it is set.
@@ -162,15 +151,14 @@ private class ScalaModuleSettings private(
     if (hasScala3) ScalaModuleSettings.sourceLanguageLevel(settingsForHighlighting.flatMap(_.additionalCompilerOptions))
     else None
 
-  val hasDeprecationFlag: Boolean =
-    additionalCompilerOptions.contains("-deprecation") || additionalCompilerOptions.contains("--deprecation")
+  val hasDeprecationFlag: Boolean = compilerOptions.hasDeprecationFlag
 
   val isPartialUnificationEnabled: Boolean =
     scalaLanguageLevel >= Scala_2_13 || additionalCompilerOptions.contains("-Ypartial-unification")
 
-  val hasNoIndentFlag: Boolean = additionalCompilerOptions.contains("-no-indent")
-  val hasOldSyntaxFlag: Boolean = additionalCompilerOptions.contains("-old-syntax")
-  val hasPreviewFlag: Boolean = additionalCompilerOptions.contains("-preview")
+  val hasNoIndentFlag: Boolean = compilerOptions.Scala3.hasNoIndentFlag
+  val hasOldSyntaxFlag: Boolean = compilerOptions.Scala3.hasOldSyntaxFlag
+  val hasPreviewFlag: Boolean = compilerOptions.Scala3.hasPreviewFlag
 
   val isCompilerStrictMode: Boolean =
     settingsForHighlighting.exists(_.strict)
@@ -181,42 +169,20 @@ private class ScalaModuleSettings private(
       case YnoPredefOrNoImports(imports)                         => imports
     }
 
-  val hasCaptureCheckingEnabled: Boolean =
-    additionalCompilerOptions.exists {
-      case "-language:experimental.captureChecking" => true
-      case "-Yexplicit-nulls" => true
-      case _ => false
-    }
-
-  val hasStrictEquality: Boolean =
-    additionalCompilerOptions.exists {
-      case "-language:strictEquality" => true
-      case _                          => false
-    }
-
-  val hasNamedTypeArguments: Boolean =
-    additionalCompilerOptions.exists {
-      case "-language:experimental.namedTypeArguments" => true
-      case _                                           => false
-    }
+  val hasCaptureCheckingEnabled: Boolean = compilerOptions.Scala3.hasCaptureCheckingEnabled
+  val hasStrictEquality: Boolean = compilerOptions.Scala3.hasStrictEquality
+  val hasNamedTypeArguments: Boolean = compilerOptions.Scala3.hasNamedTypeArguments
 
   def isSource3: Boolean = source3Options.isSource3Enabled
 
   val features: SerializableScalaFeatures =
     ScalaFeatures(
       scalaMinorVersion.getOrElse(ScalaVersion.default),
-      isSource3 = isSource3,
-      isSource3UnicodeEscapesRaw = source3Options.unicodeEscapesRaw,
-      hasNoIndentFlag = hasNoIndentFlag,
-      hasOldSyntaxFlag = hasOldSyntaxFlag,
-      hasDeprecationFlag = hasDeprecationFlag,
-      hasSourceFutureFlag = hasSourceFutureFlag,
+      compilerOptions = compilerOptions,
       hasMetaEnabled = isMetaEnabled,
-      hasTrailingCommasEnabled = isTrailingCommasEnabled,
-      hasUnderscoreWildcardsDisabled = kindProjectorUnderscorePlaceholdersEnabled || YKindProjectorUnderscoresOptionEnabled,
-      hasPreviewFlag = hasPreviewFlag,
-      hasCaptureCheckingEnabled = hasCaptureCheckingEnabled
     )
+
+  val isTrailingCommasEnabled: Boolean = features.hasTrailingCommasEnabled
 }
 
 @Internal

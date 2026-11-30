@@ -1,0 +1,2493 @@
+//> using options -Ykind-projector:underscores
+
+package kind_projector
+
+trait Foo[F[_]]
+trait Qux[F[_, _]]
+trait Baz[F[_], A, B]
+
+trait FooPlus[+F[+_]]
+trait QuxPlus[+F[+_, +_]]
+trait BazPlus[+F[+_], +A, +B]
+
+trait FooMinus[-F[-_]]
+trait QuxMinus[-F[-_, -_]]
+trait BazMinus[-F[-_], -A, -B]
+
+class Bar1 extends Foo[Either[Int, _]]
+class Bar2 extends Foo[Either[_, Int]]
+class Bar3 extends Foo[_ => Int]
+class Bar4 extends Foo[Int => _]
+class Bar5 extends Foo[(Int, _, Int)]
+class Bar6 extends Foo[λ[x => Either[Int, x]]]
+class Bar7 extends Qux[λ[(x, y) => Either[y, x]]]
+class Bar8 extends Foo[Baz[Int => _, _, Int]]
+class Bar9 extends Foo[λ[x => Baz[x => _, Int, x]]]
+
+class BarPlus1 extends FooPlus[Either[Int, +_]]
+class BarPlus2 extends FooPlus[Either[+_, Int]]
+class BarPlus3 extends FooPlus[Int => +_]
+class BarPlus4 extends FooPlus[(Int, +_, Int)]
+class BarPlus5 extends FooPlus[λ[`+x` => Either[Int, x]]]
+class BarPlus6 extends QuxPlus[λ[(`+x`, `+y`) => Either[y, x]]]
+class BarPlus7 extends FooPlus[BazPlus[Int => +_, +_, Int]]
+
+class BarMinus1 extends FooMinus[-_ => Int]
+
+class VarianceAnnotationIsActuallyIgnored1 extends FooPlus[Either[Int, -_]]
+class VarianceAnnotationIsActuallyIgnored2 extends FooPlus[Either[-_, Int]]
+class VarianceAnnotationIsActuallyIgnored3 extends FooMinus[+_ => Int]
+class VarianceAnnotationIsActuallyIgnored4 extends FooPlus[Int => -_]
+class VarianceAnnotationIsActuallyIgnored5 extends FooPlus[(Int, -_, Int)]
+class VarianceAnnotationIsActuallyIgnored6 extends FooPlus[λ[`-x` => Either[Int, x]]]
+class VarianceAnnotationIsActuallyIgnored7 extends QuxPlus[λ[(`-x`, `-y`) => Either[y, x]]]
+class VarianceAnnotationIsActuallyIgnored8 extends FooPlus[BazPlus[Int => -_, -_, Int]]
+class VarianceAnnotationIsActuallyIgnored9 extends Foo[λ[`-x` => BazPlus[x => -_, Int, x]]]
+
+class BackticksAreFine1 extends FooPlus[Either[Int, `-_`]]
+class BackticksAreFine2 extends FooPlus[Either[`-_`, Int]]
+class BackticksAreFine3 extends FooMinus[`+_` => Int]
+class BackticksAreFine4 extends FooPlus[Int => `-_`]
+class BackticksAreFine5 extends FooPlus[(Int, `-_`, Int)]
+class BackticksAreFine6 extends FooPlus[BazPlus[Int => `-_`, `-_`, Int]]
+class BackticksAreFine7 extends Foo[λ[`-x` => BazPlus[x => `-_`, Int, x]]]
+
+class SpacesAreFine1 extends FooPlus[Either[Int, -  _  ]]
+class SpacesAreFine2 extends FooPlus[Either[ - _ , Int]]
+class SpacesAreFine3 extends FooMinus[ + _ => Int]
+class SpacesAreFine4 extends FooPlus[Int => - _]
+class SpacesAreFine5 extends FooPlus[(Int, - _, Int)]
+class SpacesAreFine6 extends FooPlus[BazPlus[Int => -  _ ,  - _, Int]]
+class SpacesAreFine7 extends Foo[λ[`-x` => BazPlus[x =>  - _ , Int, x]]]
+-----
+ScalaFile
+  PsiElement(SCALA_DIRECTIVE)
+    ScDirectiveToken(tDIRECTIVE_PREFIX)('//>')
+    PsiWhiteSpace(' ')
+    ScDirectiveToken(tDIRECTIVE_COMMAND)('using')
+    PsiWhiteSpace(' ')
+    ScDirectiveToken(tDIRECTIVE_KEY)('options')
+    PsiWhiteSpace(' ')
+    ScDirectiveToken(tDIRECTIVE_VALUE)('-Ykind-projector:underscores')
+  PsiWhiteSpace('\n\n')
+  ScPackaging
+    PsiElement(package)('package')
+    PsiWhiteSpace(' ')
+    CodeReferenceElement: kind_projector
+      PsiElement(identifier)('kind_projector')
+    PsiWhiteSpace('\n\n')
+    ScTrait: Foo
+      AnnotationsList
+        <empty list>
+      Modifiers
+        <empty list>
+      PsiElement(trait)('trait')
+      PsiWhiteSpace(' ')
+      PsiElement(identifier)('Foo')
+      TypeParameterClause
+        PsiElement([)('[')
+        TypeParameter: F
+          PsiElement(identifier)('F')
+          TypeParameterClause
+            PsiElement([)('[')
+            TypeParameter: _
+              PsiElement(_)('_')
+            PsiElement(])(']')
+        PsiElement(])(']')
+      PrimaryConstructor
+        AnnotationsList
+          <empty list>
+        Modifiers
+          <empty list>
+        Parameters
+          <empty list>
+      ExtendsBlock
+        <empty list>
+    PsiWhiteSpace('\n')
+    ScTrait: Qux
+      AnnotationsList
+        <empty list>
+      Modifiers
+        <empty list>
+      PsiElement(trait)('trait')
+      PsiWhiteSpace(' ')
+      PsiElement(identifier)('Qux')
+      TypeParameterClause
+        PsiElement([)('[')
+        TypeParameter: F
+          PsiElement(identifier)('F')
+          TypeParameterClause
+            PsiElement([)('[')
+            TypeParameter: _
+              PsiElement(_)('_')
+            PsiElement(,)(',')
+            PsiWhiteSpace(' ')
+            TypeParameter: _
+              PsiElement(_)('_')
+            PsiElement(])(']')
+        PsiElement(])(']')
+      PrimaryConstructor
+        AnnotationsList
+          <empty list>
+        Modifiers
+          <empty list>
+        Parameters
+          <empty list>
+      ExtendsBlock
+        <empty list>
+    PsiWhiteSpace('\n')
+    ScTrait: Baz
+      AnnotationsList
+        <empty list>
+      Modifiers
+        <empty list>
+      PsiElement(trait)('trait')
+      PsiWhiteSpace(' ')
+      PsiElement(identifier)('Baz')
+      TypeParameterClause
+        PsiElement([)('[')
+        TypeParameter: F
+          PsiElement(identifier)('F')
+          TypeParameterClause
+            PsiElement([)('[')
+            TypeParameter: _
+              PsiElement(_)('_')
+            PsiElement(])(']')
+        PsiElement(,)(',')
+        PsiWhiteSpace(' ')
+        TypeParameter: A
+          PsiElement(identifier)('A')
+        PsiElement(,)(',')
+        PsiWhiteSpace(' ')
+        TypeParameter: B
+          PsiElement(identifier)('B')
+        PsiElement(])(']')
+      PrimaryConstructor
+        AnnotationsList
+          <empty list>
+        Modifiers
+          <empty list>
+        Parameters
+          <empty list>
+      ExtendsBlock
+        <empty list>
+    PsiWhiteSpace('\n\n')
+    ScTrait: FooPlus
+      AnnotationsList
+        <empty list>
+      Modifiers
+        <empty list>
+      PsiElement(trait)('trait')
+      PsiWhiteSpace(' ')
+      PsiElement(identifier)('FooPlus')
+      TypeParameterClause
+        PsiElement([)('[')
+        TypeParameter: F
+          PsiElement(identifier)('+')
+          PsiElement(identifier)('F')
+          TypeParameterClause
+            PsiElement([)('[')
+            TypeParameter: _
+              PsiElement(identifier)('+')
+              PsiElement(_)('_')
+            PsiElement(])(']')
+        PsiElement(])(']')
+      PrimaryConstructor
+        AnnotationsList
+          <empty list>
+        Modifiers
+          <empty list>
+        Parameters
+          <empty list>
+      ExtendsBlock
+        <empty list>
+    PsiWhiteSpace('\n')
+    ScTrait: QuxPlus
+      AnnotationsList
+        <empty list>
+      Modifiers
+        <empty list>
+      PsiElement(trait)('trait')
+      PsiWhiteSpace(' ')
+      PsiElement(identifier)('QuxPlus')
+      TypeParameterClause
+        PsiElement([)('[')
+        TypeParameter: F
+          PsiElement(identifier)('+')
+          PsiElement(identifier)('F')
+          TypeParameterClause
+            PsiElement([)('[')
+            TypeParameter: _
+              PsiElement(identifier)('+')
+              PsiElement(_)('_')
+            PsiElement(,)(',')
+            PsiWhiteSpace(' ')
+            TypeParameter: _
+              PsiElement(identifier)('+')
+              PsiElement(_)('_')
+            PsiElement(])(']')
+        PsiElement(])(']')
+      PrimaryConstructor
+        AnnotationsList
+          <empty list>
+        Modifiers
+          <empty list>
+        Parameters
+          <empty list>
+      ExtendsBlock
+        <empty list>
+    PsiWhiteSpace('\n')
+    ScTrait: BazPlus
+      AnnotationsList
+        <empty list>
+      Modifiers
+        <empty list>
+      PsiElement(trait)('trait')
+      PsiWhiteSpace(' ')
+      PsiElement(identifier)('BazPlus')
+      TypeParameterClause
+        PsiElement([)('[')
+        TypeParameter: F
+          PsiElement(identifier)('+')
+          PsiElement(identifier)('F')
+          TypeParameterClause
+            PsiElement([)('[')
+            TypeParameter: _
+              PsiElement(identifier)('+')
+              PsiElement(_)('_')
+            PsiElement(])(']')
+        PsiElement(,)(',')
+        PsiWhiteSpace(' ')
+        TypeParameter: A
+          PsiElement(identifier)('+')
+          PsiElement(identifier)('A')
+        PsiElement(,)(',')
+        PsiWhiteSpace(' ')
+        TypeParameter: B
+          PsiElement(identifier)('+')
+          PsiElement(identifier)('B')
+        PsiElement(])(']')
+      PrimaryConstructor
+        AnnotationsList
+          <empty list>
+        Modifiers
+          <empty list>
+        Parameters
+          <empty list>
+      ExtendsBlock
+        <empty list>
+    PsiWhiteSpace('\n\n')
+    ScTrait: FooMinus
+      AnnotationsList
+        <empty list>
+      Modifiers
+        <empty list>
+      PsiElement(trait)('trait')
+      PsiWhiteSpace(' ')
+      PsiElement(identifier)('FooMinus')
+      TypeParameterClause
+        PsiElement([)('[')
+        TypeParameter: F
+          PsiElement(identifier)('-')
+          PsiElement(identifier)('F')
+          TypeParameterClause
+            PsiElement([)('[')
+            TypeParameter: _
+              PsiElement(identifier)('-')
+              PsiElement(_)('_')
+            PsiElement(])(']')
+        PsiElement(])(']')
+      PrimaryConstructor
+        AnnotationsList
+          <empty list>
+        Modifiers
+          <empty list>
+        Parameters
+          <empty list>
+      ExtendsBlock
+        <empty list>
+    PsiWhiteSpace('\n')
+    ScTrait: QuxMinus
+      AnnotationsList
+        <empty list>
+      Modifiers
+        <empty list>
+      PsiElement(trait)('trait')
+      PsiWhiteSpace(' ')
+      PsiElement(identifier)('QuxMinus')
+      TypeParameterClause
+        PsiElement([)('[')
+        TypeParameter: F
+          PsiElement(identifier)('-')
+          PsiElement(identifier)('F')
+          TypeParameterClause
+            PsiElement([)('[')
+            TypeParameter: _
+              PsiElement(identifier)('-')
+              PsiElement(_)('_')
+            PsiElement(,)(',')
+            PsiWhiteSpace(' ')
+            TypeParameter: _
+              PsiElement(identifier)('-')
+              PsiElement(_)('_')
+            PsiElement(])(']')
+        PsiElement(])(']')
+      PrimaryConstructor
+        AnnotationsList
+          <empty list>
+        Modifiers
+          <empty list>
+        Parameters
+          <empty list>
+      ExtendsBlock
+        <empty list>
+    PsiWhiteSpace('\n')
+    ScTrait: BazMinus
+      AnnotationsList
+        <empty list>
+      Modifiers
+        <empty list>
+      PsiElement(trait)('trait')
+      PsiWhiteSpace(' ')
+      PsiElement(identifier)('BazMinus')
+      TypeParameterClause
+        PsiElement([)('[')
+        TypeParameter: F
+          PsiElement(identifier)('-')
+          PsiElement(identifier)('F')
+          TypeParameterClause
+            PsiElement([)('[')
+            TypeParameter: _
+              PsiElement(identifier)('-')
+              PsiElement(_)('_')
+            PsiElement(])(']')
+        PsiElement(,)(',')
+        PsiWhiteSpace(' ')
+        TypeParameter: A
+          PsiElement(identifier)('-')
+          PsiElement(identifier)('A')
+        PsiElement(,)(',')
+        PsiWhiteSpace(' ')
+        TypeParameter: B
+          PsiElement(identifier)('-')
+          PsiElement(identifier)('B')
+        PsiElement(])(']')
+      PrimaryConstructor
+        AnnotationsList
+          <empty list>
+        Modifiers
+          <empty list>
+        Parameters
+          <empty list>
+      ExtendsBlock
+        <empty list>
+    PsiWhiteSpace('\n\n')
+    ScClass: Bar1
+      AnnotationsList
+        <empty list>
+      Modifiers
+        <empty list>
+      PsiElement(class)('class')
+      PsiWhiteSpace(' ')
+      PsiElement(identifier)('Bar1')
+      PrimaryConstructor
+        AnnotationsList
+          <empty list>
+        Modifiers
+          <empty list>
+        Parameters
+          <empty list>
+      PsiWhiteSpace(' ')
+      ExtendsBlock
+        PsiElement(extends)('extends')
+        PsiWhiteSpace(' ')
+        TemplateParents
+          ConstructorInvocation
+            ParametrizedType: Foo[Either[Int, _]]
+              SimpleType: Foo
+                CodeReferenceElement: Foo
+                  PsiElement(identifier)('Foo')
+              TypeArgumentsList
+                PsiElement([)('[')
+                TypeArgument
+                  ParametrizedType: Either[Int, _]
+                    SimpleType: Either
+                      CodeReferenceElement: Either
+                        PsiElement(identifier)('Either')
+                    TypeArgumentsList
+                      PsiElement([)('[')
+                      TypeArgument
+                        SimpleType: Int
+                          CodeReferenceElement: Int
+                            PsiElement(identifier)('Int')
+                      PsiElement(,)(',')
+                      PsiWhiteSpace(' ')
+                      TypeArgument
+                        SimpleType: _
+                          CodeReferenceElement: _
+                            PsiElement(identifier)('_')
+                      PsiElement(])(']')
+                PsiElement(])(']')
+    PsiWhiteSpace('\n')
+    ScClass: Bar2
+      AnnotationsList
+        <empty list>
+      Modifiers
+        <empty list>
+      PsiElement(class)('class')
+      PsiWhiteSpace(' ')
+      PsiElement(identifier)('Bar2')
+      PrimaryConstructor
+        AnnotationsList
+          <empty list>
+        Modifiers
+          <empty list>
+        Parameters
+          <empty list>
+      PsiWhiteSpace(' ')
+      ExtendsBlock
+        PsiElement(extends)('extends')
+        PsiWhiteSpace(' ')
+        TemplateParents
+          ConstructorInvocation
+            ParametrizedType: Foo[Either[_, Int]]
+              SimpleType: Foo
+                CodeReferenceElement: Foo
+                  PsiElement(identifier)('Foo')
+              TypeArgumentsList
+                PsiElement([)('[')
+                TypeArgument
+                  ParametrizedType: Either[_, Int]
+                    SimpleType: Either
+                      CodeReferenceElement: Either
+                        PsiElement(identifier)('Either')
+                    TypeArgumentsList
+                      PsiElement([)('[')
+                      TypeArgument
+                        SimpleType: _
+                          CodeReferenceElement: _
+                            PsiElement(identifier)('_')
+                      PsiElement(,)(',')
+                      PsiWhiteSpace(' ')
+                      TypeArgument
+                        SimpleType: Int
+                          CodeReferenceElement: Int
+                            PsiElement(identifier)('Int')
+                      PsiElement(])(']')
+                PsiElement(])(']')
+    PsiWhiteSpace('\n')
+    ScClass: Bar3
+      AnnotationsList
+        <empty list>
+      Modifiers
+        <empty list>
+      PsiElement(class)('class')
+      PsiWhiteSpace(' ')
+      PsiElement(identifier)('Bar3')
+      PrimaryConstructor
+        AnnotationsList
+          <empty list>
+        Modifiers
+          <empty list>
+        Parameters
+          <empty list>
+      PsiWhiteSpace(' ')
+      ExtendsBlock
+        PsiElement(extends)('extends')
+        PsiWhiteSpace(' ')
+        TemplateParents
+          ConstructorInvocation
+            ParametrizedType: Foo[_ => Int]
+              SimpleType: Foo
+                CodeReferenceElement: Foo
+                  PsiElement(identifier)('Foo')
+              TypeArgumentsList
+                PsiElement([)('[')
+                TypeArgument
+                  FunctionalType: _ => Int
+                    SimpleType: _
+                      CodeReferenceElement: _
+                        PsiElement(identifier)('_')
+                    PsiWhiteSpace(' ')
+                    PsiElement(=>)('=>')
+                    PsiWhiteSpace(' ')
+                    SimpleType: Int
+                      CodeReferenceElement: Int
+                        PsiElement(identifier)('Int')
+                PsiElement(])(']')
+    PsiWhiteSpace('\n')
+    ScClass: Bar4
+      AnnotationsList
+        <empty list>
+      Modifiers
+        <empty list>
+      PsiElement(class)('class')
+      PsiWhiteSpace(' ')
+      PsiElement(identifier)('Bar4')
+      PrimaryConstructor
+        AnnotationsList
+          <empty list>
+        Modifiers
+          <empty list>
+        Parameters
+          <empty list>
+      PsiWhiteSpace(' ')
+      ExtendsBlock
+        PsiElement(extends)('extends')
+        PsiWhiteSpace(' ')
+        TemplateParents
+          ConstructorInvocation
+            ParametrizedType: Foo[Int => _]
+              SimpleType: Foo
+                CodeReferenceElement: Foo
+                  PsiElement(identifier)('Foo')
+              TypeArgumentsList
+                PsiElement([)('[')
+                TypeArgument
+                  FunctionalType: Int => _
+                    SimpleType: Int
+                      CodeReferenceElement: Int
+                        PsiElement(identifier)('Int')
+                    PsiWhiteSpace(' ')
+                    PsiElement(=>)('=>')
+                    PsiWhiteSpace(' ')
+                    SimpleType: _
+                      CodeReferenceElement: _
+                        PsiElement(identifier)('_')
+                PsiElement(])(']')
+    PsiWhiteSpace('\n')
+    ScClass: Bar5
+      AnnotationsList
+        <empty list>
+      Modifiers
+        <empty list>
+      PsiElement(class)('class')
+      PsiWhiteSpace(' ')
+      PsiElement(identifier)('Bar5')
+      PrimaryConstructor
+        AnnotationsList
+          <empty list>
+        Modifiers
+          <empty list>
+        Parameters
+          <empty list>
+      PsiWhiteSpace(' ')
+      ExtendsBlock
+        PsiElement(extends)('extends')
+        PsiWhiteSpace(' ')
+        TemplateParents
+          ConstructorInvocation
+            ParametrizedType: Foo[(Int, _, Int)]
+              SimpleType: Foo
+                CodeReferenceElement: Foo
+                  PsiElement(identifier)('Foo')
+              TypeArgumentsList
+                PsiElement([)('[')
+                TypeArgument
+                  TupleType: (Int, _, Int)
+                    PsiElement(()('(')
+                    TypesList
+                      SimpleType: Int
+                        CodeReferenceElement: Int
+                          PsiElement(identifier)('Int')
+                      PsiElement(,)(',')
+                      PsiWhiteSpace(' ')
+                      SimpleType: _
+                        CodeReferenceElement: _
+                          PsiElement(identifier)('_')
+                      PsiElement(,)(',')
+                      PsiWhiteSpace(' ')
+                      SimpleType: Int
+                        CodeReferenceElement: Int
+                          PsiElement(identifier)('Int')
+                    PsiElement())(')')
+                PsiElement(])(']')
+    PsiWhiteSpace('\n')
+    ScClass: Bar6
+      AnnotationsList
+        <empty list>
+      Modifiers
+        <empty list>
+      PsiElement(class)('class')
+      PsiWhiteSpace(' ')
+      PsiElement(identifier)('Bar6')
+      PrimaryConstructor
+        AnnotationsList
+          <empty list>
+        Modifiers
+          <empty list>
+        Parameters
+          <empty list>
+      PsiWhiteSpace(' ')
+      ExtendsBlock
+        PsiElement(extends)('extends')
+        PsiWhiteSpace(' ')
+        TemplateParents
+          ConstructorInvocation
+            ParametrizedType: Foo[λ[x => Either[Int, x]]]
+              SimpleType: Foo
+                CodeReferenceElement: Foo
+                  PsiElement(identifier)('Foo')
+              TypeArgumentsList
+                PsiElement([)('[')
+                TypeArgument
+                  ParametrizedType: λ[x => Either[Int, x]]
+                    SimpleType: λ
+                      CodeReferenceElement: λ
+                        PsiElement(identifier)('λ')
+                    TypeArgumentsList
+                      PsiElement([)('[')
+                      TypeArgument
+                        FunctionalType: x => Either[Int, x]
+                          SimpleType: x
+                            CodeReferenceElement: x
+                              PsiElement(identifier)('x')
+                          PsiWhiteSpace(' ')
+                          PsiElement(=>)('=>')
+                          PsiWhiteSpace(' ')
+                          ParametrizedType: Either[Int, x]
+                            SimpleType: Either
+                              CodeReferenceElement: Either
+                                PsiElement(identifier)('Either')
+                            TypeArgumentsList
+                              PsiElement([)('[')
+                              TypeArgument
+                                SimpleType: Int
+                                  CodeReferenceElement: Int
+                                    PsiElement(identifier)('Int')
+                              PsiElement(,)(',')
+                              PsiWhiteSpace(' ')
+                              TypeArgument
+                                SimpleType: x
+                                  CodeReferenceElement: x
+                                    PsiElement(identifier)('x')
+                              PsiElement(])(']')
+                      PsiElement(])(']')
+                PsiElement(])(']')
+    PsiWhiteSpace('\n')
+    ScClass: Bar7
+      AnnotationsList
+        <empty list>
+      Modifiers
+        <empty list>
+      PsiElement(class)('class')
+      PsiWhiteSpace(' ')
+      PsiElement(identifier)('Bar7')
+      PrimaryConstructor
+        AnnotationsList
+          <empty list>
+        Modifiers
+          <empty list>
+        Parameters
+          <empty list>
+      PsiWhiteSpace(' ')
+      ExtendsBlock
+        PsiElement(extends)('extends')
+        PsiWhiteSpace(' ')
+        TemplateParents
+          ConstructorInvocation
+            ParametrizedType: Qux[λ[(x, y) => Either[y, x]]]
+              SimpleType: Qux
+                CodeReferenceElement: Qux
+                  PsiElement(identifier)('Qux')
+              TypeArgumentsList
+                PsiElement([)('[')
+                TypeArgument
+                  ParametrizedType: λ[(x, y) => Either[y, x]]
+                    SimpleType: λ
+                      CodeReferenceElement: λ
+                        PsiElement(identifier)('λ')
+                    TypeArgumentsList
+                      PsiElement([)('[')
+                      TypeArgument
+                        FunctionalType: (x, y) => Either[y, x]
+                          TupleType: (x, y)
+                            PsiElement(()('(')
+                            TypesList
+                              SimpleType: x
+                                CodeReferenceElement: x
+                                  PsiElement(identifier)('x')
+                              PsiElement(,)(',')
+                              PsiWhiteSpace(' ')
+                              SimpleType: y
+                                CodeReferenceElement: y
+                                  PsiElement(identifier)('y')
+                            PsiElement())(')')
+                          PsiWhiteSpace(' ')
+                          PsiElement(=>)('=>')
+                          PsiWhiteSpace(' ')
+                          ParametrizedType: Either[y, x]
+                            SimpleType: Either
+                              CodeReferenceElement: Either
+                                PsiElement(identifier)('Either')
+                            TypeArgumentsList
+                              PsiElement([)('[')
+                              TypeArgument
+                                SimpleType: y
+                                  CodeReferenceElement: y
+                                    PsiElement(identifier)('y')
+                              PsiElement(,)(',')
+                              PsiWhiteSpace(' ')
+                              TypeArgument
+                                SimpleType: x
+                                  CodeReferenceElement: x
+                                    PsiElement(identifier)('x')
+                              PsiElement(])(']')
+                      PsiElement(])(']')
+                PsiElement(])(']')
+    PsiWhiteSpace('\n')
+    ScClass: Bar8
+      AnnotationsList
+        <empty list>
+      Modifiers
+        <empty list>
+      PsiElement(class)('class')
+      PsiWhiteSpace(' ')
+      PsiElement(identifier)('Bar8')
+      PrimaryConstructor
+        AnnotationsList
+          <empty list>
+        Modifiers
+          <empty list>
+        Parameters
+          <empty list>
+      PsiWhiteSpace(' ')
+      ExtendsBlock
+        PsiElement(extends)('extends')
+        PsiWhiteSpace(' ')
+        TemplateParents
+          ConstructorInvocation
+            ParametrizedType: Foo[Baz[Int => _, _, Int]]
+              SimpleType: Foo
+                CodeReferenceElement: Foo
+                  PsiElement(identifier)('Foo')
+              TypeArgumentsList
+                PsiElement([)('[')
+                TypeArgument
+                  ParametrizedType: Baz[Int => _, _, Int]
+                    SimpleType: Baz
+                      CodeReferenceElement: Baz
+                        PsiElement(identifier)('Baz')
+                    TypeArgumentsList
+                      PsiElement([)('[')
+                      TypeArgument
+                        FunctionalType: Int => _
+                          SimpleType: Int
+                            CodeReferenceElement: Int
+                              PsiElement(identifier)('Int')
+                          PsiWhiteSpace(' ')
+                          PsiElement(=>)('=>')
+                          PsiWhiteSpace(' ')
+                          SimpleType: _
+                            CodeReferenceElement: _
+                              PsiElement(identifier)('_')
+                      PsiElement(,)(',')
+                      PsiWhiteSpace(' ')
+                      TypeArgument
+                        SimpleType: _
+                          CodeReferenceElement: _
+                            PsiElement(identifier)('_')
+                      PsiElement(,)(',')
+                      PsiWhiteSpace(' ')
+                      TypeArgument
+                        SimpleType: Int
+                          CodeReferenceElement: Int
+                            PsiElement(identifier)('Int')
+                      PsiElement(])(']')
+                PsiElement(])(']')
+    PsiWhiteSpace('\n')
+    ScClass: Bar9
+      AnnotationsList
+        <empty list>
+      Modifiers
+        <empty list>
+      PsiElement(class)('class')
+      PsiWhiteSpace(' ')
+      PsiElement(identifier)('Bar9')
+      PrimaryConstructor
+        AnnotationsList
+          <empty list>
+        Modifiers
+          <empty list>
+        Parameters
+          <empty list>
+      PsiWhiteSpace(' ')
+      ExtendsBlock
+        PsiElement(extends)('extends')
+        PsiWhiteSpace(' ')
+        TemplateParents
+          ConstructorInvocation
+            ParametrizedType: Foo[λ[x => Baz[x => _, Int, x]]]
+              SimpleType: Foo
+                CodeReferenceElement: Foo
+                  PsiElement(identifier)('Foo')
+              TypeArgumentsList
+                PsiElement([)('[')
+                TypeArgument
+                  ParametrizedType: λ[x => Baz[x => _, Int, x]]
+                    SimpleType: λ
+                      CodeReferenceElement: λ
+                        PsiElement(identifier)('λ')
+                    TypeArgumentsList
+                      PsiElement([)('[')
+                      TypeArgument
+                        FunctionalType: x => Baz[x => _, Int, x]
+                          SimpleType: x
+                            CodeReferenceElement: x
+                              PsiElement(identifier)('x')
+                          PsiWhiteSpace(' ')
+                          PsiElement(=>)('=>')
+                          PsiWhiteSpace(' ')
+                          ParametrizedType: Baz[x => _, Int, x]
+                            SimpleType: Baz
+                              CodeReferenceElement: Baz
+                                PsiElement(identifier)('Baz')
+                            TypeArgumentsList
+                              PsiElement([)('[')
+                              TypeArgument
+                                FunctionalType: x => _
+                                  SimpleType: x
+                                    CodeReferenceElement: x
+                                      PsiElement(identifier)('x')
+                                  PsiWhiteSpace(' ')
+                                  PsiElement(=>)('=>')
+                                  PsiWhiteSpace(' ')
+                                  SimpleType: _
+                                    CodeReferenceElement: _
+                                      PsiElement(identifier)('_')
+                              PsiElement(,)(',')
+                              PsiWhiteSpace(' ')
+                              TypeArgument
+                                SimpleType: Int
+                                  CodeReferenceElement: Int
+                                    PsiElement(identifier)('Int')
+                              PsiElement(,)(',')
+                              PsiWhiteSpace(' ')
+                              TypeArgument
+                                SimpleType: x
+                                  CodeReferenceElement: x
+                                    PsiElement(identifier)('x')
+                              PsiElement(])(']')
+                      PsiElement(])(']')
+                PsiElement(])(']')
+    PsiWhiteSpace('\n\n')
+    ScClass: BarPlus1
+      AnnotationsList
+        <empty list>
+      Modifiers
+        <empty list>
+      PsiElement(class)('class')
+      PsiWhiteSpace(' ')
+      PsiElement(identifier)('BarPlus1')
+      PrimaryConstructor
+        AnnotationsList
+          <empty list>
+        Modifiers
+          <empty list>
+        Parameters
+          <empty list>
+      PsiWhiteSpace(' ')
+      ExtendsBlock
+        PsiElement(extends)('extends')
+        PsiWhiteSpace(' ')
+        TemplateParents
+          ConstructorInvocation
+            ParametrizedType: FooPlus[Either[Int, +_]]
+              SimpleType: FooPlus
+                CodeReferenceElement: FooPlus
+                  PsiElement(identifier)('FooPlus')
+              TypeArgumentsList
+                PsiElement([)('[')
+                TypeArgument
+                  ParametrizedType: Either[Int, +_]
+                    SimpleType: Either
+                      CodeReferenceElement: Either
+                        PsiElement(identifier)('Either')
+                    TypeArgumentsList
+                      PsiElement([)('[')
+                      TypeArgument
+                        SimpleType: Int
+                          CodeReferenceElement: Int
+                            PsiElement(identifier)('Int')
+                      PsiElement(,)(',')
+                      PsiWhiteSpace(' ')
+                      TypeArgument
+                        SimpleType: +_
+                          CodeReferenceElement: +_
+                            PsiElement(identifier)('+_')
+                      PsiElement(])(']')
+                PsiElement(])(']')
+    PsiWhiteSpace('\n')
+    ScClass: BarPlus2
+      AnnotationsList
+        <empty list>
+      Modifiers
+        <empty list>
+      PsiElement(class)('class')
+      PsiWhiteSpace(' ')
+      PsiElement(identifier)('BarPlus2')
+      PrimaryConstructor
+        AnnotationsList
+          <empty list>
+        Modifiers
+          <empty list>
+        Parameters
+          <empty list>
+      PsiWhiteSpace(' ')
+      ExtendsBlock
+        PsiElement(extends)('extends')
+        PsiWhiteSpace(' ')
+        TemplateParents
+          ConstructorInvocation
+            ParametrizedType: FooPlus[Either[+_, Int]]
+              SimpleType: FooPlus
+                CodeReferenceElement: FooPlus
+                  PsiElement(identifier)('FooPlus')
+              TypeArgumentsList
+                PsiElement([)('[')
+                TypeArgument
+                  ParametrizedType: Either[+_, Int]
+                    SimpleType: Either
+                      CodeReferenceElement: Either
+                        PsiElement(identifier)('Either')
+                    TypeArgumentsList
+                      PsiElement([)('[')
+                      TypeArgument
+                        SimpleType: +_
+                          CodeReferenceElement: +_
+                            PsiElement(identifier)('+_')
+                      PsiElement(,)(',')
+                      PsiWhiteSpace(' ')
+                      TypeArgument
+                        SimpleType: Int
+                          CodeReferenceElement: Int
+                            PsiElement(identifier)('Int')
+                      PsiElement(])(']')
+                PsiElement(])(']')
+    PsiWhiteSpace('\n')
+    ScClass: BarPlus3
+      AnnotationsList
+        <empty list>
+      Modifiers
+        <empty list>
+      PsiElement(class)('class')
+      PsiWhiteSpace(' ')
+      PsiElement(identifier)('BarPlus3')
+      PrimaryConstructor
+        AnnotationsList
+          <empty list>
+        Modifiers
+          <empty list>
+        Parameters
+          <empty list>
+      PsiWhiteSpace(' ')
+      ExtendsBlock
+        PsiElement(extends)('extends')
+        PsiWhiteSpace(' ')
+        TemplateParents
+          ConstructorInvocation
+            ParametrizedType: FooPlus[Int => +_]
+              SimpleType: FooPlus
+                CodeReferenceElement: FooPlus
+                  PsiElement(identifier)('FooPlus')
+              TypeArgumentsList
+                PsiElement([)('[')
+                TypeArgument
+                  FunctionalType: Int => +_
+                    SimpleType: Int
+                      CodeReferenceElement: Int
+                        PsiElement(identifier)('Int')
+                    PsiWhiteSpace(' ')
+                    PsiElement(=>)('=>')
+                    PsiWhiteSpace(' ')
+                    SimpleType: +_
+                      CodeReferenceElement: +_
+                        PsiElement(identifier)('+_')
+                PsiElement(])(']')
+    PsiWhiteSpace('\n')
+    ScClass: BarPlus4
+      AnnotationsList
+        <empty list>
+      Modifiers
+        <empty list>
+      PsiElement(class)('class')
+      PsiWhiteSpace(' ')
+      PsiElement(identifier)('BarPlus4')
+      PrimaryConstructor
+        AnnotationsList
+          <empty list>
+        Modifiers
+          <empty list>
+        Parameters
+          <empty list>
+      PsiWhiteSpace(' ')
+      ExtendsBlock
+        PsiElement(extends)('extends')
+        PsiWhiteSpace(' ')
+        TemplateParents
+          ConstructorInvocation
+            ParametrizedType: FooPlus[(Int, +_, Int)]
+              SimpleType: FooPlus
+                CodeReferenceElement: FooPlus
+                  PsiElement(identifier)('FooPlus')
+              TypeArgumentsList
+                PsiElement([)('[')
+                TypeArgument
+                  TupleType: (Int, +_, Int)
+                    PsiElement(()('(')
+                    TypesList
+                      SimpleType: Int
+                        CodeReferenceElement: Int
+                          PsiElement(identifier)('Int')
+                      PsiElement(,)(',')
+                      PsiWhiteSpace(' ')
+                      SimpleType: +_
+                        CodeReferenceElement: +_
+                          PsiElement(identifier)('+_')
+                      PsiElement(,)(',')
+                      PsiWhiteSpace(' ')
+                      SimpleType: Int
+                        CodeReferenceElement: Int
+                          PsiElement(identifier)('Int')
+                    PsiElement())(')')
+                PsiElement(])(']')
+    PsiWhiteSpace('\n')
+    ScClass: BarPlus5
+      AnnotationsList
+        <empty list>
+      Modifiers
+        <empty list>
+      PsiElement(class)('class')
+      PsiWhiteSpace(' ')
+      PsiElement(identifier)('BarPlus5')
+      PrimaryConstructor
+        AnnotationsList
+          <empty list>
+        Modifiers
+          <empty list>
+        Parameters
+          <empty list>
+      PsiWhiteSpace(' ')
+      ExtendsBlock
+        PsiElement(extends)('extends')
+        PsiWhiteSpace(' ')
+        TemplateParents
+          ConstructorInvocation
+            ParametrizedType: FooPlus[λ[`+x` => Either[Int, x]]]
+              SimpleType: FooPlus
+                CodeReferenceElement: FooPlus
+                  PsiElement(identifier)('FooPlus')
+              TypeArgumentsList
+                PsiElement([)('[')
+                TypeArgument
+                  ParametrizedType: λ[`+x` => Either[Int, x]]
+                    SimpleType: λ
+                      CodeReferenceElement: λ
+                        PsiElement(identifier)('λ')
+                    TypeArgumentsList
+                      PsiElement([)('[')
+                      TypeArgument
+                        FunctionalType: `+x` => Either[Int, x]
+                          SimpleType: `+x`
+                            CodeReferenceElement: `+x`
+                              PsiElement(identifier)('`+x`')
+                          PsiWhiteSpace(' ')
+                          PsiElement(=>)('=>')
+                          PsiWhiteSpace(' ')
+                          ParametrizedType: Either[Int, x]
+                            SimpleType: Either
+                              CodeReferenceElement: Either
+                                PsiElement(identifier)('Either')
+                            TypeArgumentsList
+                              PsiElement([)('[')
+                              TypeArgument
+                                SimpleType: Int
+                                  CodeReferenceElement: Int
+                                    PsiElement(identifier)('Int')
+                              PsiElement(,)(',')
+                              PsiWhiteSpace(' ')
+                              TypeArgument
+                                SimpleType: x
+                                  CodeReferenceElement: x
+                                    PsiElement(identifier)('x')
+                              PsiElement(])(']')
+                      PsiElement(])(']')
+                PsiElement(])(']')
+    PsiWhiteSpace('\n')
+    ScClass: BarPlus6
+      AnnotationsList
+        <empty list>
+      Modifiers
+        <empty list>
+      PsiElement(class)('class')
+      PsiWhiteSpace(' ')
+      PsiElement(identifier)('BarPlus6')
+      PrimaryConstructor
+        AnnotationsList
+          <empty list>
+        Modifiers
+          <empty list>
+        Parameters
+          <empty list>
+      PsiWhiteSpace(' ')
+      ExtendsBlock
+        PsiElement(extends)('extends')
+        PsiWhiteSpace(' ')
+        TemplateParents
+          ConstructorInvocation
+            ParametrizedType: QuxPlus[λ[(`+x`, `+y`) => Either[y, x]]]
+              SimpleType: QuxPlus
+                CodeReferenceElement: QuxPlus
+                  PsiElement(identifier)('QuxPlus')
+              TypeArgumentsList
+                PsiElement([)('[')
+                TypeArgument
+                  ParametrizedType: λ[(`+x`, `+y`) => Either[y, x]]
+                    SimpleType: λ
+                      CodeReferenceElement: λ
+                        PsiElement(identifier)('λ')
+                    TypeArgumentsList
+                      PsiElement([)('[')
+                      TypeArgument
+                        FunctionalType: (`+x`, `+y`) => Either[y, x]
+                          TupleType: (`+x`, `+y`)
+                            PsiElement(()('(')
+                            TypesList
+                              SimpleType: `+x`
+                                CodeReferenceElement: `+x`
+                                  PsiElement(identifier)('`+x`')
+                              PsiElement(,)(',')
+                              PsiWhiteSpace(' ')
+                              SimpleType: `+y`
+                                CodeReferenceElement: `+y`
+                                  PsiElement(identifier)('`+y`')
+                            PsiElement())(')')
+                          PsiWhiteSpace(' ')
+                          PsiElement(=>)('=>')
+                          PsiWhiteSpace(' ')
+                          ParametrizedType: Either[y, x]
+                            SimpleType: Either
+                              CodeReferenceElement: Either
+                                PsiElement(identifier)('Either')
+                            TypeArgumentsList
+                              PsiElement([)('[')
+                              TypeArgument
+                                SimpleType: y
+                                  CodeReferenceElement: y
+                                    PsiElement(identifier)('y')
+                              PsiElement(,)(',')
+                              PsiWhiteSpace(' ')
+                              TypeArgument
+                                SimpleType: x
+                                  CodeReferenceElement: x
+                                    PsiElement(identifier)('x')
+                              PsiElement(])(']')
+                      PsiElement(])(']')
+                PsiElement(])(']')
+    PsiWhiteSpace('\n')
+    ScClass: BarPlus7
+      AnnotationsList
+        <empty list>
+      Modifiers
+        <empty list>
+      PsiElement(class)('class')
+      PsiWhiteSpace(' ')
+      PsiElement(identifier)('BarPlus7')
+      PrimaryConstructor
+        AnnotationsList
+          <empty list>
+        Modifiers
+          <empty list>
+        Parameters
+          <empty list>
+      PsiWhiteSpace(' ')
+      ExtendsBlock
+        PsiElement(extends)('extends')
+        PsiWhiteSpace(' ')
+        TemplateParents
+          ConstructorInvocation
+            ParametrizedType: FooPlus[BazPlus[Int => +_, +_, Int]]
+              SimpleType: FooPlus
+                CodeReferenceElement: FooPlus
+                  PsiElement(identifier)('FooPlus')
+              TypeArgumentsList
+                PsiElement([)('[')
+                TypeArgument
+                  ParametrizedType: BazPlus[Int => +_, +_, Int]
+                    SimpleType: BazPlus
+                      CodeReferenceElement: BazPlus
+                        PsiElement(identifier)('BazPlus')
+                    TypeArgumentsList
+                      PsiElement([)('[')
+                      TypeArgument
+                        FunctionalType: Int => +_
+                          SimpleType: Int
+                            CodeReferenceElement: Int
+                              PsiElement(identifier)('Int')
+                          PsiWhiteSpace(' ')
+                          PsiElement(=>)('=>')
+                          PsiWhiteSpace(' ')
+                          SimpleType: +_
+                            CodeReferenceElement: +_
+                              PsiElement(identifier)('+_')
+                      PsiElement(,)(',')
+                      PsiWhiteSpace(' ')
+                      TypeArgument
+                        SimpleType: +_
+                          CodeReferenceElement: +_
+                            PsiElement(identifier)('+_')
+                      PsiElement(,)(',')
+                      PsiWhiteSpace(' ')
+                      TypeArgument
+                        SimpleType: Int
+                          CodeReferenceElement: Int
+                            PsiElement(identifier)('Int')
+                      PsiElement(])(']')
+                PsiElement(])(']')
+    PsiWhiteSpace('\n\n')
+    ScClass: BarMinus1
+      AnnotationsList
+        <empty list>
+      Modifiers
+        <empty list>
+      PsiElement(class)('class')
+      PsiWhiteSpace(' ')
+      PsiElement(identifier)('BarMinus1')
+      PrimaryConstructor
+        AnnotationsList
+          <empty list>
+        Modifiers
+          <empty list>
+        Parameters
+          <empty list>
+      PsiWhiteSpace(' ')
+      ExtendsBlock
+        PsiElement(extends)('extends')
+        PsiWhiteSpace(' ')
+        TemplateParents
+          ConstructorInvocation
+            ParametrizedType: FooMinus[-_ => Int]
+              SimpleType: FooMinus
+                CodeReferenceElement: FooMinus
+                  PsiElement(identifier)('FooMinus')
+              TypeArgumentsList
+                PsiElement([)('[')
+                TypeArgument
+                  FunctionalType: -_ => Int
+                    SimpleType: -_
+                      CodeReferenceElement: -_
+                        PsiElement(identifier)('-_')
+                    PsiWhiteSpace(' ')
+                    PsiElement(=>)('=>')
+                    PsiWhiteSpace(' ')
+                    SimpleType: Int
+                      CodeReferenceElement: Int
+                        PsiElement(identifier)('Int')
+                PsiElement(])(']')
+    PsiWhiteSpace('\n\n')
+    ScClass: VarianceAnnotationIsActuallyIgnored1
+      AnnotationsList
+        <empty list>
+      Modifiers
+        <empty list>
+      PsiElement(class)('class')
+      PsiWhiteSpace(' ')
+      PsiElement(identifier)('VarianceAnnotationIsActuallyIgnored1')
+      PrimaryConstructor
+        AnnotationsList
+          <empty list>
+        Modifiers
+          <empty list>
+        Parameters
+          <empty list>
+      PsiWhiteSpace(' ')
+      ExtendsBlock
+        PsiElement(extends)('extends')
+        PsiWhiteSpace(' ')
+        TemplateParents
+          ConstructorInvocation
+            ParametrizedType: FooPlus[Either[Int, -_]]
+              SimpleType: FooPlus
+                CodeReferenceElement: FooPlus
+                  PsiElement(identifier)('FooPlus')
+              TypeArgumentsList
+                PsiElement([)('[')
+                TypeArgument
+                  ParametrizedType: Either[Int, -_]
+                    SimpleType: Either
+                      CodeReferenceElement: Either
+                        PsiElement(identifier)('Either')
+                    TypeArgumentsList
+                      PsiElement([)('[')
+                      TypeArgument
+                        SimpleType: Int
+                          CodeReferenceElement: Int
+                            PsiElement(identifier)('Int')
+                      PsiElement(,)(',')
+                      PsiWhiteSpace(' ')
+                      TypeArgument
+                        SimpleType: -_
+                          CodeReferenceElement: -_
+                            PsiElement(identifier)('-_')
+                      PsiElement(])(']')
+                PsiElement(])(']')
+    PsiWhiteSpace('\n')
+    ScClass: VarianceAnnotationIsActuallyIgnored2
+      AnnotationsList
+        <empty list>
+      Modifiers
+        <empty list>
+      PsiElement(class)('class')
+      PsiWhiteSpace(' ')
+      PsiElement(identifier)('VarianceAnnotationIsActuallyIgnored2')
+      PrimaryConstructor
+        AnnotationsList
+          <empty list>
+        Modifiers
+          <empty list>
+        Parameters
+          <empty list>
+      PsiWhiteSpace(' ')
+      ExtendsBlock
+        PsiElement(extends)('extends')
+        PsiWhiteSpace(' ')
+        TemplateParents
+          ConstructorInvocation
+            ParametrizedType: FooPlus[Either[-_, Int]]
+              SimpleType: FooPlus
+                CodeReferenceElement: FooPlus
+                  PsiElement(identifier)('FooPlus')
+              TypeArgumentsList
+                PsiElement([)('[')
+                TypeArgument
+                  ParametrizedType: Either[-_, Int]
+                    SimpleType: Either
+                      CodeReferenceElement: Either
+                        PsiElement(identifier)('Either')
+                    TypeArgumentsList
+                      PsiElement([)('[')
+                      TypeArgument
+                        SimpleType: -_
+                          CodeReferenceElement: -_
+                            PsiElement(identifier)('-_')
+                      PsiElement(,)(',')
+                      PsiWhiteSpace(' ')
+                      TypeArgument
+                        SimpleType: Int
+                          CodeReferenceElement: Int
+                            PsiElement(identifier)('Int')
+                      PsiElement(])(']')
+                PsiElement(])(']')
+    PsiWhiteSpace('\n')
+    ScClass: VarianceAnnotationIsActuallyIgnored3
+      AnnotationsList
+        <empty list>
+      Modifiers
+        <empty list>
+      PsiElement(class)('class')
+      PsiWhiteSpace(' ')
+      PsiElement(identifier)('VarianceAnnotationIsActuallyIgnored3')
+      PrimaryConstructor
+        AnnotationsList
+          <empty list>
+        Modifiers
+          <empty list>
+        Parameters
+          <empty list>
+      PsiWhiteSpace(' ')
+      ExtendsBlock
+        PsiElement(extends)('extends')
+        PsiWhiteSpace(' ')
+        TemplateParents
+          ConstructorInvocation
+            ParametrizedType: FooMinus[+_ => Int]
+              SimpleType: FooMinus
+                CodeReferenceElement: FooMinus
+                  PsiElement(identifier)('FooMinus')
+              TypeArgumentsList
+                PsiElement([)('[')
+                TypeArgument
+                  FunctionalType: +_ => Int
+                    SimpleType: +_
+                      CodeReferenceElement: +_
+                        PsiElement(identifier)('+_')
+                    PsiWhiteSpace(' ')
+                    PsiElement(=>)('=>')
+                    PsiWhiteSpace(' ')
+                    SimpleType: Int
+                      CodeReferenceElement: Int
+                        PsiElement(identifier)('Int')
+                PsiElement(])(']')
+    PsiWhiteSpace('\n')
+    ScClass: VarianceAnnotationIsActuallyIgnored4
+      AnnotationsList
+        <empty list>
+      Modifiers
+        <empty list>
+      PsiElement(class)('class')
+      PsiWhiteSpace(' ')
+      PsiElement(identifier)('VarianceAnnotationIsActuallyIgnored4')
+      PrimaryConstructor
+        AnnotationsList
+          <empty list>
+        Modifiers
+          <empty list>
+        Parameters
+          <empty list>
+      PsiWhiteSpace(' ')
+      ExtendsBlock
+        PsiElement(extends)('extends')
+        PsiWhiteSpace(' ')
+        TemplateParents
+          ConstructorInvocation
+            ParametrizedType: FooPlus[Int => -_]
+              SimpleType: FooPlus
+                CodeReferenceElement: FooPlus
+                  PsiElement(identifier)('FooPlus')
+              TypeArgumentsList
+                PsiElement([)('[')
+                TypeArgument
+                  FunctionalType: Int => -_
+                    SimpleType: Int
+                      CodeReferenceElement: Int
+                        PsiElement(identifier)('Int')
+                    PsiWhiteSpace(' ')
+                    PsiElement(=>)('=>')
+                    PsiWhiteSpace(' ')
+                    SimpleType: -_
+                      CodeReferenceElement: -_
+                        PsiElement(identifier)('-_')
+                PsiElement(])(']')
+    PsiWhiteSpace('\n')
+    ScClass: VarianceAnnotationIsActuallyIgnored5
+      AnnotationsList
+        <empty list>
+      Modifiers
+        <empty list>
+      PsiElement(class)('class')
+      PsiWhiteSpace(' ')
+      PsiElement(identifier)('VarianceAnnotationIsActuallyIgnored5')
+      PrimaryConstructor
+        AnnotationsList
+          <empty list>
+        Modifiers
+          <empty list>
+        Parameters
+          <empty list>
+      PsiWhiteSpace(' ')
+      ExtendsBlock
+        PsiElement(extends)('extends')
+        PsiWhiteSpace(' ')
+        TemplateParents
+          ConstructorInvocation
+            ParametrizedType: FooPlus[(Int, -_, Int)]
+              SimpleType: FooPlus
+                CodeReferenceElement: FooPlus
+                  PsiElement(identifier)('FooPlus')
+              TypeArgumentsList
+                PsiElement([)('[')
+                TypeArgument
+                  TupleType: (Int, -_, Int)
+                    PsiElement(()('(')
+                    TypesList
+                      SimpleType: Int
+                        CodeReferenceElement: Int
+                          PsiElement(identifier)('Int')
+                      PsiElement(,)(',')
+                      PsiWhiteSpace(' ')
+                      SimpleType: -_
+                        CodeReferenceElement: -_
+                          PsiElement(identifier)('-_')
+                      PsiElement(,)(',')
+                      PsiWhiteSpace(' ')
+                      SimpleType: Int
+                        CodeReferenceElement: Int
+                          PsiElement(identifier)('Int')
+                    PsiElement())(')')
+                PsiElement(])(']')
+    PsiWhiteSpace('\n')
+    ScClass: VarianceAnnotationIsActuallyIgnored6
+      AnnotationsList
+        <empty list>
+      Modifiers
+        <empty list>
+      PsiElement(class)('class')
+      PsiWhiteSpace(' ')
+      PsiElement(identifier)('VarianceAnnotationIsActuallyIgnored6')
+      PrimaryConstructor
+        AnnotationsList
+          <empty list>
+        Modifiers
+          <empty list>
+        Parameters
+          <empty list>
+      PsiWhiteSpace(' ')
+      ExtendsBlock
+        PsiElement(extends)('extends')
+        PsiWhiteSpace(' ')
+        TemplateParents
+          ConstructorInvocation
+            ParametrizedType: FooPlus[λ[`-x` => Either[Int, x]]]
+              SimpleType: FooPlus
+                CodeReferenceElement: FooPlus
+                  PsiElement(identifier)('FooPlus')
+              TypeArgumentsList
+                PsiElement([)('[')
+                TypeArgument
+                  ParametrizedType: λ[`-x` => Either[Int, x]]
+                    SimpleType: λ
+                      CodeReferenceElement: λ
+                        PsiElement(identifier)('λ')
+                    TypeArgumentsList
+                      PsiElement([)('[')
+                      TypeArgument
+                        FunctionalType: `-x` => Either[Int, x]
+                          SimpleType: `-x`
+                            CodeReferenceElement: `-x`
+                              PsiElement(identifier)('`-x`')
+                          PsiWhiteSpace(' ')
+                          PsiElement(=>)('=>')
+                          PsiWhiteSpace(' ')
+                          ParametrizedType: Either[Int, x]
+                            SimpleType: Either
+                              CodeReferenceElement: Either
+                                PsiElement(identifier)('Either')
+                            TypeArgumentsList
+                              PsiElement([)('[')
+                              TypeArgument
+                                SimpleType: Int
+                                  CodeReferenceElement: Int
+                                    PsiElement(identifier)('Int')
+                              PsiElement(,)(',')
+                              PsiWhiteSpace(' ')
+                              TypeArgument
+                                SimpleType: x
+                                  CodeReferenceElement: x
+                                    PsiElement(identifier)('x')
+                              PsiElement(])(']')
+                      PsiElement(])(']')
+                PsiElement(])(']')
+    PsiWhiteSpace('\n')
+    ScClass: VarianceAnnotationIsActuallyIgnored7
+      AnnotationsList
+        <empty list>
+      Modifiers
+        <empty list>
+      PsiElement(class)('class')
+      PsiWhiteSpace(' ')
+      PsiElement(identifier)('VarianceAnnotationIsActuallyIgnored7')
+      PrimaryConstructor
+        AnnotationsList
+          <empty list>
+        Modifiers
+          <empty list>
+        Parameters
+          <empty list>
+      PsiWhiteSpace(' ')
+      ExtendsBlock
+        PsiElement(extends)('extends')
+        PsiWhiteSpace(' ')
+        TemplateParents
+          ConstructorInvocation
+            ParametrizedType: QuxPlus[λ[(`-x`, `-y`) => Either[y, x]]]
+              SimpleType: QuxPlus
+                CodeReferenceElement: QuxPlus
+                  PsiElement(identifier)('QuxPlus')
+              TypeArgumentsList
+                PsiElement([)('[')
+                TypeArgument
+                  ParametrizedType: λ[(`-x`, `-y`) => Either[y, x]]
+                    SimpleType: λ
+                      CodeReferenceElement: λ
+                        PsiElement(identifier)('λ')
+                    TypeArgumentsList
+                      PsiElement([)('[')
+                      TypeArgument
+                        FunctionalType: (`-x`, `-y`) => Either[y, x]
+                          TupleType: (`-x`, `-y`)
+                            PsiElement(()('(')
+                            TypesList
+                              SimpleType: `-x`
+                                CodeReferenceElement: `-x`
+                                  PsiElement(identifier)('`-x`')
+                              PsiElement(,)(',')
+                              PsiWhiteSpace(' ')
+                              SimpleType: `-y`
+                                CodeReferenceElement: `-y`
+                                  PsiElement(identifier)('`-y`')
+                            PsiElement())(')')
+                          PsiWhiteSpace(' ')
+                          PsiElement(=>)('=>')
+                          PsiWhiteSpace(' ')
+                          ParametrizedType: Either[y, x]
+                            SimpleType: Either
+                              CodeReferenceElement: Either
+                                PsiElement(identifier)('Either')
+                            TypeArgumentsList
+                              PsiElement([)('[')
+                              TypeArgument
+                                SimpleType: y
+                                  CodeReferenceElement: y
+                                    PsiElement(identifier)('y')
+                              PsiElement(,)(',')
+                              PsiWhiteSpace(' ')
+                              TypeArgument
+                                SimpleType: x
+                                  CodeReferenceElement: x
+                                    PsiElement(identifier)('x')
+                              PsiElement(])(']')
+                      PsiElement(])(']')
+                PsiElement(])(']')
+    PsiWhiteSpace('\n')
+    ScClass: VarianceAnnotationIsActuallyIgnored8
+      AnnotationsList
+        <empty list>
+      Modifiers
+        <empty list>
+      PsiElement(class)('class')
+      PsiWhiteSpace(' ')
+      PsiElement(identifier)('VarianceAnnotationIsActuallyIgnored8')
+      PrimaryConstructor
+        AnnotationsList
+          <empty list>
+        Modifiers
+          <empty list>
+        Parameters
+          <empty list>
+      PsiWhiteSpace(' ')
+      ExtendsBlock
+        PsiElement(extends)('extends')
+        PsiWhiteSpace(' ')
+        TemplateParents
+          ConstructorInvocation
+            ParametrizedType: FooPlus[BazPlus[Int => -_, -_, Int]]
+              SimpleType: FooPlus
+                CodeReferenceElement: FooPlus
+                  PsiElement(identifier)('FooPlus')
+              TypeArgumentsList
+                PsiElement([)('[')
+                TypeArgument
+                  ParametrizedType: BazPlus[Int => -_, -_, Int]
+                    SimpleType: BazPlus
+                      CodeReferenceElement: BazPlus
+                        PsiElement(identifier)('BazPlus')
+                    TypeArgumentsList
+                      PsiElement([)('[')
+                      TypeArgument
+                        FunctionalType: Int => -_
+                          SimpleType: Int
+                            CodeReferenceElement: Int
+                              PsiElement(identifier)('Int')
+                          PsiWhiteSpace(' ')
+                          PsiElement(=>)('=>')
+                          PsiWhiteSpace(' ')
+                          SimpleType: -_
+                            CodeReferenceElement: -_
+                              PsiElement(identifier)('-_')
+                      PsiElement(,)(',')
+                      PsiWhiteSpace(' ')
+                      TypeArgument
+                        SimpleType: -_
+                          CodeReferenceElement: -_
+                            PsiElement(identifier)('-_')
+                      PsiElement(,)(',')
+                      PsiWhiteSpace(' ')
+                      TypeArgument
+                        SimpleType: Int
+                          CodeReferenceElement: Int
+                            PsiElement(identifier)('Int')
+                      PsiElement(])(']')
+                PsiElement(])(']')
+    PsiWhiteSpace('\n')
+    ScClass: VarianceAnnotationIsActuallyIgnored9
+      AnnotationsList
+        <empty list>
+      Modifiers
+        <empty list>
+      PsiElement(class)('class')
+      PsiWhiteSpace(' ')
+      PsiElement(identifier)('VarianceAnnotationIsActuallyIgnored9')
+      PrimaryConstructor
+        AnnotationsList
+          <empty list>
+        Modifiers
+          <empty list>
+        Parameters
+          <empty list>
+      PsiWhiteSpace(' ')
+      ExtendsBlock
+        PsiElement(extends)('extends')
+        PsiWhiteSpace(' ')
+        TemplateParents
+          ConstructorInvocation
+            ParametrizedType: Foo[λ[`-x` => BazPlus[x => -_, Int, x]]]
+              SimpleType: Foo
+                CodeReferenceElement: Foo
+                  PsiElement(identifier)('Foo')
+              TypeArgumentsList
+                PsiElement([)('[')
+                TypeArgument
+                  ParametrizedType: λ[`-x` => BazPlus[x => -_, Int, x]]
+                    SimpleType: λ
+                      CodeReferenceElement: λ
+                        PsiElement(identifier)('λ')
+                    TypeArgumentsList
+                      PsiElement([)('[')
+                      TypeArgument
+                        FunctionalType: `-x` => BazPlus[x => -_, Int, x]
+                          SimpleType: `-x`
+                            CodeReferenceElement: `-x`
+                              PsiElement(identifier)('`-x`')
+                          PsiWhiteSpace(' ')
+                          PsiElement(=>)('=>')
+                          PsiWhiteSpace(' ')
+                          ParametrizedType: BazPlus[x => -_, Int, x]
+                            SimpleType: BazPlus
+                              CodeReferenceElement: BazPlus
+                                PsiElement(identifier)('BazPlus')
+                            TypeArgumentsList
+                              PsiElement([)('[')
+                              TypeArgument
+                                FunctionalType: x => -_
+                                  SimpleType: x
+                                    CodeReferenceElement: x
+                                      PsiElement(identifier)('x')
+                                  PsiWhiteSpace(' ')
+                                  PsiElement(=>)('=>')
+                                  PsiWhiteSpace(' ')
+                                  SimpleType: -_
+                                    CodeReferenceElement: -_
+                                      PsiElement(identifier)('-_')
+                              PsiElement(,)(',')
+                              PsiWhiteSpace(' ')
+                              TypeArgument
+                                SimpleType: Int
+                                  CodeReferenceElement: Int
+                                    PsiElement(identifier)('Int')
+                              PsiElement(,)(',')
+                              PsiWhiteSpace(' ')
+                              TypeArgument
+                                SimpleType: x
+                                  CodeReferenceElement: x
+                                    PsiElement(identifier)('x')
+                              PsiElement(])(']')
+                      PsiElement(])(']')
+                PsiElement(])(']')
+    PsiWhiteSpace('\n\n')
+    ScClass: BackticksAreFine1
+      AnnotationsList
+        <empty list>
+      Modifiers
+        <empty list>
+      PsiElement(class)('class')
+      PsiWhiteSpace(' ')
+      PsiElement(identifier)('BackticksAreFine1')
+      PrimaryConstructor
+        AnnotationsList
+          <empty list>
+        Modifiers
+          <empty list>
+        Parameters
+          <empty list>
+      PsiWhiteSpace(' ')
+      ExtendsBlock
+        PsiElement(extends)('extends')
+        PsiWhiteSpace(' ')
+        TemplateParents
+          ConstructorInvocation
+            ParametrizedType: FooPlus[Either[Int, `-_`]]
+              SimpleType: FooPlus
+                CodeReferenceElement: FooPlus
+                  PsiElement(identifier)('FooPlus')
+              TypeArgumentsList
+                PsiElement([)('[')
+                TypeArgument
+                  ParametrizedType: Either[Int, `-_`]
+                    SimpleType: Either
+                      CodeReferenceElement: Either
+                        PsiElement(identifier)('Either')
+                    TypeArgumentsList
+                      PsiElement([)('[')
+                      TypeArgument
+                        SimpleType: Int
+                          CodeReferenceElement: Int
+                            PsiElement(identifier)('Int')
+                      PsiElement(,)(',')
+                      PsiWhiteSpace(' ')
+                      TypeArgument
+                        SimpleType: `-_`
+                          CodeReferenceElement: `-_`
+                            PsiElement(identifier)('`-_`')
+                      PsiElement(])(']')
+                PsiElement(])(']')
+    PsiWhiteSpace('\n')
+    ScClass: BackticksAreFine2
+      AnnotationsList
+        <empty list>
+      Modifiers
+        <empty list>
+      PsiElement(class)('class')
+      PsiWhiteSpace(' ')
+      PsiElement(identifier)('BackticksAreFine2')
+      PrimaryConstructor
+        AnnotationsList
+          <empty list>
+        Modifiers
+          <empty list>
+        Parameters
+          <empty list>
+      PsiWhiteSpace(' ')
+      ExtendsBlock
+        PsiElement(extends)('extends')
+        PsiWhiteSpace(' ')
+        TemplateParents
+          ConstructorInvocation
+            ParametrizedType: FooPlus[Either[`-_`, Int]]
+              SimpleType: FooPlus
+                CodeReferenceElement: FooPlus
+                  PsiElement(identifier)('FooPlus')
+              TypeArgumentsList
+                PsiElement([)('[')
+                TypeArgument
+                  ParametrizedType: Either[`-_`, Int]
+                    SimpleType: Either
+                      CodeReferenceElement: Either
+                        PsiElement(identifier)('Either')
+                    TypeArgumentsList
+                      PsiElement([)('[')
+                      TypeArgument
+                        SimpleType: `-_`
+                          CodeReferenceElement: `-_`
+                            PsiElement(identifier)('`-_`')
+                      PsiElement(,)(',')
+                      PsiWhiteSpace(' ')
+                      TypeArgument
+                        SimpleType: Int
+                          CodeReferenceElement: Int
+                            PsiElement(identifier)('Int')
+                      PsiElement(])(']')
+                PsiElement(])(']')
+    PsiWhiteSpace('\n')
+    ScClass: BackticksAreFine3
+      AnnotationsList
+        <empty list>
+      Modifiers
+        <empty list>
+      PsiElement(class)('class')
+      PsiWhiteSpace(' ')
+      PsiElement(identifier)('BackticksAreFine3')
+      PrimaryConstructor
+        AnnotationsList
+          <empty list>
+        Modifiers
+          <empty list>
+        Parameters
+          <empty list>
+      PsiWhiteSpace(' ')
+      ExtendsBlock
+        PsiElement(extends)('extends')
+        PsiWhiteSpace(' ')
+        TemplateParents
+          ConstructorInvocation
+            ParametrizedType: FooMinus[`+_` => Int]
+              SimpleType: FooMinus
+                CodeReferenceElement: FooMinus
+                  PsiElement(identifier)('FooMinus')
+              TypeArgumentsList
+                PsiElement([)('[')
+                TypeArgument
+                  FunctionalType: `+_` => Int
+                    SimpleType: `+_`
+                      CodeReferenceElement: `+_`
+                        PsiElement(identifier)('`+_`')
+                    PsiWhiteSpace(' ')
+                    PsiElement(=>)('=>')
+                    PsiWhiteSpace(' ')
+                    SimpleType: Int
+                      CodeReferenceElement: Int
+                        PsiElement(identifier)('Int')
+                PsiElement(])(']')
+    PsiWhiteSpace('\n')
+    ScClass: BackticksAreFine4
+      AnnotationsList
+        <empty list>
+      Modifiers
+        <empty list>
+      PsiElement(class)('class')
+      PsiWhiteSpace(' ')
+      PsiElement(identifier)('BackticksAreFine4')
+      PrimaryConstructor
+        AnnotationsList
+          <empty list>
+        Modifiers
+          <empty list>
+        Parameters
+          <empty list>
+      PsiWhiteSpace(' ')
+      ExtendsBlock
+        PsiElement(extends)('extends')
+        PsiWhiteSpace(' ')
+        TemplateParents
+          ConstructorInvocation
+            ParametrizedType: FooPlus[Int => `-_`]
+              SimpleType: FooPlus
+                CodeReferenceElement: FooPlus
+                  PsiElement(identifier)('FooPlus')
+              TypeArgumentsList
+                PsiElement([)('[')
+                TypeArgument
+                  FunctionalType: Int => `-_`
+                    SimpleType: Int
+                      CodeReferenceElement: Int
+                        PsiElement(identifier)('Int')
+                    PsiWhiteSpace(' ')
+                    PsiElement(=>)('=>')
+                    PsiWhiteSpace(' ')
+                    SimpleType: `-_`
+                      CodeReferenceElement: `-_`
+                        PsiElement(identifier)('`-_`')
+                PsiElement(])(']')
+    PsiWhiteSpace('\n')
+    ScClass: BackticksAreFine5
+      AnnotationsList
+        <empty list>
+      Modifiers
+        <empty list>
+      PsiElement(class)('class')
+      PsiWhiteSpace(' ')
+      PsiElement(identifier)('BackticksAreFine5')
+      PrimaryConstructor
+        AnnotationsList
+          <empty list>
+        Modifiers
+          <empty list>
+        Parameters
+          <empty list>
+      PsiWhiteSpace(' ')
+      ExtendsBlock
+        PsiElement(extends)('extends')
+        PsiWhiteSpace(' ')
+        TemplateParents
+          ConstructorInvocation
+            ParametrizedType: FooPlus[(Int, `-_`, Int)]
+              SimpleType: FooPlus
+                CodeReferenceElement: FooPlus
+                  PsiElement(identifier)('FooPlus')
+              TypeArgumentsList
+                PsiElement([)('[')
+                TypeArgument
+                  TupleType: (Int, `-_`, Int)
+                    PsiElement(()('(')
+                    TypesList
+                      SimpleType: Int
+                        CodeReferenceElement: Int
+                          PsiElement(identifier)('Int')
+                      PsiElement(,)(',')
+                      PsiWhiteSpace(' ')
+                      SimpleType: `-_`
+                        CodeReferenceElement: `-_`
+                          PsiElement(identifier)('`-_`')
+                      PsiElement(,)(',')
+                      PsiWhiteSpace(' ')
+                      SimpleType: Int
+                        CodeReferenceElement: Int
+                          PsiElement(identifier)('Int')
+                    PsiElement())(')')
+                PsiElement(])(']')
+    PsiWhiteSpace('\n')
+    ScClass: BackticksAreFine6
+      AnnotationsList
+        <empty list>
+      Modifiers
+        <empty list>
+      PsiElement(class)('class')
+      PsiWhiteSpace(' ')
+      PsiElement(identifier)('BackticksAreFine6')
+      PrimaryConstructor
+        AnnotationsList
+          <empty list>
+        Modifiers
+          <empty list>
+        Parameters
+          <empty list>
+      PsiWhiteSpace(' ')
+      ExtendsBlock
+        PsiElement(extends)('extends')
+        PsiWhiteSpace(' ')
+        TemplateParents
+          ConstructorInvocation
+            ParametrizedType: FooPlus[BazPlus[Int => `-_`, `-_`, Int]]
+              SimpleType: FooPlus
+                CodeReferenceElement: FooPlus
+                  PsiElement(identifier)('FooPlus')
+              TypeArgumentsList
+                PsiElement([)('[')
+                TypeArgument
+                  ParametrizedType: BazPlus[Int => `-_`, `-_`, Int]
+                    SimpleType: BazPlus
+                      CodeReferenceElement: BazPlus
+                        PsiElement(identifier)('BazPlus')
+                    TypeArgumentsList
+                      PsiElement([)('[')
+                      TypeArgument
+                        FunctionalType: Int => `-_`
+                          SimpleType: Int
+                            CodeReferenceElement: Int
+                              PsiElement(identifier)('Int')
+                          PsiWhiteSpace(' ')
+                          PsiElement(=>)('=>')
+                          PsiWhiteSpace(' ')
+                          SimpleType: `-_`
+                            CodeReferenceElement: `-_`
+                              PsiElement(identifier)('`-_`')
+                      PsiElement(,)(',')
+                      PsiWhiteSpace(' ')
+                      TypeArgument
+                        SimpleType: `-_`
+                          CodeReferenceElement: `-_`
+                            PsiElement(identifier)('`-_`')
+                      PsiElement(,)(',')
+                      PsiWhiteSpace(' ')
+                      TypeArgument
+                        SimpleType: Int
+                          CodeReferenceElement: Int
+                            PsiElement(identifier)('Int')
+                      PsiElement(])(']')
+                PsiElement(])(']')
+    PsiWhiteSpace('\n')
+    ScClass: BackticksAreFine7
+      AnnotationsList
+        <empty list>
+      Modifiers
+        <empty list>
+      PsiElement(class)('class')
+      PsiWhiteSpace(' ')
+      PsiElement(identifier)('BackticksAreFine7')
+      PrimaryConstructor
+        AnnotationsList
+          <empty list>
+        Modifiers
+          <empty list>
+        Parameters
+          <empty list>
+      PsiWhiteSpace(' ')
+      ExtendsBlock
+        PsiElement(extends)('extends')
+        PsiWhiteSpace(' ')
+        TemplateParents
+          ConstructorInvocation
+            ParametrizedType: Foo[λ[`-x` => BazPlus[x => `-_`, Int, x]]]
+              SimpleType: Foo
+                CodeReferenceElement: Foo
+                  PsiElement(identifier)('Foo')
+              TypeArgumentsList
+                PsiElement([)('[')
+                TypeArgument
+                  ParametrizedType: λ[`-x` => BazPlus[x => `-_`, Int, x]]
+                    SimpleType: λ
+                      CodeReferenceElement: λ
+                        PsiElement(identifier)('λ')
+                    TypeArgumentsList
+                      PsiElement([)('[')
+                      TypeArgument
+                        FunctionalType: `-x` => BazPlus[x => `-_`, Int, x]
+                          SimpleType: `-x`
+                            CodeReferenceElement: `-x`
+                              PsiElement(identifier)('`-x`')
+                          PsiWhiteSpace(' ')
+                          PsiElement(=>)('=>')
+                          PsiWhiteSpace(' ')
+                          ParametrizedType: BazPlus[x => `-_`, Int, x]
+                            SimpleType: BazPlus
+                              CodeReferenceElement: BazPlus
+                                PsiElement(identifier)('BazPlus')
+                            TypeArgumentsList
+                              PsiElement([)('[')
+                              TypeArgument
+                                FunctionalType: x => `-_`
+                                  SimpleType: x
+                                    CodeReferenceElement: x
+                                      PsiElement(identifier)('x')
+                                  PsiWhiteSpace(' ')
+                                  PsiElement(=>)('=>')
+                                  PsiWhiteSpace(' ')
+                                  SimpleType: `-_`
+                                    CodeReferenceElement: `-_`
+                                      PsiElement(identifier)('`-_`')
+                              PsiElement(,)(',')
+                              PsiWhiteSpace(' ')
+                              TypeArgument
+                                SimpleType: Int
+                                  CodeReferenceElement: Int
+                                    PsiElement(identifier)('Int')
+                              PsiElement(,)(',')
+                              PsiWhiteSpace(' ')
+                              TypeArgument
+                                SimpleType: x
+                                  CodeReferenceElement: x
+                                    PsiElement(identifier)('x')
+                              PsiElement(])(']')
+                      PsiElement(])(']')
+                PsiElement(])(']')
+    PsiWhiteSpace('\n\n')
+    ScClass: SpacesAreFine1
+      AnnotationsList
+        <empty list>
+      Modifiers
+        <empty list>
+      PsiElement(class)('class')
+      PsiWhiteSpace(' ')
+      PsiElement(identifier)('SpacesAreFine1')
+      PrimaryConstructor
+        AnnotationsList
+          <empty list>
+        Modifiers
+          <empty list>
+        Parameters
+          <empty list>
+      PsiWhiteSpace(' ')
+      ExtendsBlock
+        PsiElement(extends)('extends')
+        PsiWhiteSpace(' ')
+        TemplateParents
+          ConstructorInvocation
+            ParametrizedType: FooPlus[Either[Int, -  _  ]]
+              SimpleType: FooPlus
+                CodeReferenceElement: FooPlus
+                  PsiElement(identifier)('FooPlus')
+              TypeArgumentsList
+                PsiElement([)('[')
+                TypeArgument
+                  ParametrizedType: Either[Int, -  _  ]
+                    SimpleType: Either
+                      CodeReferenceElement: Either
+                        PsiElement(identifier)('Either')
+                    TypeArgumentsList
+                      PsiElement([)('[')
+                      TypeArgument
+                        SimpleType: Int
+                          CodeReferenceElement: Int
+                            PsiElement(identifier)('Int')
+                      PsiElement(,)(',')
+                      PsiWhiteSpace(' ')
+                      TypeArgument
+                        SimpleType: -  _
+                          CodeReferenceElement: -  _
+                            PsiElement(identifier)('-  _')
+                      PsiWhiteSpace('  ')
+                      PsiElement(])(']')
+                PsiElement(])(']')
+    PsiWhiteSpace('\n')
+    ScClass: SpacesAreFine2
+      AnnotationsList
+        <empty list>
+      Modifiers
+        <empty list>
+      PsiElement(class)('class')
+      PsiWhiteSpace(' ')
+      PsiElement(identifier)('SpacesAreFine2')
+      PrimaryConstructor
+        AnnotationsList
+          <empty list>
+        Modifiers
+          <empty list>
+        Parameters
+          <empty list>
+      PsiWhiteSpace(' ')
+      ExtendsBlock
+        PsiElement(extends)('extends')
+        PsiWhiteSpace(' ')
+        TemplateParents
+          ConstructorInvocation
+            ParametrizedType: FooPlus[Either[ - _ , Int]]
+              SimpleType: FooPlus
+                CodeReferenceElement: FooPlus
+                  PsiElement(identifier)('FooPlus')
+              TypeArgumentsList
+                PsiElement([)('[')
+                TypeArgument
+                  ParametrizedType: Either[ - _ , Int]
+                    SimpleType: Either
+                      CodeReferenceElement: Either
+                        PsiElement(identifier)('Either')
+                    TypeArgumentsList
+                      PsiElement([)('[')
+                      PsiWhiteSpace(' ')
+                      TypeArgument
+                        SimpleType: - _
+                          CodeReferenceElement: - _
+                            PsiElement(identifier)('- _')
+                      PsiWhiteSpace(' ')
+                      PsiElement(,)(',')
+                      PsiWhiteSpace(' ')
+                      TypeArgument
+                        SimpleType: Int
+                          CodeReferenceElement: Int
+                            PsiElement(identifier)('Int')
+                      PsiElement(])(']')
+                PsiElement(])(']')
+    PsiWhiteSpace('\n')
+    ScClass: SpacesAreFine3
+      AnnotationsList
+        <empty list>
+      Modifiers
+        <empty list>
+      PsiElement(class)('class')
+      PsiWhiteSpace(' ')
+      PsiElement(identifier)('SpacesAreFine3')
+      PrimaryConstructor
+        AnnotationsList
+          <empty list>
+        Modifiers
+          <empty list>
+        Parameters
+          <empty list>
+      PsiWhiteSpace(' ')
+      ExtendsBlock
+        PsiElement(extends)('extends')
+        PsiWhiteSpace(' ')
+        TemplateParents
+          ConstructorInvocation
+            ParametrizedType: FooMinus[ + _ => Int]
+              SimpleType: FooMinus
+                CodeReferenceElement: FooMinus
+                  PsiElement(identifier)('FooMinus')
+              TypeArgumentsList
+                PsiElement([)('[')
+                PsiWhiteSpace(' ')
+                TypeArgument
+                  FunctionalType: + _ => Int
+                    SimpleType: + _
+                      CodeReferenceElement: + _
+                        PsiElement(identifier)('+ _')
+                    PsiWhiteSpace(' ')
+                    PsiElement(=>)('=>')
+                    PsiWhiteSpace(' ')
+                    SimpleType: Int
+                      CodeReferenceElement: Int
+                        PsiElement(identifier)('Int')
+                PsiElement(])(']')
+    PsiWhiteSpace('\n')
+    ScClass: SpacesAreFine4
+      AnnotationsList
+        <empty list>
+      Modifiers
+        <empty list>
+      PsiElement(class)('class')
+      PsiWhiteSpace(' ')
+      PsiElement(identifier)('SpacesAreFine4')
+      PrimaryConstructor
+        AnnotationsList
+          <empty list>
+        Modifiers
+          <empty list>
+        Parameters
+          <empty list>
+      PsiWhiteSpace(' ')
+      ExtendsBlock
+        PsiElement(extends)('extends')
+        PsiWhiteSpace(' ')
+        TemplateParents
+          ConstructorInvocation
+            ParametrizedType: FooPlus[Int => - _]
+              SimpleType: FooPlus
+                CodeReferenceElement: FooPlus
+                  PsiElement(identifier)('FooPlus')
+              TypeArgumentsList
+                PsiElement([)('[')
+                TypeArgument
+                  FunctionalType: Int => - _
+                    SimpleType: Int
+                      CodeReferenceElement: Int
+                        PsiElement(identifier)('Int')
+                    PsiWhiteSpace(' ')
+                    PsiElement(=>)('=>')
+                    PsiWhiteSpace(' ')
+                    SimpleType: - _
+                      CodeReferenceElement: - _
+                        PsiElement(identifier)('- _')
+                PsiElement(])(']')
+    PsiWhiteSpace('\n')
+    ScClass: SpacesAreFine5
+      AnnotationsList
+        <empty list>
+      Modifiers
+        <empty list>
+      PsiElement(class)('class')
+      PsiWhiteSpace(' ')
+      PsiElement(identifier)('SpacesAreFine5')
+      PrimaryConstructor
+        AnnotationsList
+          <empty list>
+        Modifiers
+          <empty list>
+        Parameters
+          <empty list>
+      PsiWhiteSpace(' ')
+      ExtendsBlock
+        PsiElement(extends)('extends')
+        PsiWhiteSpace(' ')
+        TemplateParents
+          ConstructorInvocation
+            ParametrizedType: FooPlus[(Int, - _, Int)]
+              SimpleType: FooPlus
+                CodeReferenceElement: FooPlus
+                  PsiElement(identifier)('FooPlus')
+              TypeArgumentsList
+                PsiElement([)('[')
+                TypeArgument
+                  TupleType: (Int, - _, Int)
+                    PsiElement(()('(')
+                    TypesList
+                      SimpleType: Int
+                        CodeReferenceElement: Int
+                          PsiElement(identifier)('Int')
+                      PsiElement(,)(',')
+                      PsiWhiteSpace(' ')
+                      SimpleType: - _
+                        CodeReferenceElement: - _
+                          PsiElement(identifier)('- _')
+                      PsiElement(,)(',')
+                      PsiWhiteSpace(' ')
+                      SimpleType: Int
+                        CodeReferenceElement: Int
+                          PsiElement(identifier)('Int')
+                    PsiElement())(')')
+                PsiElement(])(']')
+    PsiWhiteSpace('\n')
+    ScClass: SpacesAreFine6
+      AnnotationsList
+        <empty list>
+      Modifiers
+        <empty list>
+      PsiElement(class)('class')
+      PsiWhiteSpace(' ')
+      PsiElement(identifier)('SpacesAreFine6')
+      PrimaryConstructor
+        AnnotationsList
+          <empty list>
+        Modifiers
+          <empty list>
+        Parameters
+          <empty list>
+      PsiWhiteSpace(' ')
+      ExtendsBlock
+        PsiElement(extends)('extends')
+        PsiWhiteSpace(' ')
+        TemplateParents
+          ConstructorInvocation
+            ParametrizedType: FooPlus[BazPlus[Int => -  _ ,  - _, Int]]
+              SimpleType: FooPlus
+                CodeReferenceElement: FooPlus
+                  PsiElement(identifier)('FooPlus')
+              TypeArgumentsList
+                PsiElement([)('[')
+                TypeArgument
+                  ParametrizedType: BazPlus[Int => -  _ ,  - _, Int]
+                    SimpleType: BazPlus
+                      CodeReferenceElement: BazPlus
+                        PsiElement(identifier)('BazPlus')
+                    TypeArgumentsList
+                      PsiElement([)('[')
+                      TypeArgument
+                        FunctionalType: Int => -  _
+                          SimpleType: Int
+                            CodeReferenceElement: Int
+                              PsiElement(identifier)('Int')
+                          PsiWhiteSpace(' ')
+                          PsiElement(=>)('=>')
+                          PsiWhiteSpace(' ')
+                          SimpleType: -  _
+                            CodeReferenceElement: -  _
+                              PsiElement(identifier)('-  _')
+                      PsiWhiteSpace(' ')
+                      PsiElement(,)(',')
+                      PsiWhiteSpace('  ')
+                      TypeArgument
+                        SimpleType: - _
+                          CodeReferenceElement: - _
+                            PsiElement(identifier)('- _')
+                      PsiElement(,)(',')
+                      PsiWhiteSpace(' ')
+                      TypeArgument
+                        SimpleType: Int
+                          CodeReferenceElement: Int
+                            PsiElement(identifier)('Int')
+                      PsiElement(])(']')
+                PsiElement(])(']')
+    PsiWhiteSpace('\n')
+    ScClass: SpacesAreFine7
+      AnnotationsList
+        <empty list>
+      Modifiers
+        <empty list>
+      PsiElement(class)('class')
+      PsiWhiteSpace(' ')
+      PsiElement(identifier)('SpacesAreFine7')
+      PrimaryConstructor
+        AnnotationsList
+          <empty list>
+        Modifiers
+          <empty list>
+        Parameters
+          <empty list>
+      PsiWhiteSpace(' ')
+      ExtendsBlock
+        PsiElement(extends)('extends')
+        PsiWhiteSpace(' ')
+        TemplateParents
+          ConstructorInvocation
+            ParametrizedType: Foo[λ[`-x` => BazPlus[x =>  - _ , Int, x]]]
+              SimpleType: Foo
+                CodeReferenceElement: Foo
+                  PsiElement(identifier)('Foo')
+              TypeArgumentsList
+                PsiElement([)('[')
+                TypeArgument
+                  ParametrizedType: λ[`-x` => BazPlus[x =>  - _ , Int, x]]
+                    SimpleType: λ
+                      CodeReferenceElement: λ
+                        PsiElement(identifier)('λ')
+                    TypeArgumentsList
+                      PsiElement([)('[')
+                      TypeArgument
+                        FunctionalType: `-x` => BazPlus[x =>  - _ , Int, x]
+                          SimpleType: `-x`
+                            CodeReferenceElement: `-x`
+                              PsiElement(identifier)('`-x`')
+                          PsiWhiteSpace(' ')
+                          PsiElement(=>)('=>')
+                          PsiWhiteSpace(' ')
+                          ParametrizedType: BazPlus[x =>  - _ , Int, x]
+                            SimpleType: BazPlus
+                              CodeReferenceElement: BazPlus
+                                PsiElement(identifier)('BazPlus')
+                            TypeArgumentsList
+                              PsiElement([)('[')
+                              TypeArgument
+                                FunctionalType: x =>  - _
+                                  SimpleType: x
+                                    CodeReferenceElement: x
+                                      PsiElement(identifier)('x')
+                                  PsiWhiteSpace(' ')
+                                  PsiElement(=>)('=>')
+                                  PsiWhiteSpace('  ')
+                                  SimpleType: - _
+                                    CodeReferenceElement: - _
+                                      PsiElement(identifier)('- _')
+                              PsiWhiteSpace(' ')
+                              PsiElement(,)(',')
+                              PsiWhiteSpace(' ')
+                              TypeArgument
+                                SimpleType: Int
+                                  CodeReferenceElement: Int
+                                    PsiElement(identifier)('Int')
+                              PsiElement(,)(',')
+                              PsiWhiteSpace(' ')
+                              TypeArgument
+                                SimpleType: x
+                                  CodeReferenceElement: x
+                                    PsiElement(identifier)('x')
+                              PsiElement(])(']')
+                      PsiElement(])(']')
+                PsiElement(])(']')

@@ -90,7 +90,7 @@ object ScalaFeatures {
     private def hasDeprecationFlag: Boolean = Bits.hasDeprecationFlag.read(bits)
     def hasSourceFutureFlag: Boolean = Bits.hasSourceFutureFlag.read(bits)
     def hasMetaEnabled: Boolean = Bits.hasMetaEnabled.read(bits)
-    def hasTrailingCommasEnabled: Boolean = Bits.hasTrailingCommasEnabled.read(bits)
+    def hasTrailingCommasEnabled: Boolean = Bits.`in >= 2.12.2`.read(bits)
     def hasUnderscoreWildcardsDisabled: Boolean = Bits.hasUnderscoreWildcardsDisabled.read(bits)
 
     def indentationBasedSyntaxEnabled: Boolean = Bits.indentationBasedSyntaxEnabled.read(bits)
@@ -147,7 +147,6 @@ object ScalaFeatures {
       hasDeprecationFlag:             Boolean = this.hasDeprecationFlag,
       hasSourceFutureFlag:            Boolean = this.hasSourceFutureFlag,
       hasMetaEnabled:                 Boolean = this.hasMetaEnabled,
-      hasTrailingCommasEnabled:       Boolean = this.hasTrailingCommasEnabled,
       hasUnderscoreWildcardsDisabled: Boolean = this.hasUnderscoreWildcardsDisabled,
       hasPreviewFlag:                 Boolean = this.hasPreviewFlag,
       hasCaptureCheckingEnabled:      Boolean = this.hasCaptureCheckingEnabled
@@ -161,7 +160,6 @@ object ScalaFeatures {
         hasDeprecationFlag = hasDeprecationFlag,
         hasSourceFutureFlag = hasSourceFutureFlag,
         hasMetaEnabled = hasMetaEnabled,
-        hasTrailingCommasEnabled = hasTrailingCommasEnabled,
         hasUnderscoreWildcardsDisabled = hasUnderscoreWildcardsDisabled,
         hasPreviewFlag = hasPreviewFlag,
         hasCaptureCheckingEnabled = hasCaptureCheckingEnabled,
@@ -200,6 +198,7 @@ object ScalaFeatures {
     override def `parses capture checking`: Boolean            = delegate.`parses capture checking`
   }
 
+  private val minorVersion2  = Version("2")
   private val minorVersion6  = Version("6")
   private val minorVersion9  = Version("9")
   private val minorVersion12 = Version("12")
@@ -213,6 +212,25 @@ object ScalaFeatures {
 
   def apply(
     version: ScalaVersion,
+    compilerOptions: ScalaCompilerOptions,
+    hasMetaEnabled: Boolean,
+  ): SerializableScalaFeatures =
+    ScalaFeatures(
+      version = version,
+      isSource3 = compilerOptions.Scala2.source3Options.isSource3Enabled,
+      isSource3UnicodeEscapesRaw = compilerOptions.Scala2.source3Options.unicodeEscapesRaw,
+      hasNoIndentFlag = compilerOptions.Scala3.hasNoIndentFlag,
+      hasOldSyntaxFlag = compilerOptions.Scala3.hasOldSyntaxFlag,
+      hasDeprecationFlag = compilerOptions.hasDeprecationFlag,
+      hasSourceFutureFlag = compilerOptions.Scala3.hasSourceFutureFlag,
+      hasMetaEnabled = hasMetaEnabled,
+      hasUnderscoreWildcardsDisabled = compilerOptions.hasUnderscoreWildcardsDisabled,
+      hasPreviewFlag = compilerOptions.Scala3.hasPreviewFlag,
+      hasCaptureCheckingEnabled = compilerOptions.Scala3.hasCaptureCheckingEnabled
+    )
+
+  def apply(
+    version: ScalaVersion,
     isSource3: Boolean,
     isSource3UnicodeEscapesRaw: Boolean,
     hasNoIndentFlag: Boolean,
@@ -220,7 +238,6 @@ object ScalaFeatures {
     hasDeprecationFlag: Boolean,
     hasSourceFutureFlag: Boolean,
     hasMetaEnabled: Boolean,
-    hasTrailingCommasEnabled: Boolean,
     hasUnderscoreWildcardsDisabled: Boolean,
     hasPreviewFlag: Boolean,
     hasCaptureCheckingEnabled: Boolean,
@@ -228,6 +245,9 @@ object ScalaFeatures {
 
     val languageLevel = version.languageLevel
     val isScala3 = languageLevel.isScala3
+
+    val `in >= 2.12.2` =
+      version >= ScalaVersion_2_12_2
 
     val `in >= 2.12.14 or 2.13.6 with -XSource:3 or 3`: Boolean =
       forMinorVersion(version, isScala3, _ >= minorVersion14 && isSource3, _ >= minorVersion6 && isSource3)
@@ -260,11 +280,11 @@ object ScalaFeatures {
       hasDeprecationFlag = hasDeprecationFlag,
       hasSourceFutureFlag = hasSourceFutureFlag,
       hasMetaEnabled = hasMetaEnabled,
-      hasTrailingCommasEnabled = hasTrailingCommasEnabled,
       hasUnderscoreWildcardsDisabled = hasUnderscoreWildcardsDisabled,
       indentationBasedSyntaxEnabled = indentationBasedSyntaxEnabled,
       warnAboutDeprecatedInfixCallsEnabled = warnAboutDeprecatedInfixCallsEnabled,
       hasPreviewFlag = hasPreviewFlag,
+      `in >= 2.12.2` = `in >= 2.12.2`,
       `in >= 2.12.14 or 2.13.6 with -XSource:3 or 3` = `in >= 2.12.14 or 2.13.6 with -XSource:3 or 3`,
       `in >= 2.12.15 or 2.13.7 with -XSource:3 or 3` = `in >= 2.12.15 or 2.13.7 with -XSource:3 or 3`,
       `in >= 2.12.15 or 2.13.7 or 3` = `in >= 2.12.15 or 2.13.7 or 3`,
@@ -312,7 +332,6 @@ object ScalaFeatures {
       hasDeprecationFlag = false,
       hasSourceFutureFlag = false,
       hasMetaEnabled = false,
-      hasTrailingCommasEnabled = version >= ScalaVersion_2_12_2,
       hasUnderscoreWildcardsDisabled = false,
       hasPreviewFlag = false,
       hasCaptureCheckingEnabled = false,
@@ -327,7 +346,6 @@ object ScalaFeatures {
     hasDeprecationFlag:             Boolean = false,
     hasSourceFutureFlag:            Boolean = false,
     hasMetaEnabled:                 Boolean = false,
-    hasTrailingCommasEnabled:       java.lang.Boolean = null,
     hasUnderscoreWildcardsDisabled: Boolean = false,
     hasPreviewFlag:                 Boolean = false,
     hasCaptureCheckingEnabled:      Boolean = false
@@ -341,7 +359,6 @@ object ScalaFeatures {
       hasDeprecationFlag = hasDeprecationFlag,
       hasSourceFutureFlag = hasSourceFutureFlag,
       hasMetaEnabled = hasMetaEnabled,
-      hasTrailingCommasEnabled = Option(hasTrailingCommasEnabled).fold(version >= ScalaVersion_2_12_2)(identity),
       hasUnderscoreWildcardsDisabled = hasUnderscoreWildcardsDisabled,
       hasPreviewFlag = hasPreviewFlag,
       hasCaptureCheckingEnabled = hasCaptureCheckingEnabled,
@@ -359,7 +376,6 @@ object ScalaFeatures {
   def forParserTests(version: ScalaVersion): ScalaFeatures =
     default.copy(
       version = version,
-      hasTrailingCommasEnabled = true,
       hasMetaEnabled = true
     )
 
@@ -380,11 +396,11 @@ object ScalaFeatures {
     hasDeprecationFlag:                             Boolean,
     hasSourceFutureFlag:                            Boolean,
     hasMetaEnabled:                                 Boolean,
-    hasTrailingCommasEnabled:                       Boolean,
     hasUnderscoreWildcardsDisabled:                 Boolean,
     indentationBasedSyntaxEnabled:                  Boolean,
     warnAboutDeprecatedInfixCallsEnabled:           Boolean,
     hasPreviewFlag:                                 Boolean,
+    `in >= 2.12.2`:                                 Boolean,
     `in >= 2.12.14 or 2.13.6 with -XSource:3 or 3`: Boolean,
     `in >= 2.12.15 or 2.13.7 with -XSource:3 or 3`: Boolean,
     `in >= 2.12.15 or 2.13.7 or 3`:                 Boolean,
@@ -402,11 +418,11 @@ object ScalaFeatures {
     Bits.hasDeprecationFlag.write(bits, hasDeprecationFlag)
     Bits.hasSourceFutureFlag.write(bits, hasSourceFutureFlag)
     Bits.hasMetaEnabled.write(bits, hasMetaEnabled)
-    Bits.hasTrailingCommasEnabled.write(bits, hasTrailingCommasEnabled)
     Bits.hasUnderscoreWildcardsDisabled.write(bits, hasUnderscoreWildcardsDisabled)
     Bits.indentationBasedSyntaxEnabled.write(bits, indentationBasedSyntaxEnabled)
     Bits.warnAboutDeprecatedInfixCallsEnabled.write(bits, warnAboutDeprecatedInfixCallsEnabled)
     Bits.previewFlag.write(bits, hasPreviewFlag)
+    Bits.`in >= 2.12.2`.write(bits, `in >= 2.12.2`)
     Bits.`in >= 2.12.14 or 2.13.6 with -XSource:3 or 3`.write(bits, `in >= 2.12.14 or 2.13.6 with -XSource:3 or 3`)
     Bits.`in >= 2.12.15 or 2.13.7 with -XSource:3 or 3`.write(bits, `in >= 2.12.15 or 2.13.7 with -XSource:3 or 3`)
     Bits.`in >= 2.12.15 or 2.13.7 or 3`.write(bits, `in >= 2.12.15 or 2.13.7 or 3`)
@@ -429,10 +445,11 @@ object ScalaFeatures {
     val hasSourceFutureFlag                  = bool("hasSourceFutureFlag")
     val indentationBasedSyntaxEnabled        = bool("indentationBasedSyntaxEnabled")
     val hasMetaEnabled                       = bool("hasMetaEnabled")
-    val hasTrailingCommasEnabled             = bool("hasTrailingCommaEnabled")
     val hasUnderscoreWildcardsDisabled       = bool("hasUnderscoreWildcardsDisabled")
     val warnAboutDeprecatedInfixCallsEnabled = bool("warnAboutDeprecatedInfixCallsEnabled")
     val previewFlag                          = bool("previewFlag")
+
+    val `in >= 2.12.2`                       = bool("in >= 2.12.2")
 
     val `in >= 2.12.14 or 2.13.6 with -XSource:3 or 3` = bool("in >= 2.12.14 or 2.13.6 with -XSource:3 or 3")
     val `in >= 2.12.15 or 2.13.7 with -XSource:3 or 3` = bool("in >= 2.12.15 or 2.13.7 with -XSource:3 or 3")

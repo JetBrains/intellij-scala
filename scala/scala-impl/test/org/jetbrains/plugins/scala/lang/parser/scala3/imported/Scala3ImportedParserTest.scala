@@ -10,7 +10,7 @@ import org.jetbrains.plugins.scala.base.NoSdkFileSetTestBase
 import org.jetbrains.plugins.scala.extensions._
 import org.jetbrains.plugins.scala.lang.lexer.ScalaTokenTypes
 import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
-import org.jetbrains.plugins.scala.project.ScalaFeatures
+import org.jetbrains.plugins.scala.util.ImportedScalaTestOptions
 
 import java.nio.file.Path
 
@@ -40,7 +40,7 @@ sealed trait ImportedParserTestUtil {
   protected def findErrorElements(fileText: String, project: Project): (Seq[PsiErrorElement], PsiFile) = {
     val lightFile = ScalaPsiElementFactory.createScalaFileFromText(
       fileText,
-      ScalaFeatures.forParserTests(config.scalaTargetVersion)
+      ImportedScalaTestOptions.featuresFromSource(fileText, config.scalaTargetVersion)
     )(using project)
 
     val errors = lightFile
