@@ -1403,14 +1403,18 @@ object SourceCode {
         printAnnotation(annot)
 
       case AndType(left, right) =>
+        this += "scala.&["
         printType(left)
-        this += highlightType(" & ")
+        this += ", "
         printType(right)
+        this += "]"
 
       case OrType(left, right) =>
+        this += "scala.|["
         printType(left)
-        this += highlightType(" | ")
+        this += ", "
         printType(right)
+        this += "]"
 
       case MatchType(bound, scrutinee, cases) =>
         printType(scrutinee)
