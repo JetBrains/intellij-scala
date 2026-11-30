@@ -12,9 +12,9 @@ case class StructureData(sbtVersion: String,
                          localCachePath: Option[InterpretablePath])
 
 object StructureData:
-  given EelDescriptor => XmlDeserializer[StructureData] = new XmlDeserializer[StructureData]:
+  given (EelDescriptor, SbtRootMapping) => XmlDeserializer[StructureData] = new XmlDeserializer[StructureData]:
     private given PathConstructor[String]:
-      override def construct(str: String): InterpretablePath = new InterpretablePath(str)
+      override def construct(str: String): InterpretablePath = new InterpretablePath(summon[SbtRootMapping].map(str))
 
     override def deserialize(what: Node): Either[Throwable, StructureData] =
       val sbtVersion = (what \ "@sbt").text
