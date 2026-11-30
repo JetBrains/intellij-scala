@@ -761,7 +761,7 @@ package object project {
         XKindProjectorUnderscoresOptionEnabled
 
     def underscoreWildcardsDisabled: Boolean =
-      kindProjectorUnderscorePlaceholdersEnabled || YKindProjectorUnderscoresOptionEnabled
+      kindProjectorUnderscorePlaceholdersEnabled || YKindProjectorUnderscoresOptionEnabled || XKindProjectorUnderscoresOptionEnabled
 
     def kindProjectorPluginEnabled: Boolean = isDefinedInModuleOrProject(_.kindProjectorPluginEnabled)
 
