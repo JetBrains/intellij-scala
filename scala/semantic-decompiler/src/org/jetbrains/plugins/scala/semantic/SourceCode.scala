@@ -1396,25 +1396,19 @@ object SourceCode {
               }
         }
 
+      case AndType(left, right) =>
+        def componentsOf(tpe: TypeRepr): Seq[TypeRepr] = tpe match { case AndType(l, r) => componentsOf(l) ++ componentsOf(r); case t => Vector(t) }
+        this += componentsOf(tpe).map(textOf).sorted.reduceRight("scala.&[" + _ + ", " + _ + "]")
+
       case AnnotatedType(tp, annot) =>
         val Annotation(ref, targs, args) = annot: @unchecked
         printType(tp)
         this += " "
         printAnnotation(annot)
 
-      case AndType(left, right) =>
-        this += "scala.&["
-        printType(left)
-        this += ", "
-        printType(right)
-        this += "]"
-
       case OrType(left, right) =>
-        this += "scala.|["
-        printType(left)
-        this += ", "
-        printType(right)
-        this += "]"
+        def componentsOf(tpe: TypeRepr): Seq[TypeRepr] = tpe match { case OrType(l, r) => componentsOf(l) ++ componentsOf(r); case t => Vector(t) }
+        this += componentsOf(tpe).map(textOf).sorted.reduceRight("scala.|[" + _ + ", " + _ + "]")
 
       case MatchType(bound, scrutinee, cases) =>
         printType(scrutinee)
@@ -1514,6 +1508,14 @@ object SourceCode {
 
       case _ =>
         cannotBeShownAsSource(tpe.show(using Printer.TypeReprStructure))
+    }
+
+    private def textOf(tpe: TypeRepr)(using elideThis: Option[Symbol] = None): String = {
+      val previousLength = sb.length
+      printType(tpe)
+      val text = sb.substring(previousLength)
+      sb.setLength(previousLength)
+      text
     }
 
     private def printSelector(sel: Selector): this.type = sel match {
