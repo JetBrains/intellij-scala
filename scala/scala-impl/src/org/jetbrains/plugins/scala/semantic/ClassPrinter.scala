@@ -72,7 +72,7 @@ private class ClassPrinter(isScala3: Boolean, extendsSeparator: String = " ", wi
         else Seq.empty
       // TODO Don't add "Foo.this." in class parents, see ScalaTypePresentation.innerTypeText, SCL-25555
       if (parentClauses.isEmpty) "" else (if (isGiven) (if (isAnonymous && tps.isEmpty && ps.isEmpty) "" else ": ") else s"${extendsSeparator}extends ") +
-        (classParent.map(textOf(_, parens = 1)) ++ parentClauses.map(textOfConstructorInvocation(_, indent, emptyParens = false))).mkString(if (cls.features.isScala3 && !isGiven) ", " else s"${extendsSeparator}with ").replace(name + ".this.", "")
+        (classParent.map(textOf(_, parens = 1, isElement = true)) ++ parentClauses.map(textOfConstructorInvocation(_, indent, emptyParens = false))).mkString(if (cls.features.isScala3 && !isGiven) ", " else s"${extendsSeparator}with ").replace(name + ".this.", "")
     }
 
     val derivations = {
@@ -81,7 +81,7 @@ private class ClassPrinter(isScala3: Boolean, extendsSeparator: String = " ", wi
       if (fqns.isEmpty) "" else s"${extendsSeparator}derives " + fqns.mkString(", ")
     }
 
-    val selfType = cls.selfType.map(t => s" ${cls.selfTypeElement.map(_.name).getOrElse("this")}: " + textOf(t).replace(name + ".this.", "") + " =>").mkString
+    val selfType = cls.selfType.map(t => s" ${cls.selfTypeElement.map(_.name).getOrElse("this")}: " + textOf(t, isElement = true).replace(name + ".this.", "") + " =>").mkString
 
     val givenClauses = cls match {
       case g: ScGivenDefinition => g.clauses.map(_.clauses).getOrElse(Seq.empty).map(textOf(_, inPrivateConstructor = false, inCaseClass = false)).mkString
@@ -180,7 +180,7 @@ private class ClassPrinter(isScala3: Boolean, extendsSeparator: String = " ", wi
     val name = if (isAnonymous) "" else normalized(f.name)
     val signature = textOf(f.signatureClauses, inPrivateConstructor = false, inCaseClass = false)
     val tpe = if (f.isConstructor) "" else (if (signature.isEmpty) spaceAfter(name) else "") + (if (isAnonymous && signature.isEmpty) "" else ": ") +
-      textOf(if (f.returnTypeElement.isDefined) f.returnType else f.returnType.map(_.removeAliasDefinitionsIn(f)))
+      textOf(if (f.returnTypeElement.isDefined) f.returnType else f.returnType.map(_.removeAliasDefinitionsIn(f)), isElement = f.returnTypeElement.isDefined)
     val rhs = f match {
       case ScFunctionDefinition.withBody(body) =>
         val expression = normalized(body)
@@ -220,10 +220,10 @@ private class ClassPrinter(isScala3: Boolean, extendsSeparator: String = " ", wi
       case t: ScTypedExpression =>
         val s = textOfExpression(t.expr, indent)
         if (t.isSequenceArg) s + ": _*"
-        else "(" + s + ": " + t.typeElement.flatMap(_.`type`().toOption.map(textOf(_))).getOrElse("NotInferred") + ")"
+        else "(" + s + ": " + t.typeElement.flatMap(_.`type`().toOption.map(textOf(_, isElement = true))).getOrElse("NotInferred") + ")"
       case u: ScUnitExpr => "()"
       case u: ScThisReference => "this"
-      case s: ScSuperReference => "super" + s.staticSuper.map("[" + textOf(_) + "]").getOrElse("")
+      case s: ScSuperReference => "super" + s.staticSuper.map("[" + textOf(_, isElement = true) + "]").getOrElse("")
       case l: ScInterpolatedStringLiteral => l.desugaredExpression.map(p => textOfExpression(p._2, indent)).getOrElse("")
       case f: ScFor => f.desugared(forDisplay = true).map(textOfExpression(_, indent)).getOrElse("")
       case l: ScLiteral => l.getValue match {
@@ -293,7 +293,7 @@ private class ClassPrinter(isScala3: Boolean, extendsSeparator: String = " ", wi
             sb.toString
           } + "}")
       case e: ScFunctionExpr =>
-        "(" + e.parameters.map(p => p.name + ": " + textOf(if (p.typeElement.isDefined) p.`type`().get else p.`type`().get.removeAliasDefinitionsIn(e))).mkString(", ") + ") => " + e.result.map(textOfExpression(_, indent)).getOrElse("")
+        "(" + e.parameters.map(p => p.name + ": " + textOf(if (p.typeElement.isDefined) p.`type`().get else p.`type`().get.removeAliasDefinitionsIn(e), isElement = p.typeElement.isDefined)).mkString(", ") + ") => " + e.result.map(textOfExpression(_, indent)).getOrElse("")
       case e: ScTuple =>
         textOfTuple(e.exprs, indent)
       case m: ScMatch =>
@@ -365,8 +365,8 @@ private class ClassPrinter(isScala3: Boolean, extendsSeparator: String = " ", wi
       case p: ScLiteralPattern => textOfExpression(p.getLiteral, "")
       case p: ScStableReferencePattern => p.referenceExpression.map(textOfExpression(_, "")).getOrElse("")
       case p: ScTuplePattern => "(" + p.patternList.map(_.patterns.map(textOfPattern).mkString(", ")).getOrElse("") + ")"
-      case p @ ScTypedPattern(tpe) => p.name + ": " + textOf(tpe.`type`())
-      case Sc3TypedPattern(pattern, tpe) => textOfPattern(pattern) + ": " + textOf(tpe.`type`())
+      case p @ ScTypedPattern(tpe) => p.name + ": " + textOf(tpe.`type`(), isElement = true)
+      case Sc3TypedPattern(pattern, tpe) => textOfPattern(pattern) + ": " + textOf(tpe.`type`(), isElement = true)
       case p: ScReferencePattern => p.name
       case p: ScExtractorPattern => textOfReference(p.ref) + "(" + p.argPatterns.map(textOfPattern).mkString(", ") + ")"
       case p: ScCompositePattern => "(" + p.subpatterns.map(textOfPattern).mkString(" | ") + ")"
@@ -408,13 +408,13 @@ private class ClassPrinter(isScala3: Boolean, extendsSeparator: String = " ", wi
     }.mkString
     val arguments = if (emptyParens) clauses else clauses.stripSuffix("()")
 
-    tpe.map(textOf(_, parens = 1)).getOrElse("NotInferred") + arguments
+    tpe.map(textOf(_, parens = 1, isElement = true)).getOrElse("NotInferred") + arguments // But type arguments might be inferred
   }
 
   private def textOfImplicitConversion(function: ScalaResolveResult, expression: String, place: PsiElement): String = inlining(Some(function)) {
     val typeArgText = function.element match {
       case owner: ScTypeParametersOwner if owner.typeParameters.nonEmpty =>
-        owner.typeParameters.map(tp => function.substitutor(TypeParameterType(tp))).map(t => textOf(t.removeAliasDefinitionsIn(place))).mkString("[", ", ", "]")
+        owner.typeParameters.map(tp => function.substitutor(TypeParameterType(tp))).map(t => textOf(t.removeAliasDefinitionsIn(place), isElement = false)).mkString("[", ", ", "]")
       case _ => ""
     }
     textOfReferenceTo(function, place) + (if (function.element.is[ScFunction]) "" else ".apply") +
@@ -427,7 +427,7 @@ private class ClassPrinter(isScala3: Boolean, extendsSeparator: String = " ", wi
         inlining(Some(arg)) {
           val typeArgText = arg.element match {
             case owner: ScTypeParametersOwner if owner.typeParameters.nonEmpty =>
-              owner.typeParameters.map(tp => arg.substitutor(TypeParameterType(tp))).map(t => textOf(t.removeAliasDefinitionsIn(place))).mkString("[", ", ", "]")
+              owner.typeParameters.map(tp => arg.substitutor(TypeParameterType(tp))).map(t => textOf(t.removeAliasDefinitionsIn(place), isElement = false)).mkString("[", ", ", "]")
             case _ => ""
           }
           val prefix = textOfReferenceTo(arg, place)
@@ -502,7 +502,7 @@ private class ClassPrinter(isScala3: Boolean, extendsSeparator: String = " ", wi
   private def textOfClause(clause: InvocationDetails.ArgumentClause, call: InvocationDetails, indent: String): String =
     clause match {
       case clause: InvocationDetails.TypeClause =>
-        clause.arguments.map(argument => textOf(typeOfArgument(argument, call))).mkString("[", ", ", "]")
+        clause.arguments.map(argument => textOf(typeOfArgument(argument, call), isElement = false)).mkString("[", ", ", "]") // But type arguments might be explicit
       case clause: InvocationDetails.ValueClause =>
         val using = if (isImplicitClause(clause.target)) "using " else ""
         val arguments = clause.arguments.filterNot(isDefaultArgument).map(_._1)
@@ -524,7 +524,7 @@ private class ClassPrinter(isScala3: Boolean, extendsSeparator: String = " ", wi
   private def textOfTuple(arguments: Seq[ScExpression], indent: String): String =
     if (arguments.isEmpty) "()"
     else {
-      val types = arguments.map(e => e.`type`().map(t => textOf(t.removeAliasDefinitionsIn(e))).getOrElse("NotInferred"))
+      val types = arguments.map(e => e.`type`().map(t => textOf(t.removeAliasDefinitionsIn(e), isElement = false)).getOrElse("NotInferred"))
       "scala.Tuple" + arguments.size + ".apply" + types.mkString("[", ", ", "]") +
         arguments.map(textOfExpression(_, indent)).mkString("(", ", ", ")")
     }
@@ -572,7 +572,7 @@ private class ClassPrinter(isScala3: Boolean, extendsSeparator: String = " ", wi
     call.argumentClauses.collect {
       case clause: InvocationDetails.EtaExpandedClause =>
         val parameters = etaParameterNames(clause).zip(clause.parameters).map { case (name, parameter) =>
-          name + ": " + textOf(parameter.paramType.removeAliasDefinitionsIn(call.origin))
+          name + ": " + textOf(parameter.paramType.removeAliasDefinitionsIn(call.origin), isElement = false)
         }
         val arrow = if (isImplicitClause(clause.target)) " ?=> " else " => "
         parameters.mkString("(", ", ", ")") + arrow
@@ -613,7 +613,7 @@ private class ClassPrinter(isScala3: Boolean, extendsSeparator: String = " ", wi
     val keyword = if (v.is[ScValue]) "val " else "var "
     val symbolType = symbol.`type`()
     val name = normalized(symbol.name)
-    val tpe = spaceAfter(name) + ": " + textOf(if (v.typeElement.isDefined) symbolType else symbolType.map(_.removeAliasDefinitionsIn(v)))
+    val tpe = spaceAfter(name) + ": " + textOf(if (v.typeElement.isDefined) symbolType else symbolType.map(_.removeAliasDefinitionsIn(v)), isElement = v.typeElement.isDefined)
     val rhs = v match {
       case ScValueOrVariableDefinition.withExpr(expr) =>
         val expression = normalized(expr)
@@ -637,7 +637,7 @@ private class ClassPrinter(isScala3: Boolean, extendsSeparator: String = " ", wi
       val tps = if (t.typeParameters.isEmpty) "" else t.typeParameters.map(textOf).mkString("[", ", ", "]")
       val bounds = textOfBoundsIn(t)
       val rhs = t match {
-        case definition: ScTypeAliasDefinition if !(normalize && definition.isOpaque) => " = " + textOf(definition.aliasedType)
+        case definition: ScTypeAliasDefinition if !(normalize && definition.isOpaque) => " = " + textOf(definition.aliasedType, isElement = true)
         case _ => ""
       }
       annotations + "\n" + indent + "  " + modifiers + "type " + name + tps + bounds + rhs + "\n"
@@ -649,13 +649,13 @@ private class ClassPrinter(isScala3: Boolean, extendsSeparator: String = " ", wi
     val name = normalized(p.name)
     val clauses = p.typeParametersClause.map(_.typeParameters.map(textOf).mkString("[", ", ", "]")).mkString
     val typeBounds = textOfBoundsIn(p)
-    val contextBound = p.contextBound.map(t => ": " + textOf(t)).mkString
+    val contextBound = p.contextBound.map(t => ": " + textOf(t, isElement = true)).mkString
     (if (annotations.isEmpty) "" else annotations + " ") + variance + name + clauses + typeBounds + contextBound
   }
 
   private def textOfBoundsIn(o: ScTypeBoundsOwner): String = {
-    val lower = o.lowerTypeElement.flatMap(_.`type`().toOption).map(textOf(_)).filter(_ != "scala.Nothing").map(" >: " + _).getOrElse("")
-    val upper = o.upperTypeElement.flatMap(_.`type`().toOption).map(textOf(_)).filter(_ != "scala.Any").map(" <: " + _).getOrElse("")
+    val lower = o.lowerTypeElement.flatMap(_.`type`().toOption).map(textOf(_, isElement = true)).filter(_ != "scala.Nothing").map(" >: " + _).getOrElse("")
+    val upper = o.upperTypeElement.flatMap(_.`type`().toOption).map(textOf(_, isElement = true)).filter(_ != "scala.Any").map(" <: " + _).getOrElse("")
     lower + upper
   }
 
@@ -704,7 +704,7 @@ private class ClassPrinter(isScala3: Boolean, extendsSeparator: String = " ", wi
       else ""
     val name = normalized(p.name)
     val byName = if (p.isCallByNameParameter) "=> " else ""
-    val tpe = textOf(p.`type`())
+    val tpe = textOf(p.`type`(), isElement = true)
     val isAnonymous = p.isAnonymous
     val repeated = if (p.isRepeatedParameter) "*" else ""
     val default = p.getActualDefaultExpression.map(" = " + textOfExpression(_, "")).getOrElse("")
@@ -780,18 +780,18 @@ private class ClassPrinter(isScala3: Boolean, extendsSeparator: String = " ", wi
     case _ => false
   }
 
-  private def textOf(tpe: ScType, parens: Int = 0): String = (tpe match {
+  private def textOf(tpe: ScType, parens: Int = 0, isElement: Boolean): String = (tpe match {
     case FunctionType(_, _) if !tpe.isAliasType && parens > 0 => "(" + tpe.canonicalText + ")"
 //    case AliasType(ta, _, _) => ta.containingClass.name + ".this." + ta.name
     case _ =>
-      tpe.canonicalText(context)
+      tpe.typeSystem.canonicalText(tpe, context, sortAndOrTypes = !isElement) // Prevent fluctuations in inferred types, #SCL-26069
   }).replace("_root_.", "")
 
   private val context = TypePresentationContext.emptyContextIn(isScala3)
 
-  private def textOf(tr: TypeResult): String = tr match {
+  private def textOf(tr: TypeResult, isElement: Boolean): String = tr match {
     case Left(f) => f.toString
-    case Right(t) => textOf(t)
+    case Right(t) => textOf(t, isElement = isElement)
   }
 
   // Should be part of .name, SCL-21919

@@ -37,7 +37,7 @@ trait TypePresentation {
     typeText(`type`, renderer, PresentationOptions.Default)(using tpc, context)
   }
 
-  final def canonicalText(`type`: ScType, tpc: TypePresentationContext)(implicit context: Context): String = {
+  final def canonicalText(`type`: ScType, tpc: TypePresentationContext, sortAndOrTypes: Boolean = false)(implicit context: Context): String = {
     val renderer: NameRenderer = new NameRenderer {
       override def renderName(e: PsiNamedElement): String = renderNameImpl(e, withPoint = false)
       override def renderNameWithPoint(e: PsiNamedElement): String = renderNameImpl(e, withPoint = true)
@@ -69,7 +69,7 @@ trait TypePresentation {
         if (res.nonEmpty && withPoint) res + "." else res
       }
     }
-    typeText(`type`, renderer, PresentationOptions(renderStdTypes = ScalaApplicationSettings.PRECISE_TEXT, canonicalForm = true))(using tpc, context)
+    typeText(`type`, renderer, PresentationOptions(renderStdTypes = ScalaApplicationSettings.PRECISE_TEXT, canonicalForm = true, sortAndOrTypes = sortAndOrTypes))(using tpc, context)
   }
 }
 
@@ -88,7 +88,8 @@ object TypePresentation {
     renderProjectionTypeName: Boolean = false,
     renderStdTypes: Boolean = false,
     renderInfixType: Boolean = false,
-    canonicalForm: Boolean = false // Canonical renderer is sometimes not enough, SCL-21183
+    canonicalForm: Boolean = false, // Canonical renderer is sometimes not enough, SCL-21183
+    sortAndOrTypes: Boolean = true // Prevent fluctuations in inferred types, #SCL-26069
   )
 
   object PresentationOptions {
