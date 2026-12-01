@@ -91,24 +91,24 @@ class CatsEffectSemanticTest extends SemanticTestBase("org.typelevel" %% "cats-e
     cats.effect.kernel.instances.AllInstances
     //cats.effect.kernel.instances.GenSpawnInstances
     cats.effect.kernel.syntax.AllSyntax
-    //cats.effect.kernel.syntax.AsyncOps
+    cats.effect.kernel.syntax.AsyncOps
     cats.effect.kernel.syntax.AsyncSyntax
-    //cats.effect.kernel.syntax.ClockOps
+    cats.effect.kernel.syntax.ClockOps
     cats.effect.kernel.syntax.ClockSyntax
-    //cats.effect.kernel.syntax.ConcurrentParSequenceNOps
-    //cats.effect.kernel.syntax.ConcurrentParTraverseNOps
-    //cats.effect.kernel.syntax.EffectResourceOps
-    //cats.effect.kernel.syntax.GenConcurrentOps_
+    cats.effect.kernel.syntax.ConcurrentParSequenceNOps
+    cats.effect.kernel.syntax.ConcurrentParTraverseNOps
+    cats.effect.kernel.syntax.EffectResourceOps
+    cats.effect.kernel.syntax.GenConcurrentOps_
     cats.effect.kernel.syntax.GenConcurrentSyntax
-    //cats.effect.kernel.syntax.GenSpawnOps
-    //cats.effect.kernel.syntax.GenSpawnOps_
+    cats.effect.kernel.syntax.GenSpawnOps
+    cats.effect.kernel.syntax.GenSpawnOps_
     //cats.effect.kernel.syntax.GenSpawnSyntax
-    //cats.effect.kernel.syntax.GenTemporalOps
+    cats.effect.kernel.syntax.GenTemporalOps
     cats.effect.kernel.syntax.GenTemporalOpsCompanionCompat
-    //cats.effect.kernel.syntax.GenTemporalOps_
+    cats.effect.kernel.syntax.GenTemporalOps_
     cats.effect.kernel.syntax.GenTemporalOps_CompanionCompat
     //cats.effect.kernel.syntax.GenTemporalSyntax
-    //cats.effect.kernel.syntax.MonadCancelOps
+    cats.effect.kernel.syntax.MonadCancelOps
     //cats.effect.kernel.syntax.MonadCancelOps_
     //cats.effect.kernel.syntax.MonadCancelSyntax
     cats.effect.kernel.syntax.ResourceSyntax
@@ -155,9 +155,9 @@ class CatsEffectSemanticTest extends SemanticTestBase("org.typelevel" %% "cats-e
     //cats.effect.std.internal.BinomialHeap
     cats.effect.std.internal.BinomialTree
     cats.effect.std.syntax.AllSyntax
-    //cats.effect.std.syntax.BackpressureOps
+    cats.effect.std.syntax.BackpressureOps
     cats.effect.std.syntax.BackpressureSyntax
-    //cats.effect.std.syntax.SupervisorOps
+    cats.effect.std.syntax.SupervisorOps
     cats.effect.std.syntax.SupervisorSyntax
     cats.effect.std.unsafe.BoundedQueue
     cats.effect.std.unsafe.BoundedQueueSink

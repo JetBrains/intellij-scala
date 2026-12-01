@@ -237,7 +237,7 @@ class ScalazCoreSemanticTest extends SemanticTestBase("org.scalaz" %% "scalaz-co
     //scalaz.EitherTNondeterminism
     //scalaz.EitherTPlus
     scalaz.EitherTTraverse
-    //scalaz.EmptyDequeue
+    scalaz.EmptyDequeue
     //scalaz.Endo
     //scalaz.EndoByName
     //scalaz.EndoByNameInstances
@@ -302,7 +302,7 @@ class ScalazCoreSemanticTest extends SemanticTestBase("org.scalaz" %% "scalaz-co
     scalaz.IListInstance0
     //scalaz.IListInstances
     scalaz.IListOrder
-    //scalaz.INil
+    scalaz.INil
     //scalaz.ISet
     scalaz.ISetEqual
     //scalaz.ISetInstances
@@ -512,7 +512,7 @@ class ScalazCoreSemanticTest extends SemanticTestBase("org.scalaz" %% "scalaz-co
     //scalaz.LazyEitherTPlus
     scalaz.LazyEitherTTraverse
     scalaz.LazyLeft
-    //scalaz.LazyNone
+    scalaz.LazyNone
     //scalaz.LazyOption
     //scalaz.LazyOptionInstances
     //scalaz.LazyOptionT
@@ -898,7 +898,7 @@ class ScalazCoreSemanticTest extends SemanticTestBase("org.scalaz" %% "scalaz-co
     scalaz.UnwriterTTraverse
     //scalaz.Unzip
     //scalaz.Validation
-    //scalaz.ValidationFlatMap
+    scalaz.ValidationFlatMap
     scalaz.ValidationInstances
     scalaz.ValidationInstances0
     //scalaz.ValidationInstances1
@@ -1142,64 +1142,64 @@ class ScalazCoreSemanticTest extends SemanticTestBase("org.scalaz" %% "scalaz-co
     scalaz.std.vector
     //scalaz.syntax.AlignOps
     //scalaz.syntax.AlignSyntax
-    //scalaz.syntax.AltOps
+    scalaz.syntax.AltOps
     //scalaz.syntax.AltSyntax
     scalaz.syntax.ApplicativeBuilder
-    //scalaz.syntax.ApplicativeErrorOps
+    scalaz.syntax.ApplicativeErrorOps
     //scalaz.syntax.ApplicativeErrorSyntax
-    //scalaz.syntax.ApplicativeOps
-    //scalaz.syntax.ApplicativePlusOps
+    scalaz.syntax.ApplicativeOps
+    scalaz.syntax.ApplicativePlusOps
     //scalaz.syntax.ApplicativePlusSyntax
     //scalaz.syntax.ApplicativeSyntax
     //scalaz.syntax.ApplyOps
     //scalaz.syntax.ApplySyntax
-    //scalaz.syntax.ArrowOps
+    scalaz.syntax.ArrowOps
     //scalaz.syntax.ArrowSyntax
-    //scalaz.syntax.AssociativeOps
+    scalaz.syntax.AssociativeOps
     //scalaz.syntax.AssociativeSyntax
-    //scalaz.syntax.BandOps
+    scalaz.syntax.BandOps
     //scalaz.syntax.BandSyntax
     //scalaz.syntax.BifoldableOps
     //scalaz.syntax.BifoldableSyntax
     //scalaz.syntax.BifunctorOps
     //scalaz.syntax.BifunctorSyntax
     //scalaz.syntax.BindOps
-    //scalaz.syntax.BindRecOps
+    scalaz.syntax.BindRecOps
     //scalaz.syntax.BindRecSyntax
     //scalaz.syntax.BindSyntax
-    //scalaz.syntax.BitraverseOps
+    scalaz.syntax.BitraverseOps
     //scalaz.syntax.BitraverseSyntax
-    //scalaz.syntax.CatchableOps
+    scalaz.syntax.CatchableOps
     //scalaz.syntax.CatchableSyntax
-    //scalaz.syntax.CategoryOps
+    scalaz.syntax.CategoryOps
     //scalaz.syntax.CategorySyntax
-    //scalaz.syntax.ChoiceOps
+    scalaz.syntax.ChoiceOps
     //scalaz.syntax.ChoiceSyntax
-    //scalaz.syntax.CobindOps
+    scalaz.syntax.CobindOps
     //scalaz.syntax.CobindSyntax
-    //scalaz.syntax.ComonadOps
+    scalaz.syntax.ComonadOps
     //scalaz.syntax.ComonadSyntax
-    //scalaz.syntax.ComposeOps
+    scalaz.syntax.ComposeOps
     //scalaz.syntax.ComposeSyntax
     scalaz.syntax.ConstOps
     scalaz.syntax.ContTOps
-    //scalaz.syntax.ContravariantOps
+    scalaz.syntax.ContravariantOps
     //scalaz.syntax.ContravariantSyntax
-    //scalaz.syntax.CozipOps
+    scalaz.syntax.CozipOps
     //scalaz.syntax.CozipSyntax
-    //scalaz.syntax.DecidableOps
+    scalaz.syntax.DecidableOps
     //scalaz.syntax.DecidableSyntax
-    //scalaz.syntax.DistributiveOps
+    scalaz.syntax.DistributiveOps
     //scalaz.syntax.DistributiveSyntax
-    //scalaz.syntax.DivideOps
+    scalaz.syntax.DivideOps
     //scalaz.syntax.DivideSyntax
-    //scalaz.syntax.DivisibleOps
+    scalaz.syntax.DivisibleOps
     //scalaz.syntax.DivisibleSyntax
     scalaz.syntax.EitherOps
     scalaz.syntax.EitherTOps
-    //scalaz.syntax.EnumOps
+    scalaz.syntax.EnumOps
     //scalaz.syntax.EnumSyntax
-    //scalaz.syntax.EqualOps
+    scalaz.syntax.EqualOps
     //scalaz.syntax.EqualSyntax
     //scalaz.syntax.Foldable1Ops
     //scalaz.syntax.Foldable1Syntax
@@ -1208,28 +1208,28 @@ class ScalazCoreSemanticTest extends SemanticTestBase("org.scalaz" %% "scalaz-co
     //scalaz.syntax.FunctorOps
     //scalaz.syntax.FunctorSyntax
     scalaz.syntax.IdOps
-    //scalaz.syntax.InvariantAltOps
+    scalaz.syntax.InvariantAltOps
     //scalaz.syntax.InvariantAltSyntax
-    //scalaz.syntax.InvariantApplicativeOps
+    scalaz.syntax.InvariantApplicativeOps
     //scalaz.syntax.InvariantApplicativeSyntax
-    //scalaz.syntax.InvariantFunctorOps
+    scalaz.syntax.InvariantFunctorOps
     //scalaz.syntax.InvariantFunctorSyntax
-    //scalaz.syntax.IsContravariantOps
+    scalaz.syntax.IsContravariantOps
     //scalaz.syntax.IsContravariantSyntax
-    //scalaz.syntax.IsCovariantOps
+    scalaz.syntax.IsCovariantOps
     //scalaz.syntax.IsCovariantSyntax
-    //scalaz.syntax.IsEmptyOps
+    scalaz.syntax.IsEmptyOps
     //scalaz.syntax.IsEmptySyntax
     //scalaz.syntax.KleisliFAOps
     //scalaz.syntax.KleisliIdOps
     scalaz.syntax.MaybeOps
     scalaz.syntax.MonadErrorIdOps
-    //scalaz.syntax.MonadErrorOps
+    scalaz.syntax.MonadErrorOps
     //scalaz.syntax.MonadErrorSyntax
     //scalaz.syntax.MonadListenOps
     scalaz.syntax.MonadListenSyntax
     //scalaz.syntax.MonadOps
-    //scalaz.syntax.MonadPlusOps
+    scalaz.syntax.MonadPlusOps
     //scalaz.syntax.MonadPlusSyntax
     //scalaz.syntax.MonadSyntax
     //scalaz.syntax.MonadTellOps
@@ -1238,36 +1238,36 @@ class ScalazCoreSemanticTest extends SemanticTestBase("org.scalaz" %% "scalaz-co
     //scalaz.syntax.MonoidOps
     //scalaz.syntax.MonoidSyntax
     scalaz.syntax.NelOps
-    //scalaz.syntax.NondeterminismOps
+    scalaz.syntax.NondeterminismOps
     //scalaz.syntax.NondeterminismSyntax
     scalaz.syntax.Ops
-    //scalaz.syntax.OptionalOps
+    scalaz.syntax.OptionalOps
     //scalaz.syntax.OptionalSyntax
-    //scalaz.syntax.OrderOps
+    scalaz.syntax.OrderOps
     //scalaz.syntax.OrderSyntax
-    //scalaz.syntax.PlusEmptyOps
+    scalaz.syntax.PlusEmptyOps
     //scalaz.syntax.PlusEmptySyntax
-    //scalaz.syntax.PlusOps
+    scalaz.syntax.PlusOps
     //scalaz.syntax.PlusSyntax
-    //scalaz.syntax.ProChoiceOps
+    scalaz.syntax.ProChoiceOps
     //scalaz.syntax.ProChoiceSyntax
-    //scalaz.syntax.ProfunctorOps
+    scalaz.syntax.ProfunctorOps
     //scalaz.syntax.ProfunctorSyntax
     scalaz.syntax.ReducerOps
-    //scalaz.syntax.SemiLatticeOps
+    scalaz.syntax.SemiLatticeOps
     //scalaz.syntax.SemiLatticeSyntax
-    //scalaz.syntax.SemigroupOps
+    scalaz.syntax.SemigroupOps
     //scalaz.syntax.SemigroupSyntax
-    //scalaz.syntax.ShowOps
+    scalaz.syntax.ShowOps
     //scalaz.syntax.ShowSyntax
-    //scalaz.syntax.SplitOps
+    scalaz.syntax.SplitOps
     //scalaz.syntax.SplitSyntax
     scalaz.syntax.StateOps
     scalaz.syntax.StrictTreeOps
-    //scalaz.syntax.StrongOps
+    scalaz.syntax.StrongOps
     //scalaz.syntax.StrongSyntax
     //scalaz.syntax.Syntaxes
-    //scalaz.syntax.TagOps
+    scalaz.syntax.TagOps
     scalaz.syntax.TheseOps
     scalaz.syntax.ThesePairOps
     //scalaz.syntax.ToAlignOps
@@ -1447,19 +1447,19 @@ class ScalazCoreSemanticTest extends SemanticTestBase("org.scalaz" %% "scalaz-co
     //scalaz.syntax.ToZipOps
     //scalaz.syntax.ToZipOps0
     //scalaz.syntax.ToZipOpsU
-    //scalaz.syntax.Traverse1Ops
+    scalaz.syntax.Traverse1Ops
     //scalaz.syntax.Traverse1Syntax
     //scalaz.syntax.TraverseOps
     //scalaz.syntax.TraverseSyntax
     scalaz.syntax.TreeOps
-    //scalaz.syntax.UnzipOps
+    scalaz.syntax.UnzipOps
     //scalaz.syntax.UnzipSyntax
     scalaz.syntax.ValidationOps
     scalaz.syntax.WriterOps
-    //scalaz.syntax.ZipOps
+    scalaz.syntax.ZipOps
     //scalaz.syntax.ZipSyntax
     scalaz.syntax.std.BooleanOps
-    //scalaz.syntax.std.BooleanOps2
+    scalaz.syntax.std.BooleanOps2
     scalaz.syntax.std.EitherOps
     //scalaz.syntax.std.Function1Ops
     //scalaz.syntax.std.Function2Ops
@@ -1468,7 +1468,7 @@ class ScalazCoreSemanticTest extends SemanticTestBase("org.scalaz" %% "scalaz-co
     scalaz.syntax.std.MapOps
     scalaz.syntax.std.OptionIdOps
     //scalaz.syntax.std.OptionOps
-    //scalaz.syntax.std.OptionOps2
+    scalaz.syntax.std.OptionOps2
     scalaz.syntax.std.SortedMapOps
     scalaz.syntax.std.StreamOps
     scalaz.syntax.std.StringOps

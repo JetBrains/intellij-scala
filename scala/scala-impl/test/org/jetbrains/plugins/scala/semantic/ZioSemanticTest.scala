@@ -158,7 +158,7 @@ class ZioSemanticTest extends SemanticTestBase("dev.zio" %% "zio" % "2.1.23")("z
     zio.internal.Platform
     //zio.internal.PlatformSpecific
     //zio.internal.RingBuffer
-    //zio.internal.RingBufferArb
+    zio.internal.RingBufferArb
     zio.internal.RingBufferPow2
     //zio.internal.Signal
     //zio.internal.SingleThreadedRingBuffer

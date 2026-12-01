@@ -87,7 +87,7 @@ class AkkaStreamSemanticTest extends SemanticTestBase("com.typesafe.akka" %% "ak
     akka.stream.IgnoreComplete
     akka.stream.InPort
     akka.stream.InitialTimeoutException
-    //akka.stream.Inlet
+    akka.stream.Inlet
     //akka.stream.InvalidPartnerActorException
     //akka.stream.InvalidSequenceNumberException
     akka.stream.KillSwitch
@@ -98,7 +98,7 @@ class AkkaStreamSemanticTest extends SemanticTestBase("com.typesafe.akka" %% "ak
     akka.stream.MaterializerLoggingProvider
     akka.stream.NeverMaterializedException
     akka.stream.OutPort
-    //akka.stream.Outlet
+    akka.stream.Outlet
     akka.stream.OverflowStrategies
     //akka.stream.OverflowStrategy
     akka.stream.QueueCompletionResult

@@ -119,7 +119,7 @@ class AkkaActorTypedSemanticTest extends SemanticTestBase("com.typesafe.akka" %%
     //akka.actor.typed.internal.receptionist.Platform
     akka.actor.typed.internal.receptionist.ReceptionistBehaviorProvider
     //akka.actor.typed.internal.receptionist.ReceptionistImpl
-    //akka.actor.typed.internal.receptionist.ReceptionistMessages
+    akka.actor.typed.internal.receptionist.ReceptionistMessages
     akka.actor.typed.internal.receptionist.ServiceKeySerializer
     //akka.actor.typed.internal.routing.GroupRouterBuilder
     akka.actor.typed.internal.routing.GroupRouterHelper

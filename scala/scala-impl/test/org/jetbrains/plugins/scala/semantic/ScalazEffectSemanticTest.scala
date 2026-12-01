@@ -63,17 +63,17 @@ class ScalazEffectSemanticTest extends SemanticTestBase("org.scalaz" %% "scalaz-
     scalaz.syntax.effect.EffectSyntax
     scalaz.syntax.effect.EffectSyntaxes
     //scalaz.syntax.effect.IdOps
-    //scalaz.syntax.effect.LiftControlIOOps
+    scalaz.syntax.effect.LiftControlIOOps
     //scalaz.syntax.effect.LiftControlIOSyntax
-    //scalaz.syntax.effect.LiftIOOps
+    scalaz.syntax.effect.LiftIOOps
     //scalaz.syntax.effect.LiftIOSyntax
     scalaz.syntax.effect.MonadCatchIOOps
     scalaz.syntax.effect.MonadCatchIOSyntax
-    //scalaz.syntax.effect.MonadControlIOOps
+    scalaz.syntax.effect.MonadControlIOOps
     //scalaz.syntax.effect.MonadControlIOSyntax
-    //scalaz.syntax.effect.MonadIOOps
+    scalaz.syntax.effect.MonadIOOps
     //scalaz.syntax.effect.MonadIOSyntax
-    //scalaz.syntax.effect.ResourceOps
+    scalaz.syntax.effect.ResourceOps
     //scalaz.syntax.effect.ResourceSyntax
     scalaz.syntax.effect.ToAllEffectTypeClassOps
     scalaz.syntax.effect.ToIdOps

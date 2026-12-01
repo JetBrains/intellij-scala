@@ -334,7 +334,7 @@ class PlaySemanticTest extends SemanticTestBase("com.typesafe.play" %% "play" % 
     //play.api.libs.streams.StrictAccumulator
     //play.api.libs.typedmap.DefaultTypedMap
     play.api.libs.typedmap.TypedEntry
-    //play.api.libs.typedmap.TypedKey
+    play.api.libs.typedmap.TypedKey
     //play.api.libs.typedmap.TypedMap
     play.api.mvc.AbstractController
     play.api.mvc.AcceptExtractors

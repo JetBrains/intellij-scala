@@ -170,18 +170,20 @@ object SourceCode {
         else this += highlightKeyword("class ") += highlightType(quoted(name))
 
         if (!flags.is(Flags.Module)) {
-          if (constr.symbol.flags.is(Flags.Private) || constr.symbol.flags.is(Flags.Protected) || constr.symbol.privateWithin.isDefined || constr.symbol.protectedWithin.isDefined) {
-            this += " "
-            printProtectedOrPrivate(constr)
-          }
           val contextBounds: List[ValDef] = paramss.flatMap {
             case TermParamClause(params) => params.collect { case ContextBound(param) => param }
             case TypeParamClause(_) => Seq.empty
           }
           var n = 1
+          var modifiersPrinted = false
           for paramClause <- paramss do
             paramClause match
               case TermParamClause(params) =>
+                if (!modifiersPrinted && (constr.symbol.flags.is(Flags.Private) || constr.symbol.flags.is(Flags.Protected) || constr.symbol.privateWithin.isDefined || constr.symbol.protectedWithin.isDefined)) {
+                  this += " "
+                  printProtectedOrPrivate(constr)
+                  modifiersPrinted = true
+                }
                 if (params.nonEmpty || flags.is(Flags.Case)) printMethdArgsDefs(params, n, contextBounds, Some(cdef))
                 n += params.length
               case TypeParamClause(params) =>

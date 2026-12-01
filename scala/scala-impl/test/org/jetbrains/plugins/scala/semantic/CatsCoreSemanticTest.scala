@@ -1091,7 +1091,7 @@ class CatsCoreSemanticTest extends SemanticTestBase("org.typelevel" %% "cats-cor
     cats.syntax.NestedIdOps
     cats.syntax.NestedReducibleOps
     cats.syntax.NestedSyntax
-    //cats.syntax.NonEmptyAlternativeOps
+    cats.syntax.NonEmptyAlternativeOps
     cats.syntax.NonEmptyAlternativeSyntax
     cats.syntax.NonEmptyParallelApOps
     cats.syntax.NonEmptyParallelApplyOps
