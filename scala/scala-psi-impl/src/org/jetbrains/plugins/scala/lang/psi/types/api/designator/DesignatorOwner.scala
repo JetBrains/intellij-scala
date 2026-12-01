@@ -9,7 +9,7 @@ import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.ScObject
 import org.jetbrains.plugins.scala.lang.psi.types.api.{TypeParameter, ValueType}
 import org.jetbrains.plugins.scala.lang.psi.types.nonvalue.ScTypePolymorphicType
 import org.jetbrains.plugins.scala.lang.psi.types.recursiveUpdate.ScSubstitutor
-import org.jetbrains.plugins.scala.lang.psi.types.{AliasType, Context, ScType}
+import org.jetbrains.plugins.scala.lang.psi.types.{AliasType, Context, ScMatchType, ScType}
 import org.jetbrains.plugins.scala.project.ProjectContext
 
 trait DesignatorOwner extends ValueType {
@@ -39,7 +39,13 @@ trait DesignatorOwner extends ValueType {
   protected def calculateAliasTypeAux(actualElement: PsiElement, subst: ScSubstitutor)(implicit context: Context): Option[AliasType] = {
     actualElement match {
       case ta: ScTypeAlias if ta.typeParameters.isEmpty =>
-        Some(AliasType(ta, ta.lowerBound.map(subst), ta.upperBound.map(subst), ta.isEffectivelyOpaque))
+        val lower = ta.lowerBound.map(subst)
+        val upper = ta.upperBound.map(subst)
+        if (ta.isDefinition && !ta.isEffectivelyOpaque) {
+          // the body of a match type alias is the reduced match type, if it can be reduced
+          val reduced = ScMatchType.reducedAliasBody(lower, this)
+          Some(AliasType(ta, reduced, if (reduced eq lower) upper else reduced, effectivelyOpaque = false))
+        } else Some(AliasType(ta, lower, upper, ta.isEffectivelyOpaque))
       case ta: ScTypeAlias => //higher kind case
         ta match {
           case ta: ScTypeAliasDefinition if !ta.isEffectivelyOpaque => //hack for simple cases, it doesn't cover more complicated examples

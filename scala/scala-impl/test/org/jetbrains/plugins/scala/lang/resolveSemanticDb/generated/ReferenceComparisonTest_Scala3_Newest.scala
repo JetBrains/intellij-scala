@@ -33,7 +33,7 @@ final class ReferenceComparisonTest_Scala3_Newest_Part1 extends ReferenceCompari
   def test_8905_2(): Unit = doTest("8905-2", true)
   def test_9239(): Unit = doTest("9239", true) // #matchType
   def test_9623(): Unit = doTest("9623", true) // #matchType
-  def test_9675(): Unit = doTest("9675", false) // #matchType
+  def test_9675(): Unit = doTest("9675", true) // #matchType
   def test_9871(): Unit = doTest("9871", true) // #matchType
   def test_9890(): Unit = doTest("9890", false) // #matchType, #intersectionType, #typeLambda
   def test_10077(): Unit = doTest("10077", true) // #typeLambda, #matchType
@@ -1374,7 +1374,7 @@ final class ReferenceComparisonTest_Scala3_Newest_Part13 extends ReferenceCompar
   def test_i12091(): Unit = doTest("i12091", true)
   def test_i12112(): Unit = doTest("i12112", true) // #export
   def test_i12126(): Unit = doTest("i12126", false) // #extension, #opaque, #typeLambda, #givenImport
-  def test_i12127(): Unit = doTest("i12127", false)
+  def test_i12127(): Unit = doTest("i12127", true)
   def test_i12133(): Unit = doTest("i12133", true) // #extension
   def test_i12140(): Unit = doTest("i12140", false) // #spliced/quoted
   def test_i12141(): Unit = doTest("i12141", true) // #intersectionType
@@ -3794,7 +3794,7 @@ final class ReferenceComparisonTest_Scala3_Newest_Part36 extends ReferenceCompar
   def test_tryTyping(): Unit = doTest("tryTyping", true)
   def test_tryWithoutHandler(): Unit = doTest("tryWithoutHandler", true)
   def test_tuple_deconstruct_upcast(): Unit = doTest("tuple-deconstruct-upcast", true)
-  def test_tuple_filter(): Unit = doTest("tuple-filter", false) // #matchType
+  def test_tuple_filter(): Unit = doTest("tuple-filter", true) // #matchType
   def test_tuple_flatmap(): Unit = doTest("tuple-flatmap", true) // #typeLambda
   def test_tuple_fold(): Unit = doTest("tuple-fold", true) // #intersectionType, #typeLambda
   def test_tuple_isMappedBy(): Unit = doTest("tuple-isMappedBy", true) // #typeLambda

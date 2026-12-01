@@ -5,6 +5,7 @@ import com.intellij.openapi.components.Service
 import com.intellij.openapi.project.Project
 import com.intellij.psi.PsiClass
 import org.jetbrains.plugins.scala.extensions.PsiClassExt
+import org.jetbrains.plugins.scala.lang.psi.api.statements.ScTypeAliasDeclaration
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.ScTrait
 import org.jetbrains.plugins.scala.lang.psi.impl.toplevel.typedef.MixinNodes
 import org.jetbrains.plugins.scala.lang.psi.types.ScMatchType.MatchTypeCase
@@ -103,11 +104,91 @@ object ScMatchType {
 
   def clearReductionCache(project: Project): Unit = reductionCache(project).clear()
 
+  private final val NoReduction = -1
+
+  /** Set while a reduction failure is described: alias applications are not reduced meanwhile, see [[failureText]]. */
+  private final val DescribingFailure = scala.Int.MaxValue
+
+  /**
+   * The depth of the reduction in progress on this thread, [[NoReduction]] if there is none. A reduction started by
+   * [[reduce]] is at depth 0, a nested one ([[reduceNested]]) is one level deeper than the reduction in progress.
+   */
+  private val currentReductionDepth: ThreadLocal[Int] = ThreadLocal.withInitial(() => NoReduction)
+
+  /**
+   * The body of an applied type alias definition, reduced if it is a match type that can be reduced, as dotc's
+   * `tryNormalize` does when it looks through an applied type: dealiasing `Tuple.Map[Tuple1[A], F]` gives
+   * `F[A] *: Tuple.Map[EmptyTuple, F]`, not the match type. A match type that is stuck, or that reduces to the alias
+   * application itself, is kept.
+   *
+   * Only a match type on a ground scrutinee is reduced here; on an abstract one, reduction is left to the callers
+   * that reduce explicitly, since [[reduce]] is not always right about it: dotc keeps `NamedTuple.Names[X]` stuck
+   * for an abstract `X`, while [[reduce]] matches `X` against `NamedTuple[n, _]` and yields the pattern variable `n`.
+   *
+   * An alias expanded during a reduction, e.g. in its result, is reduced one level deeper than it, as a match type in
+   * its result is ([[reduceNested]]), instead of starting a new reduction. A recursive alias such as
+   * `type Rec[A] = A match { case String => Opt[Rec[String]] }` then exceeds the depth limit, which fails the reduction
+   * in progress. The match types are fresh instances at each level (their cases are closures), so a guard keyed by
+   * them would not stop the recursion.
+   *
+   * @param application the alias application whose body this is
+   */
+  def reducedAliasBody(body: TypeResult, application: ScType)(implicit context: Context): TypeResult = body match {
+    case Right(mt: ScMatchType) if currentReductionDepth.get != DescribingFailure && isGround(mt.scrutinee) =>
+      val redex =
+        if (currentReductionDepth.get == NoReduction) mt.reduce
+        else                                          reduceNested(mt)
+
+      redex match {
+        case Right(redex) if redex != application => Right(redex)
+        case _                                    => body
+      }
+    case _ => body
+  }
+
+  private def withReductionDepth[T](depth: Int)(body: => T): T = {
+    val enclosingDepth = currentReductionDepth.get
+    currentReductionDepth.set(depth)
+    try body
+    finally currentReductionDepth.set(enclosingDepth)
+  }
+
+  /**
+   * Reduces a match type met during the reduction in progress, e.g. in its result, one level deeper than it.
+   * Exceeding the depth limit fails the reduction started by [[reduce]].
+   */
+  private def reduceNested(mt: ScMatchType)(implicit context: Context): TypeResult = {
+    val depth = currentReductionDepth.get + 1
+    if (depth >= maxRecursionDepth) throw new MaximumRecursionDepthExceeded
+    withReductionDepth(depth)(reduceCases(mt))
+  }
+
+  /**
+   * The text of a type in a reduction failure message. The presentation looks through aliases (`FunctionType`), which
+   * reduces the applications of match type aliases in the type; the failure of a reduction, e.g. of a recursive alias,
+   * must not start another one, so they are not reduced meanwhile.
+   */
+  private def failureText(tpe: ScType): String = withReductionDepth(DescribingFailure)(tpe.canonicalText)
+
+  /**
+   * No type parameters, inference variables, existential arguments or abstract type members. An opaque type, which
+   * is a declaration outside its scope (e.g. `NamedTuple` from the library), is a fixed type, not an unknown one.
+   */
+  private def isGround(tpe: ScType): Boolean = !tpe.subtypeExists {
+    case _: TypeParameterType | _: UndefinedType | _: ScAbstractType | _: ScExistentialArgument => true
+    case DesignatorOwner(decl: ScTypeAliasDeclaration)                                         => !decl.hasModifierProperty("opaque")
+    case _                                                                                     => false
+  }
+
   @Service(Array(Service.Level.PROJECT))
   private final class MatchTypeReductionCacheService {
     val reductionCache: ConcurrentMap[ScType, ContextDependent[TypeResult]] = new ConcurrentHashMap()
   }
 
+  /**
+   * Reduces a match type at depth 0, also when another reduction is in progress (e.g. when conformance reduces a match
+   * type during it): the result is cached, so it must not depend on how deep the caller is.
+   */
   def reduce(tpe: ScMatchType): TypeResult = {
     val cache           = reductionCache(tpe.projectContext)
     val resultInContext = Option(cache.get(tpe)).getOrElse(new ContextDependent())
@@ -116,14 +197,14 @@ object ScMatchType {
     val result = resultInContext.get.getOrElse {
       try {
         val (value, valueInContext) =
-          resultInContext.updatedUsing(ctx => reduce(tpe, 0)(using ctx))
+          resultInContext.updatedUsing(ctx => withReductionDepth(0)(reduceCases(tpe)(using ctx)))
 
         cache.put(tpe, valueInContext)
         value
       } catch {
         case _: MaximumRecursionDepthExceeded =>
           Failure(
-            ScalaPsiBundle.message("match.type.recursion.depth.exceeded", tpe.canonicalText)
+            ScalaPsiBundle.message("match.type.recursion.depth.exceeded", failureText(tpe))
           )(using tpe.projectContext)
       }
     }
@@ -131,14 +212,12 @@ object ScMatchType {
     result
   }
 
-  def reduce(
-    tpe:     ScMatchType,
-    depth:   Int
+  /** Reduces a match type at the depth set by [[reduce]] or [[reduceNested]]. */
+  private def reduceCases(
+    tpe: ScMatchType
   )(implicit
     ctx: Context
-  ): TypeResult =
-    if (depth >= maxRecursionDepth) throw new MaximumRecursionDepthExceeded
-    else {
+  ): TypeResult = {
       implicit val pc: ProjectContext = tpe.projectContext
 
       val scrutinee = tpe.scrutinee
@@ -185,7 +264,7 @@ object ScMatchType {
           Failure(
             ScalaPsiBundle.message(
               "match.type.no.cases.match.scrutinee",
-              scrutinee.canonicalText
+              failureText(scrutinee)
             )
           )
         else {
@@ -197,13 +276,9 @@ object ScMatchType {
               val substedRes = subst(caseRes)
               //TODO: indirect aliases to match types
               val dealiased = substedRes.removeAliasDefinitions()
-              var currentDepth = depth
 
               val reducedRec = dealiased.updateRecursively {
-                case mt: ScMatchType =>
-                  currentDepth += 1
-                  val redex = reduce(mt, currentDepth)
-                  redex.getOrElse(mt)
+                case mt: ScMatchType => reduceNested(mt).getOrElse(mt)
               }
 
               Right(reducedRec)
@@ -211,8 +286,8 @@ object ScMatchType {
               Failure(
                 ScalaPsiBundle.message(
                   "match.type.non.disjoint.case",
-                  scrutinee.canonicalText,
-                  casePat.canonicalText
+                  failureText(scrutinee),
+                  failureText(casePat)
                 )
               )
             case MatchResult.Disjoint =>

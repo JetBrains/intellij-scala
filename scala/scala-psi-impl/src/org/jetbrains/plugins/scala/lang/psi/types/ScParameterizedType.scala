@@ -61,8 +61,15 @@ final class ScParameterizedType private (override val designator: ScType, overri
       s(t)
     }
 
+    val isTransparentDefinition = ta.isDefinition && !ta.isEffectivelyOpaque
+
+    // the body of an applied match type alias is the reduced match type, if it can be reduced
+    val newLowerReduced =
+      if (isTransparentDefinition) ScMatchType.reducedAliasBody(newLower, this)
+      else                         newLower
+
     val newUpper =
-      if (ta.isDefinition && !ta.isEffectivelyOpaque) newLower
+      if (isTransparentDefinition) newLowerReduced
       else
         upper.map { u =>
           val (t, tps) = stripParamsFromTypeLambdas(ta, u)
@@ -76,7 +83,7 @@ final class ScParameterizedType private (override val designator: ScType, overri
           s(t)
         }
 
-    Some(AliasType(ta, newLower, newUpper, ta.isEffectivelyOpaque))
+    Some(AliasType(ta, newLowerReduced, newUpper, ta.isEffectivelyOpaque))
   }
 
   private var hash: Int = -1

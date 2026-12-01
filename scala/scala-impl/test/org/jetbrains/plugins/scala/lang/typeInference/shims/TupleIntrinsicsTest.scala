@@ -131,12 +131,17 @@ class TupleIntrinsicsTest extends TypeIntrinsicsTestBase {
       "(Int, String)"
     )
 
-  // todo: not working due to non existence of empty tuple in the current implementation
-  //def testInit_single_element(): Unit =
-  //  assertTypeIs(
-  //    "type T = Tuple.Init[(Int)]",
-  //    "()"
-  //  )
+  def testInit_single_element(): Unit =
+    assertTypeIs(
+      "type T = Tuple.Init[Tuple1[Int]]",
+      "EmptyTuple"
+    )
+
+  def testInitOnEmpty(): Unit =
+    assertDoesNotReduce(
+      "type T = Tuple.Init[EmptyTuple]",
+      "Tuple.Init[EmptyTuple]"
+    )
 
   def testInit_aliased(): Unit =
     assertTypeIs(
@@ -189,12 +194,11 @@ class TupleIntrinsicsTest extends TypeIntrinsicsTestBase {
       "(String, Boolean)"
     )
 
-  // todo: not working due to non existence of empty tuple in the current implementation
-  //def testTail_single_element(): Unit =
-  //  assertTypeIs(
-  //    "type T = Tuple.Tail[(x: Int)]",
-  //    "()"
-  //  )
+  def testTail_single_element(): Unit =
+    assertTypeIs(
+      "type T = Tuple.Tail[Tuple1[Int]]",
+      "EmptyTuple"
+    )
 
   def testTail_aliased(): Unit =
     assertTypeIs(
@@ -510,6 +514,19 @@ class TupleIntrinsicsTest extends TypeIntrinsicsTestBase {
         |""".stripMargin,
       "(F[List[Int]], F[Map[String, Boolean]])"
     )
+
+  def testMap_empty(): Unit =
+    assertTypeIs(
+      "type T = Tuple.Map[EmptyTuple, Option]",
+      "EmptyTuple"
+    )
+
+  // `Tuple.IsMappedBy[List][EmptyTuple]` is `EmptyTuple =:= Tuple.Map[Tuple.InverseMap[EmptyTuple, List], List]`
+  def testIsMappedBy_empty(): Unit = checkTextHasNoErrors(
+    """def test[F[_], T <: Tuple: Tuple.IsMappedBy[F]]: Unit = ()
+      |val a = test[List, EmptyTuple]
+      |""".stripMargin
+  )
 
   def testMap_abstract_tuple(): Unit =
     assertDoesNotReduce(

@@ -271,7 +271,12 @@ abstract class BaseProcessor(val kinds: Set[ResolveTargets.Value])
             }
         }
 
-        cont && processNamedTuple(p, state, execute) && processScala3Tuple(p, execute(_, state))
+        // The components of a named tuple are added for `NamedTuple[N, V]` itself; for an alias of it, e.g.
+        // `NamedTuple.Map[...]`, they are added when its expansion is processed (`processElement` above).
+        // Adding them for both would duplicate synthetic accessors, which makes the reference ambiguous.
+        cont &&
+          (!NamedTupleType.isUnaliasedNamedTupleType(p) || processNamedTuple(p, state, execute)) &&
+          processScala3Tuple(p, execute(_, state))
       case proj: ScProjectionType =>
         val withActual = new ScProjectionType.withActual(updateWithProjectionSubst)
 
