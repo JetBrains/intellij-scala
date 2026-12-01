@@ -1,9 +1,9 @@
 package org.jetbrains.plugins.scala.lang.formatting
 
 import com.intellij.lang.LanguageFormattingRestriction
-import com.intellij.openapi.roots.ProjectFileIndex
 import com.intellij.psi.PsiElement
 import org.jetbrains.plugins.scala.lang.psi.api.ScFile
+import org.jetbrains.plugins.scala.project.ScalaFileLocation
 
 class ScalaLanguageFormattingRestriction extends LanguageFormattingRestriction {
 
@@ -16,10 +16,7 @@ class ScalaLanguageFormattingRestriction extends LanguageFormattingRestriction {
         if (vFile == null) {
           true
         } else {
-          val project = file.getProject
-          val index = ProjectFileIndex.getInstance(project)
-
-          index.isInSourceContent(vFile)
+          ScalaFileLocation.instance.isInSourceContent(vFile, file.getProject)
         }
       case _ => true
     }
