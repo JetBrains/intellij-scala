@@ -11,7 +11,7 @@ import org.jetbrains.plugins.scala.project.ScalaFeatures
 class MatchTypeReductionTest extends TupleIntrinsicsTest {
   override protected def setUp(): Unit = {
     super.setUp()
-    Registry.get("scala.enable.match.type.intrinsics").setValue(false)
+    Registry.get("scala.enable.match.type.intrinsics").setValue(false, getTestRootDisposable)
   }
 
   override def assertDoesNotReduce(code: String, tpe: String): Unit =

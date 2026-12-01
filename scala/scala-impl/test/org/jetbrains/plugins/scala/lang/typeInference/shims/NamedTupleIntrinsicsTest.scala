@@ -13,7 +13,7 @@ class NamedTupleIntrinsicsTest extends TypeIntrinsicsTestBase {
 
   override protected def setUp(): Unit = {
     super.setUp()
-    Registry.get("scala.enable.match.type.intrinsics").setValue(true)
+    Registry.get("scala.enable.match.type.intrinsics").setValue(true, getTestRootDisposable)
   }
 
   //

@@ -8,7 +8,7 @@ class Scala3SelectableTest extends TypeInferenceTestBase {
 
   override protected def setUp(): Unit = {
     super.setUp()
-    Registry.get("scala.enable.match.type.intrinsics").setValue(true)
+    Registry.get("scala.enable.match.type.intrinsics").setValue(true, getTestRootDisposable)
   }
 
   def testSimple(): Unit = doTest(
