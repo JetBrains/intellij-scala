@@ -18,6 +18,7 @@
 <idea-plugin>
     <dependencies>
         <module name="intellij.maven"/>
+        <module name="intellij.platform.backend"/>
         <module name="intellij.platform.backend.workspace"/>
         <module name="intellij.platform.core"/>
         <module name="intellij.platform.core.ui"/>
