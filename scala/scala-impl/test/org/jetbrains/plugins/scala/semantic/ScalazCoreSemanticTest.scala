@@ -1095,7 +1095,7 @@ class ScalazCoreSemanticTest extends SemanticTestBase("org.scalaz" %% "scalaz-co
     //scalaz.std.VectorInstances
     scalaz.std.VectorInstances0
     scalaz.std.VectorOrder
-    //scalaz.std.`try`
+    scalaz.std.`try`
     scalaz.std.anyVal
     scalaz.std.boolean
     scalaz.std.double
@@ -1268,7 +1268,7 @@ class ScalazCoreSemanticTest extends SemanticTestBase("org.scalaz" %% "scalaz-co
     //scalaz.syntax.StrongSyntax
     //scalaz.syntax.Syntaxes
     //scalaz.syntax.TagOps
-    //scalaz.syntax.TheseOps
+    scalaz.syntax.TheseOps
     scalaz.syntax.ThesePairOps
     //scalaz.syntax.ToAlignOps
     //scalaz.syntax.ToAlignOps0
@@ -1488,7 +1488,7 @@ class ScalazCoreSemanticTest extends SemanticTestBase("org.scalaz" %% "scalaz-co
     scalaz.syntax.std.ToTryOps
     scalaz.syntax.std.ToTupleOps
     scalaz.syntax.std.ToVectorOps
-    //scalaz.syntax.std.TryOps
+    scalaz.syntax.std.TryOps
     //scalaz.syntax.std.Tuple10Ops
     //scalaz.syntax.std.Tuple11Ops
     //scalaz.syntax.std.Tuple12Ops
@@ -1501,7 +1501,7 @@ class ScalazCoreSemanticTest extends SemanticTestBase("org.scalaz" %% "scalaz-co
     //scalaz.syntax.std.Tuple8Ops
     //scalaz.syntax.std.Tuple9Ops
     scalaz.syntax.std.VectorOps
-    //scalaz.syntax.std.`try`
+    scalaz.syntax.std.`try`
     scalaz.syntax.std.all
     scalaz.syntax.std.boolean
     scalaz.syntax.std.either

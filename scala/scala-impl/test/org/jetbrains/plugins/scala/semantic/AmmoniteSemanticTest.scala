@@ -64,7 +64,7 @@ class AmmoniteSemanticTest extends SemanticTestBase("com.lihaoyi" % "ammonite_3.
     //ammonite.main.Scripts
     //ammonite.main.TrapExitSecurityManager
     //ammonite.repl.AmmCompleter
-    //ammonite.repl.AmmHighlighter
+    ammonite.repl.AmmHighlighter
     //ammonite.repl.AmmParser
     //ammonite.repl.AmmoniteFrontEnd
     //ammonite.repl.ClipboardImpl
@@ -134,8 +134,8 @@ class AmmoniteSemanticTest extends SemanticTestBase("com.lihaoyi" % "ammonite_3.
     ammonite.util.Bind
     //ammonite.util.Catching
     //ammonite.util.Classpath
-    //ammonite.util.CodeColors
-    //ammonite.util.Colors
+    ammonite.util.CodeColors
+    ammonite.util.Colors
     ammonite.util.CompilationError
     ammonite.util.Evaluated
     ammonite.util.Ex

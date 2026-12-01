@@ -191,9 +191,9 @@ class QuillSemanticTest extends SemanticTestBase("io.getquill" %% "quill-sql" % 
     io.getquill.ast.GroupByMap
     //io.getquill.ast.Ident
     io.getquill.ast.IdentName
-    //io.getquill.ast.If
-    //io.getquill.ast.IfExist
-    //io.getquill.ast.IfExistElseNull
+    io.getquill.ast.If
+    io.getquill.ast.IfExist
+    io.getquill.ast.IfExistElseNull
     //io.getquill.ast.Implicits
     //io.getquill.ast.Infix
     io.getquill.ast.InnerJoin

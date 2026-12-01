@@ -164,10 +164,10 @@ object SourceCode {
         if (name == "package$") {
           this += highlightKeyword("package object ") += highlightType(cdef.symbol.owner.name.stripSuffix("$"))
         }
-        else if (flags.is(Flags.Module)) this += highlightKeyword("object ") += highlightType(name.stripSuffix("$"))
-        else if (flags.is(Flags.Trait)) this += highlightKeyword("trait ") += highlightType(name)
+        else if (flags.is(Flags.Module)) this += highlightKeyword("object ") += highlightType(quoted(name.stripSuffix("$")))
+        else if (flags.is(Flags.Trait)) this += highlightKeyword("trait ") += highlightType(quoted(name))
         else if (isAnonymous) ()
-        else this += highlightKeyword("class ") += highlightType(name)
+        else this += highlightKeyword("class ") += highlightType(quoted(name))
 
         if (!flags.is(Flags.Module)) {
           if (constr.symbol.flags.is(Flags.Private) || constr.symbol.flags.is(Flags.Protected) || constr.symbol.privateWithin.isDefined || constr.symbol.protectedWithin.isDefined) {
@@ -367,7 +367,7 @@ object SourceCode {
         if (flags.is(Flags.Final) && !flags.is(Flags.Module)) this += highlightKeyword("final ")
         if (flags.is(Flags.Inline)) this += highlightKeyword("inline ")
 
-        val name1: String = if (isConstructor) "this" else splicedName(ddef.symbol).getOrElse(name)
+        val name1: String = if (isConstructor) "this" else quoted(splicedName(ddef.symbol).getOrElse(name))
         this += highlightKeyword("def ") += highlightDefinition(name1)
         val contextBounds: List[ValDef] = paramss.flatMap {
           case TermParamClause(params) => params.collect { case ContextBound(param) => param }
@@ -417,7 +417,7 @@ object SourceCode {
           splicedName(tree.symbol) match {
             case Some(name) => this += (name match {
               case WildcardName() => "_"
-              case s => s
+              case s => quoted(s)
             })
             case _ => printType(tree.tpe)
           }
@@ -426,7 +426,7 @@ object SourceCode {
       case Select(qual, name) =>
         printQualTree(qual)
         if (name != "<init>" && name != "package")
-          this += "." += name
+          this += "." += quoted(name)
         this
 
       case Literal(const) =>
@@ -445,7 +445,7 @@ object SourceCode {
         printType(tree.tpe)
 
       case NamedArg(name, arg) =>
-        this += name += " = "
+        this += quoted(name) += " = "
         printTree(arg)
 
       case SpecialOp("throw", expr :: Nil) =>
@@ -512,12 +512,12 @@ object SourceCode {
 
       case Super(qual, idOpt) =>
         qual match {
-          case This(Some(name)) => this += name += "."
+          case This(Some(name)) => this += quoted(name) += "."
           case This(None) =>
         }
         this += "super"
         for (id <- idOpt)
-          inSquare(this += id)
+          inSquare(this += quoted(id))
         this
 
       case Typed(term, tpt) =>
@@ -934,7 +934,7 @@ object SourceCode {
             }
             this += (t.name match {
               case WildcardName() => "_"
-              case s => s
+              case s => quoted(s)
             })
           }
           def printParam(t: Tree /*TypeTree | TypeBoundsTree*/): Unit = t match {
@@ -1057,7 +1057,7 @@ object SourceCode {
         }
       end if
 
-      this += highlightDefinition(name) += ": "
+      this += highlightDefinition(quoted(name)) += ": "
       printTypeTree(arg.tpt)
 
       if (arg.symbol.flags.is(Flags.HasDefault)) {
@@ -1110,14 +1110,14 @@ object SourceCode {
         this += "_"
 
       case Bind(name, Wildcard()) =>
-        this += name
+        this += quoted(name)
 
       case Bind(name, Typed(Wildcard(), tpt)) =>
-        this += highlightDefinition(name) += ": "
+        this += highlightDefinition(quoted(name)) += ": "
         printTypeTree(tpt)
 
       case Bind(name, pattern) =>
-        this += name += " @ "
+        this += quoted(name) += " @ "
         printPattern(pattern)
 
       case Unapply(fun, implicits, patterns) =>
@@ -1226,10 +1226,10 @@ object SourceCode {
       }
 
       case TypeSelect(qual, name) =>
-        printTree(qual) += "." += highlightType(name)
+        printTree(qual) += "." += highlightType(quoted(name))
 
       case TypeProjection(qual, name) =>
-        printTypeTree(qual) += "#" += highlightType(name)
+        printTypeTree(qual) += "#" += highlightType(quoted(name))
 
       case Singleton(ref) =>
         printTree(ref)
@@ -1291,7 +1291,7 @@ object SourceCode {
         printTypeOrBoundsTree(body)
 
       case TypeBind(name, _) =>
-        this += highlightType(if (WildcardName.matches(name)) "_" else name)
+        this += highlightType(if (WildcardName.matches(name)) "_" else quoted(name))
 
       case TypeBlock(_, tpt) =>
         printTypeTree(tpt)
@@ -1338,23 +1338,23 @@ object SourceCode {
               printType(prefix)
               this += "."
           }
-        this += highlightType(if (WildcardName.matches(sym.name)) "_" else sym.name.stripSuffix("$"))
+        this += highlightType(if (WildcardName.matches(sym.name)) "_" else quoted(sym.name.stripSuffix("$")))
 
       case TermRef(prefix, name) =>
         if fullNames then
           prefix match {
             case NoPrefix() =>
-                this += highlightType(name)
+                this += highlightType(quoted(name))
             case ThisType(tp) if tp.typeSymbol == defn.RootClass || tp.typeSymbol == defn.EmptyPackageClass || elideThis.contains(tp.typeSymbol) =>
-                this += highlightType(name)
+                this += highlightType(quoted(name))
             case _ =>
               printType(prefix)
               if (name != "package")
-                this += "." += highlightType(name)
+                this += "." += highlightType(quoted(name))
               this
           }
         else
-          this += highlightType(name)
+          this += highlightType(quoted(name))
 
       case tpe @ Refinement(_, _, _) =>
         printRefinement(tpe)
@@ -1472,14 +1472,14 @@ object SourceCode {
       case tpe: MethodType =>
         this += "("
         printList(tpe.paramNames.zip(tpe.paramTypes), ", ",
-          (x: (String, TypeRepr)) => (this += x._1 += ": ").printType(x._2))
+          (x: (String, TypeRepr)) => (this += quoted(x._1) += ": ").printType(x._2))
         this += ")"
         printType(tpe.resType)
 
       case tpe: PolyType =>
         this += "["
         printList(tpe.paramNames.zip(tpe.paramBounds), ", ",
-          (x: (String, TypeBounds)) => (this += x._1 += " ").printType(x._2))
+          (x: (String, TypeBounds)) => (this += quoted(x._1) += " ").printType(x._2))
         this += "]"
         printType(tpe.resType)
 
@@ -1519,9 +1519,9 @@ object SourceCode {
     }
 
     private def printSelector(sel: Selector): this.type = sel match {
-      case SimpleSelector(name) => this += name
-      case OmitSelector(name) => this += name += " => _"
-      case RenameSelector(name, newName) => this += name += " => " += newName
+      case SimpleSelector(name) => this += (if (name == "_") name else quoted(name))
+      case OmitSelector(name) => this += quoted(name) += " => _"
+      case RenameSelector(name, newName) => this += quoted(name) += " => " += quoted(newName)
       case GivenSelector(bound) =>
         bound match
           case Some(tpt) =>
@@ -1532,10 +1532,10 @@ object SourceCode {
     }
 
     private def printDefinitionName(tree: Definition): this.type = tree match {
-      case ValDef(name, _, _) => this += highlightDefinition(name)
-      case DefDef(name, _, _, _) => this += highlightDefinition(name)
-      case ClassDef(name, _, _, _, _) => this += highlightType(name.stripSuffix("$"))
-      case TypeDef(name, _) => this += highlightType(name)
+      case ValDef(name, _, _) => this += highlightDefinition(quoted(name))
+      case DefDef(name, _, _, _) => this += highlightDefinition(quoted(name))
+      case ClassDef(name, _, _, _, _) => this += highlightType(quoted(name.stripSuffix("$")))
+      case TypeDef(name, _) => this += highlightType(quoted(name))
     }
 
     private def printAnnotation(annot: Term)(using elideThis: Option[Symbol]): this.type = {
@@ -1617,10 +1617,10 @@ object SourceCode {
       def printSeparated(list: List[(String, TypeRepr)]): Unit = list match {
         case Nil =>
         case (name, info) :: Nil =>
-          this += name
+          this += quoted(name)
           printInfo(info)
         case (name, info) :: xs =>
-          this += name
+          this += quoted(name)
           printInfo(info)
           this += ", "
           printSeparated(xs)
@@ -1675,7 +1675,7 @@ object SourceCode {
       def printClassPrefix(prefix: TypeRepr): Unit = prefix match {
         case TypeRef(prefix2, name) if fullNames =>
           printClassPrefix(prefix2)
-          this += name += "."
+          this += quoted(name) += "."
         case _ =>
       }
       val TypeRef(prefix, name) = tp: @unchecked
@@ -1725,6 +1725,11 @@ object SourceCode {
         names(sym) = name0
         Some(name0)
       }
+    }
+
+    private def quoted(name: String): String = {
+      val needsQuotes = dotty.tools.dotc.core.StdNames.tpnme.keywords(dotty.tools.dotc.core.Names.typeName(name))
+      if (needsQuotes) s"`$name`" else name
     }
 
     private def cannotBeShownAsSource(x: String): this.type =
