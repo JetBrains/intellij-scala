@@ -105,4 +105,54 @@ class Scala3NewTuplesTest extends TypeInferenceTestBase {
        |// Boolean
        |""".stripMargin
   )
+
+  // `Tuple1[X]` and `X *: EmptyTuple` conform to each other; as invariant type arguments, see
+  // `Scala3NewTuplesTest_Failing`
+  def testTuple1AndConsConformance(): Unit = checkTextHasNoErrors(
+    """
+      |val a: Int *: EmptyTuple = (??? : Tuple1[Int])
+      |val b: Tuple1[Int] = (??? : Int *: EmptyTuple)
+      |""".stripMargin
+  )
+}
+
+/**
+ * The known limitations of [[Scala3NewTuplesTest]], the expected results are the compiler's (3.7.4).
+ * These tests pass, as long as the results differ, move a test to [[Scala3NewTuplesTest]], once it fails.
+ */
+class Scala3NewTuplesTest_Failing extends TypeInferenceTestBase {
+  override def supportedIn(version: ScalaVersion): Boolean = version >= ScalaVersion.Latest.Scala_3_7
+
+  override protected def shouldPass: Boolean = false
+
+  // `TupleN[...]` and the equivalent `*:` chain are the same type, so they are interchangeable as invariant type
+  // arguments. They conform to each other (see `testTuple1AndConsConformance`), but aren't equivalent
+
+  def testTuple1AsInvariantArgumentForCons(): Unit = checkTextHasNoErrors(
+    """
+      |final class Inv[T]
+      |val r: Inv[Int *: EmptyTuple] = (??? : Inv[Tuple1[Int]])
+      |""".stripMargin
+  )
+
+  def testConsAsInvariantArgumentForTuple1(): Unit = checkTextHasNoErrors(
+    """
+      |final class Inv[T]
+      |val r: Inv[Tuple1[Int]] = (??? : Inv[Int *: EmptyTuple])
+      |""".stripMargin
+  )
+
+  def testPairAsInvariantArgumentForCons(): Unit = checkTextHasNoErrors(
+    """
+      |final class Inv[T]
+      |val r: Inv[Int *: String *: EmptyTuple] = (??? : Inv[(Int, String)])
+      |""".stripMargin
+  )
+
+  def testConsAsInvariantArgumentForPair(): Unit = checkTextHasNoErrors(
+    """
+      |final class Inv[T]
+      |val r: Inv[(Int, String)] = (??? : Inv[Int *: String *: EmptyTuple])
+      |""".stripMargin
+  )
 }
