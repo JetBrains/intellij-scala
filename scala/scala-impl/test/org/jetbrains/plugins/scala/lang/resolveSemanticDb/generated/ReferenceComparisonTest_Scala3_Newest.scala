@@ -2576,7 +2576,7 @@ final class ReferenceComparisonTest_Scala3_Newest_Part25 extends ReferenceCompar
   def test_match_single_sub_case(): Unit = doTest("match-single-sub-case", false)
   def test_match_sub_sub_cases(): Unit = doTest("match-sub-sub-cases", false)
   def test_match_type_disjoint_22076(): Unit = doTest("match-type-disjoint-22076", true)
-  def test_match_type_disjoint_transitivity(): Unit = doTest("match-type-disjoint-transitivity", false) // #matchType
+  def test_match_type_disjoint_transitivity(): Unit = doTest("match-type-disjoint-transitivity", true) // #matchType
   def test_match_type_enumeration_value_hack(): Unit = doTest("match-type-enumeration-value-hack", false) // #matchType
   def test_match_type_extract_matchalias(): Unit = doTest("match-type-extract-matchalias", true) // #matchType
   def test_match_type_extract_path_dependent(): Unit = doTest("match-type-extract-path-dependent", true) // #matchType

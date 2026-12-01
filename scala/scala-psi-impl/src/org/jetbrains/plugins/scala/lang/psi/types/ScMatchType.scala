@@ -6,7 +6,6 @@ import com.intellij.openapi.project.Project
 import com.intellij.psi.PsiClass
 import org.jetbrains.plugins.scala.extensions.PsiClassExt
 import org.jetbrains.plugins.scala.lang.psi.api.statements.ScTypeAliasDeclaration
-import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.ScTrait
 import org.jetbrains.plugins.scala.lang.psi.impl.toplevel.typedef.MixinNodes
 import org.jetbrains.plugins.scala.lang.psi.types.ScMatchType.MatchTypeCase
 import org.jetbrains.plugins.scala.lang.psi.types.api._
@@ -313,17 +312,21 @@ object ScMatchType {
         ScalaPsiUtil.isInheritorDeep(l, r) ||
         ScalaPsiUtil.isInheritorDeep(r, l)
 
-    def smallestBaseNonTrait(cls: PsiClass): PsiClass =
-      MixinNodes.allSuperClasses(cls).find {
-        case _: ScTrait => false
-        case _          => true
-      }.get
+    // dotc's `smallestNonTraitBase`: the class itself, or the first class in its linearization that is not a trait
+    // (a Scala trait or a Java interface). dotc always finds one, as each linearization ends in `Any`; here `Object`
+    // is missing without a JDK. Such a base, which every class derives from, never makes two classes disjoint, so
+    // without one the rule doesn't apply.
+    def smallestBaseNonTrait(cls: PsiClass): Option[PsiClass] =
+      (Iterator.single(cls) ++ MixinNodes.allSuperClassesWithSubst(cls).keysIterator).find(!_.isInterface)
+
+    def haveUnrelatedNonTraitBases: Boolean =
+      smallestBaseNonTrait(lhs).zip(smallestBaseNonTrait(rhs)).exists { case (l, r) => !eitherDerivesFromAnother(l, r) }
 
     if (eitherDerivesFromAnother(lhs, rhs))
       false
     else if (lhs.hasModifier(JvmModifier.FINAL) || rhs.hasModifier(JvmModifier.FINAL))
       true
-    else if (!eitherDerivesFromAnother(smallestBaseNonTrait(lhs), smallestBaseNonTrait(rhs)))
+    else if (haveUnrelatedNonTraitBases)
       true
     else if (lhs.isSealed) lhs.directInheritorsOfSealed.forall(isProvablyDisjoint(_, rhs))
     else if (rhs.isSealed) rhs.directInheritorsOfSealed.forall(isProvablyDisjoint(_, lhs))
