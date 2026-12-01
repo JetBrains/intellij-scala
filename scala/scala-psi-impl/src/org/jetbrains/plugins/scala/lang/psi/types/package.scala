@@ -17,7 +17,7 @@ import org.jetbrains.plugins.scala.lang.psi.types.recursiveUpdate.AfterUpdate._
 import org.jetbrains.plugins.scala.lang.psi.types.recursiveUpdate.{AfterUpdate, ScSubstitutor}
 import org.jetbrains.plugins.scala.lang.psi.types.result._
 import org.jetbrains.plugins.scala.project.{ProjectContext, _}
-import org.jetbrains.plugins.scala.util.ScEquivalenceUtil.areClassesEquivalent
+import org.jetbrains.plugins.scala.util.ScEquivalenceUtil.{areClassesEquivalent, couldBeTupleNTupleHListCompatibility}
 import org.jetbrains.plugins.scala.util.{CommonQualifiedNames, SAMUtil}
 
 import scala.annotation.tailrec
@@ -225,7 +225,11 @@ package object types {
     )
 
     //performance critical method!
-    def canBeSameClass(t: ScType)(implicit context: Context): Boolean = checkSimpleClasses(t, areClassesEquivalent)
+    def canBeSameClass(t: ScType)(implicit context: Context): Boolean = checkSimpleClasses(t,
+      (c1, c2) => areClassesEquivalent(c1, c2) ||
+        // Scala 3: `TupleN[...]` is the same type as the equivalent `*:` chain, see `ScalaEquivalence`
+        couldBeTupleNTupleHListCompatibility(c1, c2) || couldBeTupleNTupleHListCompatibility(c2, c1)
+    )
 
     private def checkSimpleClasses(t: ScType, condition: (PsiClass, PsiClass) => Boolean)(implicit context: Context) = {
       (scType.extractClassSimple(), t.extractClassSimple()) match {

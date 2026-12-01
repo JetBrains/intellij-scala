@@ -11,7 +11,7 @@ import org.jetbrains.plugins.scala.project.ScalaFeatures
 class MatchTypeReductionTest extends TupleIntrinsicsTest {
   override protected def setUp(): Unit = {
     super.setUp()
-    Registry.get("scala.enable.match.type.intrinsics").setValue(false)
+    Registry.get("scala.enable.match.type.intrinsics").setValue(false, getTestRootDisposable)
   }
 
   override def assertDoesNotReduce(code: String, tpe: String): Unit =
@@ -97,4 +97,46 @@ class MatchTypeReductionTest extends TupleIntrinsicsTest {
       "type T = Tuple.Contains[(Int, Boolean) ++ Tuple, Float]",
       "Tuple.Contains[(Int, Boolean) ++ Tuple, Float]"
     )
+
+  //
+  //
+  // Disjointness of classes, the expected results are the compiler's (3.7.4)
+  //
+  //
+
+  private val natCode =
+    """sealed trait NatT
+      |case class Zero() extends NatT
+      |case class Succ[+N <: NatT](n: N) extends NatT
+      |
+      |type Mod2[N <: NatT] <: NatT = N match
+      |  case Zero => Zero
+      |  case Succ[Zero] => Succ[Zero]
+      |  case Succ[Succ[predPredN]] => Mod2[predPredN]
+      |""".stripMargin
+
+  // i15893: two classes that are not traits, neither deriving from the other, are disjoint
+  def testDisjointClasses(): Unit = {
+    assertTypeIs(s"${natCode}type T = Mod2[Succ[Succ[Succ[Zero]]]]", "Succ[Zero]")
+    assertTypeIs(s"${natCode}type T = Mod2[Succ[Succ[Zero]]]", "Zero")
+  }
+
+  private val classesAndTraitCode =
+    """trait T
+      |class C
+      |final class F extends C
+      |class D extends C
+      |
+      |type M[X] = X match
+      |  case T => Int
+      |  case C => String
+      |""".stripMargin
+
+  // a final class that doesn't derive from a trait is disjoint from it
+  def testFinalClassAndTrait(): Unit =
+    assertTypeIs(s"${classesAndTraitCode}type R = M[F]", "String")
+
+  // a class that is not final may have a subclass that derives from a trait
+  def testClassAndTrait(): Unit =
+    assertTypeIs(s"${classesAndTraitCode}type R = M[D]", "D match { case T => Int; case C => String }")
 }

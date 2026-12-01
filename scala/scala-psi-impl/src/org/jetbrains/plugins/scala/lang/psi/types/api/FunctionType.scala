@@ -116,7 +116,8 @@ object TupleType {
     apply(types, scala3 = context.isInScala3File)(using context.elementScope, Context(context))
 
   def apply(types: Seq[ScType], scala3: Boolean)(implicit scope: ElementScope, context: Context): ScType = {
-    if (scala3 && types.sizeIs > TupleN.maxTupleN) TupleHList(types)
+    // there is no `Tuple0`: the empty tuple of Scala 3 is `EmptyTuple`
+    if (scala3 && (types.isEmpty || types.sizeIs > TupleN.maxTupleN)) TupleHList(types)
     else TupleN(types)
   }
 

@@ -27,7 +27,7 @@ object TupleIntrinsics {
         }
       case "Init" =>
         operands match {
-          case Seq(TupleType(comps)) => Some(mkTuple(comps.init))
+          case Seq(TupleType(comps)) if comps.nonEmpty => Some(mkTuple(comps.init))
           case _ => None
         }
       case "Tail" =>

@@ -105,4 +105,58 @@ class Scala3NewTuplesTest extends TypeInferenceTestBase {
        |// Boolean
        |""".stripMargin
   )
+
+  // `TupleN[...]` and the equivalent `*:` chain are the same type: they conform to each other, and are
+  // interchangeable as invariant type arguments, as in the compiler
+
+  def testTuple1AndConsConformance(): Unit = checkTextHasNoErrors(
+    """
+      |val a: Int *: EmptyTuple = (??? : Tuple1[Int])
+      |val b: Tuple1[Int] = (??? : Int *: EmptyTuple)
+      |""".stripMargin
+  )
+
+  def testTuple1AsInvariantArgumentForCons(): Unit = checkTextHasNoErrors(
+    """
+      |final class Inv[T]
+      |val r: Inv[Int *: EmptyTuple] = (??? : Inv[Tuple1[Int]])
+      |""".stripMargin
+  )
+
+  def testConsAsInvariantArgumentForTuple1(): Unit = checkTextHasNoErrors(
+    """
+      |final class Inv[T]
+      |val r: Inv[Tuple1[Int]] = (??? : Inv[Int *: EmptyTuple])
+      |""".stripMargin
+  )
+
+  def testPairAsInvariantArgumentForCons(): Unit = checkTextHasNoErrors(
+    """
+      |final class Inv[T]
+      |val r: Inv[Int *: String *: EmptyTuple] = (??? : Inv[(Int, String)])
+      |""".stripMargin
+  )
+
+  def testConsAsInvariantArgumentForPair(): Unit = checkTextHasNoErrors(
+    """
+      |final class Inv[T]
+      |val r: Inv[(Int, String)] = (??? : Inv[Int *: String *: EmptyTuple])
+      |""".stripMargin
+  )
+
+  def testMixedConsAndTupleNAsInvariantArgument(): Unit = checkTextHasNoErrors(
+    """
+      |final class Inv[T]
+      |val r1: Inv[Int *: (String, Boolean)] = (??? : Inv[(Int, String, Boolean)])
+      |val r2: Inv[(Int, String, Boolean)] = (??? : Inv[Int *: (String, Boolean)])
+      |""".stripMargin
+  )
+
+  def testDifferentTuple1AsInvariantArgumentForCons(): Unit = assertErrorsText(
+    """
+      |final class Inv[T]
+      |def f(x: Inv[Tuple1[String]]): Inv[Int *: EmptyTuple] = x
+      |""".stripMargin,
+    """Error(x,Expression of type Inv[Tuple1[String]] doesn't conform to expected type Inv[Int *: EmptyTuple])"""
+  )
 }
