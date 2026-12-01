@@ -154,7 +154,7 @@ class ScalatestSemanticTest extends SemanticTestBase("org.scalatest" %% "scalate
     //org.scalatest.Transformer
     //org.scalatest.TryValues
     org.scalatest.UnquotedString
-    //org.scalatest.WrapperCatchReporter
+    org.scalatest.WrapperCatchReporter
     //org.scalatest.concurrent.AbstractPatienceConfiguration
     //org.scalatest.concurrent.AsyncCancelAfterFailure
     //org.scalatest.concurrent.AsyncTimeLimitedTests
@@ -272,7 +272,7 @@ class ScalatestSemanticTest extends SemanticTestBase("org.scalatest" %% "scalate
     //org.scalatest.exceptions.StackDepth
     //org.scalatest.exceptions.StackDepthException
     //org.scalatest.exceptions.StackDepthExceptionHelper
-    //org.scalatest.exceptions.TableDrivenPropertyCheckFailedException
+    org.scalatest.exceptions.TableDrivenPropertyCheckFailedException
     //org.scalatest.exceptions.TestCanceledException
     //org.scalatest.exceptions.TestFailedDueToTimeoutException
     //org.scalatest.exceptions.TestFailedException
@@ -291,7 +291,7 @@ class ScalatestSemanticTest extends SemanticTestBase("org.scalatest" %% "scalate
     //org.scalatest.fixture.AsyncPendingTransformer
     //org.scalatest.fixture.AsyncTestDataFixture
     //org.scalatest.fixture.ConfigMapFixture
-    //org.scalatest.fixture.FixtureNodeFamily
+    org.scalatest.fixture.FixtureNodeFamily
     //org.scalatest.fixture.NoArg
     //org.scalatest.fixture.NoArgTestWrapper
     //org.scalatest.fixture.TestDataFixture
@@ -522,7 +522,7 @@ class ScalatestSemanticTest extends SemanticTestBase("org.scalatest" %% "scalate
     //org.scalatest.tools.DiscoverySuite
     org.scalatest.tools.DistributedTestRunnerSuite
     //org.scalatest.tools.Durations
-    //org.scalatest.tools.EventHolder
+    org.scalatest.tools.EventHolder
     org.scalatest.tools.EventHolderDefaultListModel
     org.scalatest.tools.EventHolderJList
     org.scalatest.tools.EventHolderListCellRenderer
@@ -594,7 +594,7 @@ class ScalatestSemanticTest extends SemanticTestBase("org.scalatest" %% "scalate
     org.scalatest.tools.PresentUnformatted
     org.scalatest.tools.PresentWithoutColor
     //org.scalatest.tools.PrettyPrinter
-    //org.scalatest.tools.PrintReporter
+    org.scalatest.tools.PrintReporter
     org.scalatest.tools.ProgressBarPanel
     org.scalatest.tools.ReStoppingState
     //org.scalatest.tools.ReadyState

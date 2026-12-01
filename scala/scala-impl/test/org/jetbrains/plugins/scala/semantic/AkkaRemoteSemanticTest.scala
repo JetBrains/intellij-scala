@@ -25,7 +25,7 @@ class AkkaRemoteSemanticTest extends SemanticTestBase("com.typesafe.akka" %% "ak
     akka.remote.HeartbeatMessage
     akka.remote.MessageSerializer
     //akka.remote.NotAllowedClassRemoteDeploymentAttemptException
-    //akka.remote.PhiAccrualFailureDetector
+    akka.remote.PhiAccrualFailureDetector
     akka.remote.PriorityMessage
     akka.remote.RARP
     //akka.remote.RemoteActorRef
@@ -148,7 +148,7 @@ class AkkaRemoteSemanticTest extends SemanticTestBase("com.typesafe.akka" %% "ak
     //akka.remote.serialization.ProtobufSerializer
     akka.remote.serialization.StringSerializer
     //akka.remote.serialization.SystemMessageSerializer
-    //akka.remote.serialization.ThrowableNotSerializableException
+    akka.remote.serialization.ThrowableNotSerializableException
     //akka.remote.serialization.ThrowableSupport
     akka.remote.serialization.WrappedPayloadSupport
     //akka.remote.testkit.Blackhole

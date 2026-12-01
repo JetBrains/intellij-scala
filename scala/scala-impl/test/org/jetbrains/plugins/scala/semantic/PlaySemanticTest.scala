@@ -380,7 +380,7 @@ class PlaySemanticTest extends SemanticTestBase("com.typesafe.play" %% "play" % 
     //play.api.mvc.DefaultMessagesActionBuilderImpl
     //play.api.mvc.DefaultMessagesControllerComponents
     //play.api.mvc.DefaultPlayBodyParsers
-    //play.api.mvc.DefaultRangeSet
+    play.api.mvc.DefaultRangeSet
     //play.api.mvc.DefaultSessionCookieBaker
     play.api.mvc.DefaultUrlEncodedCookieDataCodec
     //play.api.mvc.DiscardingCookie
@@ -530,7 +530,7 @@ class PlaySemanticTest extends SemanticTestBase("com.typesafe.play" %% "play" % 
     play.twirl.api.Formats
     //play.twirl.api.Html
     play.twirl.api.HtmlFormat
-    //play.twirl.api.JavaScript
+    play.twirl.api.JavaScript
     play.twirl.api.JavaScriptFormat
     play.twirl.api.MimeTypes
     play.twirl.api.Template0
@@ -558,9 +558,9 @@ class PlaySemanticTest extends SemanticTestBase("com.typesafe.play" %% "play" % 
     play.twirl.api.Template9
     play.twirl.api.TwirlFeatureImports
     play.twirl.api.TwirlHelperImports
-    //play.twirl.api.Txt
+    play.twirl.api.Txt
     play.twirl.api.TxtFormat
-    //play.twirl.api.Xml
+    play.twirl.api.Xml
     play.twirl.api.XmlFormat
     play.twirl.api.utils.StringEscapeUtils
     //play.utils.Colors

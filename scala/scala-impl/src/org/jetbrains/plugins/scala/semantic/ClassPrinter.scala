@@ -690,14 +690,8 @@ private class ClassPrinter(isScala3: Boolean, extendsSeparator: String = " ", wi
     val annotations = p.annotations.map(textOf).mkString(" ")
     val modifiers = {
       lazy val hasSupers = p.is[ScClassParameter] && ScalaPsiUtil.superValsSignatures(p).nonEmpty
-      val s = {
-        val s0 = textOfModifiers(p, hasSupers)
-        p.owner match {
-          case _: ScPrimaryConstructor if normalize && !(inCaseClass || p.isVal || p.isVar) && isField(p) => "private[this] " + (if (s0.isEmpty) "" else s0 + " ") + "val "
-          case _ => if (inCaseClass && !p.isVal && hasSupers) s0 + "val " else s0
-        }
-      }
-      if (withPrivate) s else s.replace("private[this] ", "").replace("private ", "")
+      val s = textOfModifiers(p, hasSupers).replace("private[this] ", "") // SourceCode cannot distinguish user-provided from inferred
+      if (inCaseClass && !p.isVal && hasSupers) s + "val " else s
     }
     val keyword =
       if (withPrivate || !isPrivate(p)) if (p.isVal) (if (!normalize || !(inCaseClass && modifiers.isEmpty)) "val " else "") else if (p.isVar) "var " else ""
@@ -709,13 +703,6 @@ private class ClassPrinter(isScala3: Boolean, extendsSeparator: String = " ", wi
     val repeated = if (p.isRepeatedParameter) "*" else ""
     val default = p.getActualDefaultExpression.map(" = " + textOfExpression(_, "")).getOrElse("")
     (if (annotations.isEmpty) "" else annotations + " ") + modifiers + keyword + (if (isAnonymous) "" else name + spaceAfter(name) + ": ") + byName + tpe + repeated + default
-  }
-
-  private def isField(p: ScParameter): Boolean = {
-    val containingClass = p.contexts.findByType[ScTypeDefinition].get
-    val parentClauses = containingClass.extendsBlock.templateParents.map(_.parentClauses).getOrElse(Seq.empty)
-    (parentClauses ++ containingClass.members.filterNot(_.names.contains("this")))
-      .exists(_.elements.exists(p.refOrImplicitRefIn(_).isDefined ))
   }
 
   private def textOf(annotation: ScAnnotation): String =

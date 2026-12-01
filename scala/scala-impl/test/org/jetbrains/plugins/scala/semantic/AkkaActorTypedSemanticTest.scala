@@ -88,7 +88,7 @@ class AkkaActorTypedSemanticTest extends SemanticTestBase("com.typesafe.akka" %%
     //akka.actor.typed.internal.ResumeSupervisor
     //akka.actor.typed.internal.SimpleSupervisor
     //akka.actor.typed.internal.StashBufferImpl
-    //akka.actor.typed.internal.StopSupervisor
+    akka.actor.typed.internal.StopSupervisor
     akka.actor.typed.internal.Supervisor
     akka.actor.typed.internal.SystemMessage
     akka.actor.typed.internal.SystemMessageList
@@ -165,6 +165,6 @@ class AkkaActorTypedSemanticTest extends SemanticTestBase("com.typesafe.akka" %%
     akka.event.slf4j.SLF4JLogging
     //akka.event.slf4j.Slf4jLogMarker
     //akka.event.slf4j.Slf4jLogger
-    //akka.event.slf4j.Slf4jLoggingFilter
+    akka.event.slf4j.Slf4jLoggingFilter
   """)
 }

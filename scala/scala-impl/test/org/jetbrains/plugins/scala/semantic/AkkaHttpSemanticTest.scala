@@ -15,7 +15,7 @@ class AkkaHttpSemanticTest extends SemanticTestBase("com.typesafe.akka" %% "akka
     akka.http.ccompat.pre213
     akka.http.ccompat.since213
     akka.http.impl.engine.HttpConnectionIdleTimeoutBidi
-    //akka.http.impl.engine.HttpIdleTimeoutException
+    akka.http.impl.engine.HttpIdleTimeoutException
     //akka.http.impl.engine.client.HttpsProxyGraphStage
     //akka.http.impl.engine.client.OutgoingConnectionBlueprint
     akka.http.impl.engine.client.PoolFlow
@@ -39,7 +39,7 @@ class AkkaHttpSemanticTest extends SemanticTestBase("com.typesafe.akka" %% "akka
     //akka.http.impl.engine.http2.Http2AlpnSupport
     //akka.http.impl.engine.http2.Http2Blueprint
     //akka.http.impl.engine.http2.Http2ClientDemux
-    //akka.http.impl.engine.http2.Http2Compliance
+    akka.http.impl.engine.http2.Http2Compliance
     //akka.http.impl.engine.http2.Http2Demux
     //akka.http.impl.engine.http2.Http2Ext
     //akka.http.impl.engine.http2.Http2JDKAlpnSupport

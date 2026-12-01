@@ -79,7 +79,7 @@ class AkkaStreamSemanticTest extends SemanticTestBase("com.typesafe.akka" %% "ak
     //akka.stream.FlowShape
     //akka.stream.Graph
     akka.stream.GraphDelegate
-    //akka.stream.IOOperationIncompleteException
+    akka.stream.IOOperationIncompleteException
     //akka.stream.IOResult
     //akka.stream.IOSettings
     akka.stream.IgnoreBoth
@@ -208,7 +208,7 @@ class AkkaStreamSemanticTest extends SemanticTestBase("com.typesafe.akka" %% "ak
     //akka.stream.impl.LinearTraversalBuilder
     //akka.stream.impl.MaterializeAtomic
     akka.stream.impl.MaterializedValueOp
-    //akka.stream.impl.MaterializerGuardian
+    akka.stream.impl.MaterializerGuardian
     //akka.stream.impl.MaybeSource
     akka.stream.impl.MutableCollectorState
     akka.stream.impl.MutableReducerState
@@ -475,7 +475,7 @@ class AkkaStreamSemanticTest extends SemanticTestBase("com.typesafe.akka" %% "ak
     //akka.stream.scaladsl.TLSPlacebo
     //akka.stream.scaladsl.Tcp
     akka.stream.scaladsl.TcpAttributes
-    //akka.stream.scaladsl.TcpIdleTimeoutException
+    akka.stream.scaladsl.TcpIdleTimeoutException
     akka.stream.scaladsl.Unzip
     akka.stream.scaladsl.UnzipWith
     akka.stream.scaladsl.UnzipWith10

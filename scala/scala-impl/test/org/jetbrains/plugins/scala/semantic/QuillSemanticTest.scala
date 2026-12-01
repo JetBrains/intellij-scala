@@ -546,7 +546,7 @@ class QuillSemanticTest extends SemanticTestBase("io.getquill" %% "quill-sql" % 
     //io.getquill.norm.NormalizeReturning
     //io.getquill.norm.NormalizeStringConcat
     io.getquill.norm.OptionalPhase
-    //io.getquill.norm.OrderTerms
+    io.getquill.norm.OrderTerms
     io.getquill.norm.ProductAggregationToken
     //io.getquill.norm.PropertyMatryoshka
     //io.getquill.norm.RenameProperties
@@ -598,7 +598,7 @@ class QuillSemanticTest extends SemanticTestBase("io.getquill" %% "quill-sql" % 
     io.getquill.parser.UnlifterType
     //io.getquill.parser.ValParser
     //io.getquill.parser.ValueParser
-    //io.getquill.parser.engine.History
+    io.getquill.parser.engine.History
     io.getquill.parser.engine.HistoryPart
     //io.getquill.parser.engine.Parser
     //io.getquill.parser.engine.ParserChain

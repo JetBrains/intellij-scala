@@ -12,7 +12,7 @@ class AkkaActorSemanticTest extends SemanticTestBase("com.typesafe.akka" %% "akk
     akka.AkkaVersion
     akka.ConfigurationException
     akka.Done
-    //akka.Main
+    akka.Main
     akka.NotUsed
     akka.OnlyCauseStackTrace
     akka.UnsupportedAkkaVersion
@@ -206,7 +206,7 @@ class AkkaActorSemanticTest extends SemanticTestBase("com.typesafe.akka" %% "akk
     //akka.dispatch.Dispatchers
     akka.dispatch.Envelope
     akka.dispatch.ExecutionContexts
-    //akka.dispatch.ExecutorServiceConfigurator
+    akka.dispatch.ExecutorServiceConfigurator
     //akka.dispatch.ExecutorServiceDelegate
     akka.dispatch.ExecutorServiceFactory
     akka.dispatch.ExecutorServiceFactoryProvider
@@ -251,9 +251,9 @@ class AkkaActorSemanticTest extends SemanticTestBase("com.typesafe.akka" %% "akk
     akka.dispatch.UnboundedDequeBasedMessageQueueSemantics
     akka.dispatch.UnboundedMailbox
     akka.dispatch.UnboundedMessageQueueSemantics
-    //akka.dispatch.UnboundedPriorityMailbox
+    akka.dispatch.UnboundedPriorityMailbox
     //akka.dispatch.UnboundedQueueBasedMessageQueue
-    //akka.dispatch.UnboundedStablePriorityMailbox
+    akka.dispatch.UnboundedStablePriorityMailbox
     //akka.dispatch.affinity.AffinityPool
     //akka.dispatch.affinity.AffinityPoolConfigurator
     //akka.dispatch.affinity.FairDistributionHashCache
@@ -287,7 +287,7 @@ class AkkaActorSemanticTest extends SemanticTestBase("com.typesafe.akka" %% "akk
     akka.event.ActorEventBus
     akka.event.ActorWithLogClass
     //akka.event.AddressTerminatedTopic
-    //akka.event.BusLogging
+    akka.event.BusLogging
     akka.event.DeadLetterListener
     akka.event.DefaultLoggingFilter
     akka.event.DiagnosticLoggingAdapter
@@ -298,8 +298,8 @@ class AkkaActorSemanticTest extends SemanticTestBase("com.typesafe.akka" %% "akk
     //akka.event.EventStreamUnsubscriber
     //akka.event.LogMarker
     akka.event.LogSource
-    //akka.event.LoggerMailbox
-    //akka.event.LoggerMailboxType
+    akka.event.LoggerMailbox
+    akka.event.LoggerMailboxType
     akka.event.LoggerMessageQueueSemantics
     //akka.event.Logging
     //akka.event.LoggingAdapter
@@ -323,14 +323,14 @@ class AkkaActorSemanticTest extends SemanticTestBase("com.typesafe.akka" %% "akk
     //akka.event.japi.SubchannelEventBus
     akka.event.jul.JavaLogger
     akka.event.jul.JavaLogging
-    //akka.event.jul.JavaLoggingFilter
+    akka.event.jul.JavaLoggingFilter
     akka.event.jul.Logger
     akka.io.BufferPool
     akka.io.ChannelRegistration
     akka.io.ChannelRegistry
     //akka.io.DirectByteBufferPool
     //akka.io.Dns
-    //akka.io.DnsExt
+    akka.io.DnsExt
     akka.io.DnsProvider
     akka.io.IO
     akka.io.Inet
@@ -345,7 +345,7 @@ class AkkaActorSemanticTest extends SemanticTestBase("com.typesafe.akka" %% "akk
     //akka.io.Tcp
     //akka.io.TcpConnection
     //akka.io.TcpExt
-    //akka.io.TcpIncomingConnection
+    akka.io.TcpIncomingConnection
     //akka.io.TcpListener
     //akka.io.TcpManager
     akka.io.TcpMessage
@@ -472,7 +472,7 @@ class AkkaActorSemanticTest extends SemanticTestBase("com.typesafe.akka" %% "akk
     akka.japi.tuple.Tuple9
     //akka.pattern.AskPromiseRef
     akka.pattern.AskSupport
-    //akka.pattern.AskTimeoutException
+    akka.pattern.AskTimeoutException
     //akka.pattern.AskableActorRef
     akka.pattern.AskableActorSelection
     akka.pattern.AutoReset
@@ -500,7 +500,7 @@ class AkkaActorSemanticTest extends SemanticTestBase("com.typesafe.akka" %% "akk
     akka.pattern.HandlingWhileStopped
     akka.pattern.ManualReset
     //akka.pattern.Patterns
-    //akka.pattern.PipeToSupport
+    akka.pattern.PipeToSupport
     //akka.pattern.PromiseActorRef
     akka.pattern.PromiseRef
     akka.pattern.PromiseRefImpl

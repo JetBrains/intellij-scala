@@ -647,7 +647,7 @@ class CatsCoreSemanticTest extends SemanticTestBase("org.typelevel" %% "cats-cor
     cats.instances.ShortInstances
     cats.instances.ShowInstances
     cats.instances.SortedMapCommutativeMonoid
-    //cats.instances.SortedMapEq
+    cats.instances.SortedMapEq
     cats.instances.SortedMapHash
     //cats.instances.SortedMapInstances
     cats.instances.SortedMapInstances1

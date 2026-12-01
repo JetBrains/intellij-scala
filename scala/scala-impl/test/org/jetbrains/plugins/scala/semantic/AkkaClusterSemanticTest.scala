@@ -71,7 +71,7 @@ class AkkaClusterSemanticTest extends SemanticTestBase("com.typesafe.akka" %% "a
     //akka.cluster.routing.ClusterRouterGroupSettings
     akka.cluster.routing.ClusterRouterPool
     //akka.cluster.routing.ClusterRouterPoolActor
-    //akka.cluster.routing.ClusterRouterPoolSettings
+    akka.cluster.routing.ClusterRouterPoolSettings
     akka.cluster.routing.ClusterRouterSettingsBase
     akka.cluster.sbr.DownAllNodes
     //akka.cluster.sbr.DowningStrategy

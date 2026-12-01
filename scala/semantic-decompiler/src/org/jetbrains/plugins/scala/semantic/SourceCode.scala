@@ -1043,17 +1043,21 @@ object SourceCode {
       if (arg.symbol.flags.is(Flags.Erased)) this += "erased "
 
       if sym.isDefDef && sym.name == "<init>" then
-        val ClassDef(_, _, _, _, body) = sym.owner.tree: @unchecked
-        body.collectFirst {
-          case vdef @ ValDef(`name`, _, _) if vdef.symbol.flags.is(Flags.ParamAccessor) =>
-            var printedPrefix = false
-            if (vdef.symbol.flags.is(Flags.Override) || vdef.symbol.allOverriddenSymbols.nonEmpty) {
-              this += "override "
-              printedPrefix = true
-            }
-            printedPrefix  |= printProtectedOrPrivate(vdef)
-            if (vdef.symbol.flags.is(Flags.Mutable)) this += highlightDefinition("var ")
-            else if (printedPrefix || !vdef.symbol.flags.is(Flags.CaseAccessor)) this += highlightDefinition("val ")
+        val ClassDef(_, constr, _, _, body) = sym.owner.tree: @unchecked
+        if (sym == constr.symbol) {
+          body.collectFirst {
+            case vdef @ ValDef(`name`, _, _) if vdef.symbol.flags.is(Flags.ParamAccessor) =>
+              if (!vdef.symbol.flags.is(Flags.Local)) {
+                var printedPrefix = false
+                if (vdef.symbol.flags.is(Flags.Override) || vdef.symbol.allOverriddenSymbols.nonEmpty) {
+                  this += "override "
+                  printedPrefix = true
+                }
+                printedPrefix  |= printProtectedOrPrivate(vdef)
+                if (vdef.symbol.flags.is(Flags.Mutable)) this += highlightDefinition("var ")
+                else if (printedPrefix || !vdef.symbol.flags.is(Flags.CaseAccessor)) this += highlightDefinition("val ")
+              }
+          }
         }
       end if
 

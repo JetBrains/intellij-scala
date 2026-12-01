@@ -81,7 +81,7 @@ class AkkaPersistenceSemanticTest extends SemanticTestBase("com.typesafe.akka" %
     akka.persistence.journal.NoopWriteEventAdapter
     //akka.persistence.journal.PersistencePluginProxy
     akka.persistence.journal.PersistencePluginProxyExtension
-    //akka.persistence.journal.PersistencePluginProxyExtensionImpl
+    akka.persistence.journal.PersistencePluginProxyExtensionImpl
     akka.persistence.journal.ReadEventAdapter
     //akka.persistence.journal.ReplayFilter
     akka.persistence.journal.ReplayMediator
