@@ -25,7 +25,7 @@ import org.jetbrains.annotations.NotNull;
 
 /**
  * NOTE: some non-default values are specified in predefined color schemes<br>
- * See scala/scala-impl/resources/colorSchemes/*.xml (for example, ScalaDarcula.xml or ScalaDefault.xml)
+ * See scala/editor/shared/resources/colorSchemes/*.xml (for example, ScalaDarcula.xml or ScalaDefault.xml)
  */
 public class DefaultHighlighter {
 
