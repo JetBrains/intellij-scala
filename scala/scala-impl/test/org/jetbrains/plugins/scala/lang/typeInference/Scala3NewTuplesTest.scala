@@ -106,27 +106,15 @@ class Scala3NewTuplesTest extends TypeInferenceTestBase {
        |""".stripMargin
   )
 
-  // `Tuple1[X]` and `X *: EmptyTuple` conform to each other; as invariant type arguments, see
-  // `Scala3NewTuplesTest_Failing`
+  // `TupleN[...]` and the equivalent `*:` chain are the same type: they conform to each other, and are
+  // interchangeable as invariant type arguments, as in the compiler
+
   def testTuple1AndConsConformance(): Unit = checkTextHasNoErrors(
     """
       |val a: Int *: EmptyTuple = (??? : Tuple1[Int])
       |val b: Tuple1[Int] = (??? : Int *: EmptyTuple)
       |""".stripMargin
   )
-}
-
-/**
- * The known limitations of [[Scala3NewTuplesTest]], the expected results are the compiler's (3.7.4).
- * These tests pass, as long as the results differ, move a test to [[Scala3NewTuplesTest]], once it fails.
- */
-class Scala3NewTuplesTest_Failing extends TypeInferenceTestBase {
-  override def supportedIn(version: ScalaVersion): Boolean = version >= ScalaVersion.Latest.Scala_3_7
-
-  override protected def shouldPass: Boolean = false
-
-  // `TupleN[...]` and the equivalent `*:` chain are the same type, so they are interchangeable as invariant type
-  // arguments. They conform to each other (see `testTuple1AndConsConformance`), but aren't equivalent
 
   def testTuple1AsInvariantArgumentForCons(): Unit = checkTextHasNoErrors(
     """
@@ -154,5 +142,21 @@ class Scala3NewTuplesTest_Failing extends TypeInferenceTestBase {
       |final class Inv[T]
       |val r: Inv[(Int, String)] = (??? : Inv[Int *: String *: EmptyTuple])
       |""".stripMargin
+  )
+
+  def testMixedConsAndTupleNAsInvariantArgument(): Unit = checkTextHasNoErrors(
+    """
+      |final class Inv[T]
+      |val r1: Inv[Int *: (String, Boolean)] = (??? : Inv[(Int, String, Boolean)])
+      |val r2: Inv[(Int, String, Boolean)] = (??? : Inv[Int *: (String, Boolean)])
+      |""".stripMargin
+  )
+
+  def testDifferentTuple1AsInvariantArgumentForCons(): Unit = assertErrorsText(
+    """
+      |final class Inv[T]
+      |def f(x: Inv[Tuple1[String]]): Inv[Int *: EmptyTuple] = x
+      |""".stripMargin,
+    """Error(x,Expression of type Inv[Tuple1[String]] doesn't conform to expected type Inv[Int *: EmptyTuple])"""
   )
 }

@@ -87,6 +87,18 @@ trait ScalaEquivalence extends api.Equivalence {
         case _ =>
       }
 
+      // Scala 3: `TupleN[A1, ..., An]` is the same type as `A1 *: ... *: An *: EmptyTuple`, so compare a `TupleN`
+      // with a `*:` as that chain, as `ScalaConformance` does. A mixed form, e.g. `A *: (B, C)`, is handled by the
+      // recursion on the tail.
+      if (TupleType.TupleHList.isCons(right)) tupleNAsCons(left) match {
+        case Some(cons) => return equivInner(cons, right, falseUndef = falseUndef)
+        case None       =>
+      }
+      if (TupleType.TupleHList.isCons(left)) tupleNAsCons(right) match {
+        case Some(cons) => return equivInner(left, cons, falseUndef = falseUndef)
+        case None       =>
+      }
+
       (left, right) match {
         case (_, _: UndefinedType)  => right.equivInner(left, empty, falseUndef)
         case (_: UndefinedType, _)  => left.equivInner(right, empty, falseUndef)
@@ -111,5 +123,12 @@ trait ScalaEquivalence extends api.Equivalence {
         case _                         => left.equivInner(right, empty, falseUndef)
       }
     }
+  }
+
+  /** `A1 *: ... *: An *: EmptyTuple` for `scala.TupleN[A1, ..., An]`, if `*:` is available (Scala 3). */
+  private def tupleNAsCons(tp: ScType)(implicit context: Context): Option[ScType] = tp match {
+    case ParameterizedType(designator, args) if designator.extractClass.exists(c => TupleType.TupleN.isTupleNFqn(c.getQualifiedName)) =>
+      Option(TupleType.TupleHList(args, None)(using typeSystem.projectContext, context)).filterNot(_.isNothing)
+    case _ => None
   }
 }
