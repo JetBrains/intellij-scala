@@ -250,7 +250,7 @@ class PlaySemanticTest extends SemanticTestBase("com.typesafe.play" %% "play" % 
     //play.api.libs.json.DefaultWrites
     //play.api.libs.json.EnumerationWrites
     //play.api.libs.json.EnvKeyReads
-    //play.api.libs.json.EnvKeyWrites
+    play.api.libs.json.EnvKeyWrites
     //play.api.libs.json.EnvReads
     //play.api.libs.json.EnvWrites
     play.api.libs.json.Format

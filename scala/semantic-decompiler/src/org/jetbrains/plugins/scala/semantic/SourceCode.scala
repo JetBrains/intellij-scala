@@ -152,7 +152,7 @@ object SourceCode {
         val flags = cdef.symbol.flags
         if (cdef.symbol.flags.is(Flags.Override) || cdef.symbol.allOverriddenSymbols.nonEmpty) this += highlightKeyword("override ")
         printProtectedOrPrivate(cdef)
-        if (flags.is(Flags.Implicit)) this += highlightKeyword("implicit ")
+        if ((if (flags.is(Flags.Module)) cdef.symbol.companionModule else cdef.symbol).flags.is(Flags.Implicit)) this += highlightKeyword("implicit ")
         if (flags.is(Flags.Final) && !flags.is(Flags.Module) && !isAnonymous && !isValueClass) this += highlightKeyword("final ")
         if (flags.is(Flags.Sealed)) this += highlightKeyword("sealed ")
         if (flags.is(Flags.Open)) this += highlightKeyword("open ")
