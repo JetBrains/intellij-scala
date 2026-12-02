@@ -44,7 +44,7 @@ private object CompilerPlugin:
       // Skip recursive inlining
       if (!tree.call.isEmpty && tree.source == context.compilationUnit.source) {
         // Use -Ytest-pickler to print canonical types (see PlainPrinter.homogenizedView)
-        val printer = new TypePrinter(ctx.fresh.setSetting(ctx.settings.YtestPickler, true))
+        val printer = new TypePrinter(ctx.fresh.setSetting(SettingsCompat.settings.YtestPickler, true))
         // Handle possible ErrorType("Type mismatch"), e.g. val x: Foo = bar()
         // tpe is binary-incompatible with 3.2, but compiles
         val tpe = if (tree.tpe.isError) tree.expansion.tpe else tree.tpe
@@ -57,7 +57,7 @@ private object CompilerPlugin:
         }
         // Echo doesn't require the -verbose option
         // Use -Yshow-suppressed-errors to print the type even if there's an error at the same position (see HideNonSensicalMessages)
-        report.echo(TypePrefix + s + TypeSuffix, tree.srcPos)(using ctx.fresh.setSetting(ctx.settings.YshowSuppressedErrors, true))
+        report.echo(TypePrefix + s + TypeSuffix, tree.srcPos)(using ctx.fresh.setSetting(SettingsCompat.settings.YshowSuppressedErrors, true))
       }
       super.transformInlined(tree)
 
