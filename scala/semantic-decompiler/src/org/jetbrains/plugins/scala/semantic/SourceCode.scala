@@ -156,7 +156,7 @@ object SourceCode {
         if (flags.is(Flags.Final) && !flags.is(Flags.Module) && !isAnonymous && !isValueClass) this += highlightKeyword("final ")
         if (flags.is(Flags.Sealed)) this += highlightKeyword("sealed ")
         if (flags.is(Flags.Open)) this += highlightKeyword("open ")
-        if (flags.is(Flags.Abstract) && !flags.is(Flags.Trait)) this += highlightKeyword("abstract ")
+        if (flags.is(Flags.Abstract)) this += highlightKeyword("abstract ")
         if (flags.is(Flags.Transparent)) this += highlightKeyword("transparent ")
         if (flags.is(Flags.Opaque)) this += highlightKeyword("opaque ")
         if (flags.is(Flags.Case)) this += highlightKeyword("case ")

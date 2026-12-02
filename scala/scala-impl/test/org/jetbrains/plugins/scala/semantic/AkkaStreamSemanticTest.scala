@@ -499,7 +499,7 @@ class AkkaStreamSemanticTest extends SemanticTestBase("com.typesafe.akka" %% "ak
     akka.stream.scaladsl.UnzipWith7
     akka.stream.scaladsl.UnzipWith8
     akka.stream.scaladsl.UnzipWith9
-    //akka.stream.scaladsl.UnzipWithApply
+    akka.stream.scaladsl.UnzipWithApply
     akka.stream.scaladsl.WireTap
     //akka.stream.scaladsl.Zip
     //akka.stream.scaladsl.ZipLatest
