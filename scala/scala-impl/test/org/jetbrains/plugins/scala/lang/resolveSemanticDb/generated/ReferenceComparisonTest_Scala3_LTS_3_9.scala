@@ -187,7 +187,7 @@ final class ReferenceComparisonTest_Scala3_LTS_3_9_Part2 extends ReferenceCompar
   def test_caseclass_access(): Unit = doTest("caseclass-access", true)
   def test_caseClassInMethod(): Unit = doTest("caseClassInMethod", true)
   def test_cc_backwards_compat(): Unit = doTest("cc-backwards-compat", false)
-  def test_cc_self_fluid(): Unit = doTest("cc-self-fluid", false)
+  def test_cc_self_fluid(): Unit = doTest("cc-self-fluid", true)
   def test_cfcrash(): Unit = doTest("cfcrash", true)
   def test_chan(): Unit = doTest("chan", true)
   def test_chang(): Unit = doTest("chang", true)
