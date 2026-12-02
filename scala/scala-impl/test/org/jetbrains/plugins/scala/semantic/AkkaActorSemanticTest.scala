@@ -367,7 +367,7 @@ class AkkaActorSemanticTest extends SemanticTestBase("com.typesafe.akka" %% "akk
     akka.io.dns.AAAARecord
     akka.io.dns.ARecord
     akka.io.dns.CNameRecord
-    //akka.io.dns.CachePolicy
+    akka.io.dns.CachePolicy
     //akka.io.dns.DnsProtocol
     //akka.io.dns.DnsSettings
     akka.io.dns.RecordClass

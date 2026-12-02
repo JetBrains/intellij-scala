@@ -91,7 +91,7 @@ class AmmoniteSemanticTest extends SemanticTestBase("com.lihaoyi" % "ammonite_3.
     ammonite.repl.api.ReplLoad
     ammonite.repl.api.Session
     ammonite.repl.api.SessionChanged
-    //ammonite.repl.tools.Util
+    ammonite.repl.tools.Util
     ammonite.runtime.ForkClassLoader
     //ammonite.runtime.Frame
     //ammonite.runtime.ImportHook

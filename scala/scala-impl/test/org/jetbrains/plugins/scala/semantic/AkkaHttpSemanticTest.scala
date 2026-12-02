@@ -190,7 +190,7 @@ class AkkaHttpSemanticTest extends SemanticTestBase("com.typesafe.akka" %% "akka
     //akka.http.impl.util.StreamUtils
     //akka.http.impl.util.StringRendering
     akka.http.impl.util.StringTools
-    //akka.http.impl.util.Timestamp
+    akka.http.impl.util.Timestamp
     //akka.http.impl.util.ToStrict
     akka.http.impl.util.ToStringRenderable
     akka.http.impl.util.ValueRenderable
@@ -289,7 +289,7 @@ class AkkaHttpSemanticTest extends SemanticTestBase("com.typesafe.akka" %% "akka
     akka.http.javadsl.server.Route
     akka.http.javadsl.server.RouteResult
     akka.http.javadsl.server.RouteResults
-    //akka.http.javadsl.server.RoutingJavaMapping
+    akka.http.javadsl.server.RoutingJavaMapping
     akka.http.javadsl.server.SchemeRejection
     akka.http.javadsl.server.TooManyRangesRejection
     akka.http.javadsl.server.TransformationRejection
