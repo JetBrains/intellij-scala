@@ -116,4 +116,13 @@ class ImportedScalaTestOptionsTest extends TestCase {
     )
     assertEquals(Seq("-source:future", "-Yimports:scala,java.lang,scala.Predef", "-Werror"), options)
   }
+
+  def testCompilerOptionsAreCombinedInSourceOrder(): Unit = {
+    val options = ImportedScalaTestOptions.compilerOptions(Seq(
+      "//> using options -source 3.3 -Werror",
+      "class NoDirectives",
+      "//> using options -source future -Werror"
+    ))
+    assertEquals(Seq("-source:3.3", "-Werror", "-source:future", "-Werror"), options)
+  }
 }
