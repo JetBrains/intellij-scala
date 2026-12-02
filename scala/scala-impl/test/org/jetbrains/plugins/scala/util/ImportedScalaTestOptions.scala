@@ -34,7 +34,10 @@ private[scala] object ImportedScalaTestOptions {
   private val sourceModes = Set(
     "3.0-migration", "3.2", "3.3", "3.4", "3.4-migration", "3.5", "3.7", "future", "future-migration"
   )
-  private val knownLanguageFeatures = Set("dynamics", "experimental.captureChecking")
+  private val knownLanguageFeatures = Set(
+    "dynamics", "experimental.captureChecking", "experimental.erasedDefinitions", "experimental.inlineTraits",
+    "experimental.modularity", "experimental.specializedTraits"
+  )
 
   def featuresFromSource(fileText: String, version: ScalaVersion): ScalaFeatures = {
     val defaults = ScalaFeatures.forParserTests(version)
@@ -45,7 +48,9 @@ private[scala] object ImportedScalaTestOptions {
     )
   }
 
-  def compilerOptions(fileText: String): Seq[String] = validatedOptions(readCompilerOptions(fileText))
+  def compilerOptions(fileText: String): Seq[String] = compilerOptions(Seq(fileText))
+
+  def compilerOptions(fileTexts: Seq[String]): Seq[String] = validatedOptions(fileTexts.flatMap(readCompilerOptions))
 
   private def validatedOptions(options: Seq[String]): Seq[String] = {
     val normalized = ScalaCompilerOptions.normalize(options)

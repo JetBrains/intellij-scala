@@ -2139,7 +2139,7 @@ final class ReferenceComparisonTest_Scala3_LTS_Part21 extends ReferenceCompariso
   def test_Monoid(): Unit = doTest("Monoid", true)
   def test_multi_given(): Unit = doTest("multi-given", true)
   def test_multiLineOps(): Unit = doTest("multiLineOps", true)
-  def test_multiple_additional_imports(): Unit = doTest("multiple-additional-imports", false)
+  def test_multiple_additional_imports(): Unit = doTest("multiple-additional-imports", true)
   def test_multiversal(): Unit = doTest("multiversal", true)
   def test_named_typeargs(): Unit = doTest("named-typeargs", true)
   def test_nameddefaults(): Unit = doTest("nameddefaults", false)
@@ -2352,7 +2352,7 @@ final class ReferenceComparisonTest_Scala3_LTS_Part23 extends ReferenceCompariso
   def test_simpleTry(): Unit = doTest("simpleTry", true)
   def test_simpleTypeSelect(): Unit = doTest("simpleTypeSelect", true)
   def test_simpleWhile(): Unit = doTest("simpleWhile", true)
-  def test_single_additional_import(): Unit = doTest("single-additional-import", false)
+  def test_single_additional_import(): Unit = doTest("single-additional-import", true)
   def test_single_case(): Unit = doTest("single-case", true)
   def test_single_unions(): Unit = doTest("single-unions", true) // #intersectionType
   def test_singlesubtypes(): Unit = doTest("singlesubtypes", true) // #intersectionType
