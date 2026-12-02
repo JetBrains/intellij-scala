@@ -2328,6 +2328,7 @@ final class ReferenceComparisonTest_Scala3_Newest_Part22 extends ReferenceCompar
   def test_i27355b(): Unit = doTest("i27355b", true)
   def test_i27418(): Unit = doTest("i27418", true) // #intersectionType
   def test_i27548(): Unit = doTest("i27548", true) // #enum
+  def test_i27590(): Unit = doTest("i27590", true)
   def test_IArrayToArraySeq(): Unit = doTest("IArrayToArraySeq", true)
   def test_if_parse(): Unit = doTest("if-parse", true)
   def test_ift_assign(): Unit = doTest("ift-assign", true)
@@ -2344,11 +2345,11 @@ final class ReferenceComparisonTest_Scala3_Newest_Part22 extends ReferenceCompar
   def test_implicit_prefix_disambiguation(): Unit = doTest("implicit-prefix-disambiguation", false)
   def test_implicit_scope(): Unit = doTest("implicit-scope", true) // #opaque, #extension
   def test_implicit_scope_loop(): Unit = doTest("implicit-scope-loop", true)
-  def test_implicit_shadowing(): Unit = doTest("implicit-shadowing", true)
 }
 
 //noinspection NameBooleanParameters
 final class ReferenceComparisonTest_Scala3_Newest_Part23 extends ReferenceComparisonTest_Scala3_Newest {
+  def test_implicit_shadowing(): Unit = doTest("implicit-shadowing", true)
   def test_implicit_unwrap_tc(): Unit = doTest("implicit-unwrap-tc", true)
   def test_implicit_cache(): Unit = doTest("implicit_cache", true)
   def test_implicit_tparam(): Unit = doTest("implicit_tparam", true)
@@ -2450,11 +2451,11 @@ final class ReferenceComparisonTest_Scala3_Newest_Part23 extends ReferenceCompar
   def test_inline_trait_inter_trait_inlining_no_cycle(): Unit = doTest("inline-trait-inter-trait-inlining-no-cycle", true)
   def test_inline_trait_members_with_annotations(): Unit = doTest("inline-trait-members-with-annotations", true)
   def test_inline_trait_multiple_files(): Unit = doTest("inline-trait-multiple-files", true)
-  def test_inline_trait_multiple_stages(): Unit = doTest("inline-trait-multiple-stages", true)
 }
 
 //noinspection NameBooleanParameters
 final class ReferenceComparisonTest_Scala3_Newest_Part24 extends ReferenceComparisonTest_Scala3_Newest {
+  def test_inline_trait_multiple_stages(): Unit = doTest("inline-trait-multiple-stages", true)
   def test_inline_trait_multiple_stages_defs(): Unit = doTest("inline-trait-multiple-stages-defs", true) // #traitParameters
   def test_inline_trait_multiple_stages_generic_defs(): Unit = doTest("inline-trait-multiple-stages-generic-defs", true) // #traitParameters
   def test_inline_trait_multiple_stages_inline_traits(): Unit = doTest("inline-trait-multiple-stages-inline-traits", false)
@@ -2556,11 +2557,11 @@ final class ReferenceComparisonTest_Scala3_Newest_Part24 extends ReferenceCompar
   def test_local_signature(): Unit = doTest("local-signature", true)
   def test_localmodules(): Unit = doTest("localmodules", true)
   def test_long_literal(): Unit = doTest("long-literal", true)
-  def test_lookuprefined(): Unit = doTest("lookuprefined", false)
 }
 
 //noinspection NameBooleanParameters
 final class ReferenceComparisonTest_Scala3_Newest_Part25 extends ReferenceComparisonTest_Scala3_Newest {
+  def test_lookuprefined(): Unit = doTest("lookuprefined", false)
   def test_lookupswitch(): Unit = doTest("lookupswitch", true)
   def test_looping_givens(): Unit = doTest("looping-givens", true) // #unionType
   def test_looping_jsig(): Unit = doTest("looping-jsig", true)
@@ -2662,11 +2663,11 @@ final class ReferenceComparisonTest_Scala3_Newest_Part25 extends ReferenceCompar
   def test_opaque_extension(): Unit = doTest("opaque-extension", true) // #opaque, #extension, #unionType
   def test_opaque_groups(): Unit = doTest("opaque-groups", true) // #opaque
   def test_opaque_groups_params(): Unit = doTest("opaque-groups-params", true) // #opaque
-  def test_opaque_immutable_array(): Unit = doTest("opaque-immutable-array", true) // #opaque
 }
 
 //noinspection NameBooleanParameters
 final class ReferenceComparisonTest_Scala3_Newest_Part26 extends ReferenceComparisonTest_Scala3_Newest {
+  def test_opaque_immutable_array(): Unit = doTest("opaque-immutable-array", true) // #opaque
   def test_opaque_inline(): Unit = doTest("opaque-inline", true) // #opaque
   def test_opaque_inline1(): Unit = doTest("opaque-inline1", true) // #opaque, #transparentInline
   def test_opaque_inline1_transparent(): Unit = doTest("opaque-inline1-transparent", true) // #opaque, #transparentInline
@@ -2768,11 +2769,11 @@ final class ReferenceComparisonTest_Scala3_Newest_Part26 extends ReferenceCompar
   def test_propagate(): Unit = doTest("propagate", true)
   def test_protected_static(): Unit = doTest("protected-static", true)
   def test_provably_disjoint_infinite_recursion_1(): Unit = doTest("provably-disjoint-infinite-recursion-1", true)
-  def test_provably_disjoint_infinite_recursion_2(): Unit = doTest("provably-disjoint-infinite-recursion-2", true) // #matchType, #unionType, #enum
 }
 
 //noinspection NameBooleanParameters
 final class ReferenceComparisonTest_Scala3_Newest_Part27 extends ReferenceComparisonTest_Scala3_Newest {
+  def test_provably_disjoint_infinite_recursion_2(): Unit = doTest("provably-disjoint-infinite-recursion-2", true) // #matchType, #unionType, #enum
   def test_pseudo_thistype_constraints(): Unit = doTest("pseudo-thistype-constraints", true) // #enum, #unionType
   def test_puretest(): Unit = doTest("puretest", true) // #unionType
   def test_range(): Unit = doTest("range", true)
@@ -2874,11 +2875,11 @@ final class ReferenceComparisonTest_Scala3_Newest_Part27 extends ReferenceCompar
   def test_singleton_ops_dispatch(): Unit = doTest("singleton-ops-dispatch", true) // #intersectionType, #matchType
   def test_singleton_ops_test_issue_8280(): Unit = doTest("singleton-ops-test-issue-8280", true) // #unionType
   def test_singleton_ops_test_issue_8287(): Unit = doTest("singleton-ops-test-issue-8287", true)
-  def test_singletons(): Unit = doTest("singletons", true)
 }
 
 //noinspection NameBooleanParameters
 final class ReferenceComparisonTest_Scala3_Newest_Part28 extends ReferenceComparisonTest_Scala3_Newest {
+  def test_singletons(): Unit = doTest("singletons", true)
   def test_singletontrait(): Unit = doTest("singletontrait", true) // #unionType
   def test_sip23_aliasing(): Unit = doTest("sip23-aliasing", true)
   def test_sip23_negative_literals(): Unit = doTest("sip23-negative-literals", true)
@@ -2980,11 +2981,11 @@ final class ReferenceComparisonTest_Scala3_Newest_Part28 extends ReferenceCompar
   def test_t0029(): Unit = doTest("t0029", true)
   def test_t0030(): Unit = doTest("t0030", true)
   def test_t0031(): Unit = doTest("t0031", true)
-  def test_t0032(): Unit = doTest("t0032", true)
 }
 
 //noinspection NameBooleanParameters
 final class ReferenceComparisonTest_Scala3_Newest_Part29 extends ReferenceComparisonTest_Scala3_Newest {
+  def test_t0032(): Unit = doTest("t0032", true)
   def test_t0036(): Unit = doTest("t0036", true)
   def test_t0039(): Unit = doTest("t0039", true)
   def test_t0049(): Unit = doTest("t0049", true)
@@ -3086,11 +3087,11 @@ final class ReferenceComparisonTest_Scala3_Newest_Part29 extends ReferenceCompar
   def test_t628(): Unit = doTest("t628", true)
   def test_t640(): Unit = doTest("t640", true)
   def test_t0644(): Unit = doTest("t0644", true)
-  def test_t651(): Unit = doTest("t651", true)
 }
 
 //noinspection NameBooleanParameters
 final class ReferenceComparisonTest_Scala3_Newest_Part30 extends ReferenceComparisonTest_Scala3_Newest {
+  def test_t651(): Unit = doTest("t651", true)
   def test_t0654(): Unit = doTest("t0654", true)
   def test_t661(): Unit = doTest("t661", true)
   def test_t675(): Unit = doTest("t675", true)
@@ -3192,11 +3193,11 @@ final class ReferenceComparisonTest_Scala3_Newest_Part30 extends ReferenceCompar
   def test_t1614(): Unit = doTest("t1614", true)
   def test_t1625(): Unit = doTest("t1625", true)
   def test_t1625b(): Unit = doTest("t1625b", true)
-  def test_t1642b(): Unit = doTest("t1642b", true)
 }
 
 //noinspection NameBooleanParameters
 final class ReferenceComparisonTest_Scala3_Newest_Part31 extends ReferenceComparisonTest_Scala3_Newest {
+  def test_t1642b(): Unit = doTest("t1642b", true)
   def test_t1659(): Unit = doTest("t1659", true)
   def test_t1675(): Unit = doTest("t1675", true)
   def test_t1693(): Unit = doTest("t1693", true)
@@ -3298,11 +3299,11 @@ final class ReferenceComparisonTest_Scala3_Newest_Part31 extends ReferenceCompar
   def test_t2809(): Unit = doTest("t2809", true)
   def test_t2910(): Unit = doTest("t2910", true)
   def test_t2913(): Unit = doTest("t2913", true)
-  def test_t2945(): Unit = doTest("t2945", true)
 }
 
 //noinspection NameBooleanParameters
 final class ReferenceComparisonTest_Scala3_Newest_Part32 extends ReferenceComparisonTest_Scala3_Newest {
+  def test_t2945(): Unit = doTest("t2945", true)
   def test_t2973(): Unit = doTest("t2973", true)
   def test_t2991(): Unit = doTest("t2991", true)
   def test_t3020(): Unit = doTest("t3020", true)
@@ -3404,11 +3405,11 @@ final class ReferenceComparisonTest_Scala3_Newest_Part32 extends ReferenceCompar
   def test_t4257(): Unit = doTest("t4257", true)
   def test_t4266(): Unit = doTest("t4266", true)
   def test_t4269(): Unit = doTest("t4269", true)
-  def test_t4275(): Unit = doTest("t4275", true)
 }
 
 //noinspection NameBooleanParameters
 final class ReferenceComparisonTest_Scala3_Newest_Part33 extends ReferenceComparisonTest_Scala3_Newest {
+  def test_t4275(): Unit = doTest("t4275", true)
   def test_t4305(): Unit = doTest("t4305", true)
   def test_t4336(): Unit = doTest("t4336", true)
   def test_t4402(): Unit = doTest("t4402", true)
@@ -3510,11 +3511,11 @@ final class ReferenceComparisonTest_Scala3_Newest_Part33 extends ReferenceCompar
   def test_t5897(): Unit = doTest("t5897", true)
   def test_t5900a(): Unit = doTest("t5900a", true)
   def test_t5930(): Unit = doTest("t5930", true)
-  def test_t5932(): Unit = doTest("t5932", true) // #unionType
 }
 
 //noinspection NameBooleanParameters
 final class ReferenceComparisonTest_Scala3_Newest_Part34 extends ReferenceComparisonTest_Scala3_Newest {
+  def test_t5932(): Unit = doTest("t5932", true) // #unionType
   def test_t5957(): Unit = doTest("t5957", true)
   def test_t5958(): Unit = doTest("t5958", true)
   def test_t5967(): Unit = doTest("t5967", true)
@@ -3616,11 +3617,11 @@ final class ReferenceComparisonTest_Scala3_Newest_Part34 extends ReferenceCompar
   def test_t7475b(): Unit = doTest("t7475b", true) // #unionType
   def test_t7475d(): Unit = doTest("t7475d", true) // #unionType
   def test_t7475e(): Unit = doTest("t7475e", true) // #unionType
-  def test_t7486(): Unit = doTest("t7486", true)
 }
 
 //noinspection NameBooleanParameters
 final class ReferenceComparisonTest_Scala3_Newest_Part35 extends ReferenceComparisonTest_Scala3_Newest {
+  def test_t7486(): Unit = doTest("t7486", true)
   def test_t7517(): Unit = doTest("t7517", true)
   def test_t7520(): Unit = doTest("t7520", true) // #unionType
   def test_t7532(): Unit = doTest("t7532", true)
@@ -3722,11 +3723,11 @@ final class ReferenceComparisonTest_Scala3_Newest_Part35 extends ReferenceCompar
   def test_tcpoly_higherorder_bound_method(): Unit = doTest("tcpoly_higherorder_bound_method", true)
   def test_tcpoly_infer_easy(): Unit = doTest("tcpoly_infer_easy", true)
   def test_tcpoly_infer_explicit_tuple_wrapper(): Unit = doTest("tcpoly_infer_explicit_tuple_wrapper", true)
-  def test_tcpoly_infer_implicit_tuple_wrapper(): Unit = doTest("tcpoly_infer_implicit_tuple_wrapper", true)
 }
 
 //noinspection NameBooleanParameters
 final class ReferenceComparisonTest_Scala3_Newest_Part36 extends ReferenceComparisonTest_Scala3_Newest {
+  def test_tcpoly_infer_implicit_tuple_wrapper(): Unit = doTest("tcpoly_infer_implicit_tuple_wrapper", true)
   def test_tcpoly_infer_ticket474(): Unit = doTest("tcpoly_infer_ticket474", true)
   def test_tcpoly_infer_ticket716(): Unit = doTest("tcpoly_infer_ticket716", true)
   def test_tcpoly_infer_ticket1864(): Unit = doTest("tcpoly_infer_ticket1864", true)
@@ -3828,11 +3829,11 @@ final class ReferenceComparisonTest_Scala3_Newest_Part36 extends ReferenceCompar
   def test_typetestcast(): Unit = doTest("typetestcast", true)
   def test_unapplied_types(): Unit = doTest("unapplied-types", true)
   def test_unapply(): Unit = doTest("unapply", true)
-  def test_unapplyComplex(): Unit = doTest("unapplyComplex", true)
 }
 
 //noinspection NameBooleanParameters
 final class ReferenceComparisonTest_Scala3_Newest_Part37 extends ReferenceComparisonTest_Scala3_Newest {
+  def test_unapplyComplex(): Unit = doTest("unapplyComplex", true)
   def test_unapplyContexts2(): Unit = doTest("unapplyContexts2", true)
   def test_unapplyGeneric(): Unit = doTest("unapplyGeneric", true)
   def test_unapplyNeedsMemberType(): Unit = doTest("unapplyNeedsMemberType", true)
