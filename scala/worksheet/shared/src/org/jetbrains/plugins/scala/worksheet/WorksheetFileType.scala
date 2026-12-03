@@ -12,4 +12,10 @@ object WorksheetFileType
 
   // TODO worksheet logo
   override def getIcon: Icon = ScalaFileType.INSTANCE.getIcon
+
+  // Registers the Scala 3 dialect together with the file type (`Language.findLanguageByID` finds only instantiated
+  // languages). In Remote Development the backend sends the language substitution of worksheets by id, and the frontend
+  // instantiates the file type, but nothing else would instantiate the dialect: the files would be parsed as plain text.
+  // See also ScalaLanguage and SbtFileType
+  locally(WorksheetLanguage3.INSTANCE)
 }
