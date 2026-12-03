@@ -1333,10 +1333,10 @@ object SourceCode {
               }
             case prefix: TermRef if prefix.termSymbol.isClassDef =>
               printType(prefix)
-              this += "#"
+              this += (if (sym.flags.is(Flags.JavaStatic)) "." else "#")
             case prefix: TypeRef if prefix.typeSymbol.isClassDef =>
               printType(prefix)
-              this += "#"
+              this += (if (sym.flags.is(Flags.JavaStatic)) "." else "#")
             case ThisType(tp) if elideThis.contains(tp.typeSymbol) =>
             case ThisType(TermRef(cdef, _)) if elideThis.nonEmpty && cdef == elideThis.get =>
             case ThisType(TypeRef(cdef, _)) if elideThis.nonEmpty && cdef == elideThis.get =>

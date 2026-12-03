@@ -56,7 +56,7 @@ class QuillSemanticTest extends SemanticTestBase("io.getquill" %% "quill-sql" % 
     //io.getquill.InjectableEagerPlanter
     io.getquill.Insert
     io.getquill.InsertMeta
-    //io.getquill.JdbcContextConfig
+    io.getquill.JdbcContextConfig
     io.getquill.JoinQuery
     io.getquill.JsonValue
     io.getquill.JsonbValue
