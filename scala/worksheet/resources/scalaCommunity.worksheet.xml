@@ -42,35 +42,25 @@
         <module name="scalaCommunity.scala.impl"/>
         <module name="scalaCommunity.scala.psi.impl"/>
         <module name="scalaCommunity.settings.shared"/>
+        <module name="scalaCommunity.worksheet.shared"/>
     </dependencies>
 
     <extensions defaultExtensionNs="com.intellij">
 
         <internalFileTemplate name="Scala Worksheet"/>
 
-        <fileType name="Scala Worksheet"
-                  language="Scala Worksheet"
-                  extensions="sc"
-                  implementationClass="org.jetbrains.plugins.scala.worksheet.WorksheetFileType$" fieldName="MODULE$"/>
+        <!-- the worksheet file type, its parser definitions, file view providers and syntax highlighters are in scalaCommunity.worksheet.shared -->
 
         <todoIndexer filetype="Scala Worksheet" implementationClass="org.jetbrains.plugins.scala.editor.todo.ScalaTodoIndexer"/>
-
-        <stubElementTypeHolder class="org.jetbrains.plugins.scala.worksheet.WorksheetParserDefinition$"/>
 
         <languageStubDefinition language="Scala Worksheet" implementationClass="org.jetbrains.plugins.scala.worksheet.WorksheetLanguageStubDefinition"/>
         <languageStubDefinition language="Scala 3 Worksheet" implementationClass="org.jetbrains.plugins.scala.worksheet.Worksheet3LanguageStubDefinition"/>
         <stubElementRegistryExtension implementation="org.jetbrains.plugins.scala.worksheet.WorksheetStubRegistryExtension"/>
 
-        <lang.parserDefinition language="Scala Worksheet" implementationClass="org.jetbrains.plugins.scala.worksheet.WorksheetParserDefinition"/>
-        <lang.parserDefinition language="Scala 3 Worksheet" implementationClass="org.jetbrains.plugins.scala.worksheet.WorksheetParserDefinition3"/>
-
-        <lang.fileViewProviderFactory language="Scala Worksheet" implementationClass="org.jetbrains.plugins.scala.worksheet.WorksheetFileViewProviderFactory"/>
-        <lang.fileViewProviderFactory language="Scala 3 Worksheet" implementationClass="org.jetbrains.plugins.scala.worksheet.WorksheetFileViewProviderFactory"/>
-
-        <lang.syntaxHighlighterFactory language="Scala Worksheet" implementationClass="org.jetbrains.plugins.scala.worksheet.highlighter.WorksheetSyntaxHighlighterFactory"/>
-        <lang.syntaxHighlighterFactory language="Scala 3 Worksheet" implementationClass="org.jetbrains.plugins.scala.worksheet.highlighter.WorksheetSyntaxHighlighterFactory"/>
-
         <lang.substitutor language="Scala Worksheet" implementationClass="org.jetbrains.plugins.scala.worksheet.WorksheetLanguageSubstitutor"/>
+
+        <applicationService serviceInterface="org.jetbrains.plugins.scala.worksheet.WorksheetReplMode"
+                            serviceImplementation="org.jetbrains.plugins.scala.worksheet.settings.WorksheetSettingsReplMode"/>
 
         <scratch.creationHelper language="Scala" implementationClass="org.jetbrains.plugins.scala.worksheet.ScalaScratchFileCreationHelper"/>
 

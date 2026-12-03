@@ -74,6 +74,7 @@
         <module name="scalaCommunity.testing-support"/>
         <module name="scalaCommunity.testing-support.munit"/>
         <module name="scalaCommunity.scala-cli"/>
+        <module name="scalaCommunity.worksheet.shared"/>
         <module name="scalaCommunity.worksheet"/>
         <module name="scalaCommunity.debugger"/>
         <module name="scalaCommunity.compiler-integration-server-management"/>

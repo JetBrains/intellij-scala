@@ -438,9 +438,21 @@ lazy val uast = newProject(
   packageMethod := PackagingMethod.PluginModule("scalaCommunity.uast"),
 )
 
+// The worksheet language (file type, languages, parsing and highlighting), shared with the frontend
+lazy val worksheetShared = newProject("worksheet-shared", file("scala/worksheet/shared"))
+  .dependsOn(
+    scalaApi,
+    scalaPsiImpl,
+    editorShared,
+  )
+  .settings(
+    packageMethod := PackagingMethod.PluginModule("scalaCommunity.worksheet.shared"),
+  )
+
 lazy val worksheet =
   newProject("worksheet", file("scala/worksheet"))
     .dependsOn(
+      worksheetShared,
       compilerIntegrationServerManagement,
       bsp,
       compilerIntegration % "test->test;compile->compile",
