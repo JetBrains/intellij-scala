@@ -924,40 +924,44 @@ object SourceCode {
         }
       }
 
+      def printLambdaParams(tree: LambdaTypeTree): this.type = {
+        def printName(t: TypeDef): Unit = {
+          if (t.symbol.flags.is(Flags.Covariant)) {
+            this += highlightDefinition("+")
+          } else if (t.symbol.flags.is(Flags.Contravariant)) {
+            this += highlightDefinition("-")
+          }
+          this += (t.name match {
+            case WildcardName() => "_"
+            case s => quoted(s)
+          })
+        }
+        def printParam(t: Tree /*TypeTree | TypeBoundsTree*/): Unit = t match {
+          case t: TypeBoundsTree => printBoundsTree(t)
+          case t: LambdaTypeTree => printLambdaParams(t)
+          case t: TypeTree => printTypeTree(t)
+        }
+        @tailrec
+        def printSeparated(list: List[TypeDef]): Unit = list match {
+          case Nil =>
+          case x :: Nil =>
+            printName(x)
+            printParam(x.rhs)
+          case x :: xs =>
+            printName(x)
+            printParam(x.rhs)
+            this += ", "
+            printSeparated(xs)
+        }
+        inSquare(printSeparated(tree.tparams))
+      }
       this += argCons.name
       argCons.rhs match {
         case rhs: TypeBoundsTree => printBoundsTree(rhs)
         case rhs: WildcardTypeTree =>
           printType(rhs.tpe)
         case rhs @ LambdaTypeTree(tparams, body) =>
-          def printName(t: TypeDef): Unit = {
-            if (t.symbol.flags.is(Flags.Covariant)) {
-              this += highlightDefinition("+")
-            } else if (t.symbol.flags.is(Flags.Contravariant)) {
-              this += highlightDefinition("-")
-            }
-            this += (t.name match {
-              case WildcardName() => "_"
-              case s => quoted(s)
-            })
-          }
-          def printParam(t: Tree /*TypeTree | TypeBoundsTree*/): Unit = t match {
-            case t: TypeBoundsTree => printBoundsTree(t)
-            case t: TypeTree => printTypeTree(t)
-          }
-          @tailrec
-          def printSeparated(list: List[TypeDef]): Unit = list match {
-            case Nil =>
-            case x :: Nil =>
-              printName(x)
-              printParam(x.rhs)
-            case x :: xs =>
-              printName(x)
-              printParam(x.rhs)
-              this += ", "
-              printSeparated(xs)
-          }
-          inSquare(printSeparated(tparams))
+          printLambdaParams(rhs)
           if (isMember) {
             body match {
               case MatchTypeTree(Some(bound), _, _) =>
