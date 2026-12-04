@@ -22,11 +22,11 @@ import scala.jdk.CollectionConverters.*
  */
 @RunWith(classOf[JUnit4])
 @Category(Array(classOf[DebuggerTests]))
-class DebuggerUtilLocalParamsTest extends ScalaLightCodeInsightFixtureTestCase:
+class DebuggerUtilLocalParamsTest extends ScalaLightCodeInsightFixtureTestCase {
   override protected def supportedIn(version: ScalaVersion): Boolean = version == ScalaVersion.Latest.Scala_3
 
   @Test
-  def topLevelValIsNotCapturedByTopLevelClass(): Unit =
+  def topLevelValIsNotCapturedByTopLevelClass(): Unit = {
     configureFromFileText(
       """package p
         |
@@ -37,9 +37,10 @@ class DebuggerUtilLocalParamsTest extends ScalaLightCodeInsightFixtureTestCase:
         |""".stripMargin)
 
     assertEquals(Seq.empty, namesOf(DebuggerUtil.localParamsForConstructor(classNamed("TopLevelClass"))))
+  }
 
   @Test
-  def memberMethodCapturesNothing(): Unit =
+  def memberMethodCapturesNothing(): Unit = {
     configureFromFileText(
       """object O:
         |  val field = 1
@@ -49,9 +50,10 @@ class DebuggerUtilLocalParamsTest extends ScalaLightCodeInsightFixtureTestCase:
         |""".stripMargin)
 
     assertEquals(Seq.empty, namesOf(DebuggerUtil.localParamsForFunDef(functionNamed("member"))))
+  }
 
   @Test
-  def localFunctionCapturesLocalValues(): Unit =
+  def localFunctionCapturesLocalValues(): Unit = {
     configureFromFileText(
       """object O:
         |  val field = 1
@@ -62,9 +64,10 @@ class DebuggerUtilLocalParamsTest extends ScalaLightCodeInsightFixtureTestCase:
         |""".stripMargin)
 
     assertEquals(Seq("x", "p"), namesOf(DebuggerUtil.localParamsForFunDef(functionNamed("local"))))
+  }
 
   @Test
-  def localClassCapturesLocalValues(): Unit =
+  def localClassCapturesLocalValues(): Unit = {
     configureFromFileText(
       """object O:
         |  val field = 1
@@ -76,6 +79,7 @@ class DebuggerUtilLocalParamsTest extends ScalaLightCodeInsightFixtureTestCase:
         |""".stripMargin)
 
     assertEquals(Seq("x", "p"), namesOf(DebuggerUtil.localParamsForConstructor(classNamed("Local"))))
+  }
 
   private def namesOf(definitions: Seq[ScTypedDefinition]): Seq[String] = definitions.map(_.name)
 
@@ -86,3 +90,4 @@ class DebuggerUtilLocalParamsTest extends ScalaLightCodeInsightFixtureTestCase:
   private def functionNamed(name: String): ScFunctionDefinition =
     PsiTreeUtil.findChildrenOfType(getFile, classOf[ScFunctionDefinition]).asScala.find(_.name == name)
       .getOrElse(throw AssertionError(s"No function $name in the test file"))
+}

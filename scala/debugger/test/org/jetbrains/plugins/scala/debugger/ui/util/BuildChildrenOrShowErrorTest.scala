@@ -26,95 +26,115 @@ import scala.jdk.CollectionConverters.*
  */
 @RunWith(classOf[JUnit4])
 @Category(Array(classOf[DebuggerTests]))
-class BuildChildrenOrShowErrorTest extends ScalaLightCodeInsightFixtureTestCase:
+class BuildChildrenOrShowErrorTest extends ScalaLightCodeInsightFixtureTestCase {
   import BuildChildrenOrShowErrorTest.*
 
   override protected def supportedIn(version: ScalaVersion): Boolean = version == ScalaVersion.Latest.Scala_3
 
   @Test
-  def builtChildrenShowNoError(): Unit =
+  def builtChildrenShowNoError(): Unit = {
     val node = RecordingNode()
-    val shown = shownBy(node):
+    val shown = shownBy(node) {
       buildChildrenOrShowError(node)(CompletableFuture.completedFuture(()))
+    }
     assertEquals(Shown(errorMessages = Seq.empty, loggedErrors = Seq.empty), shown)
+  }
 
   @Test
-  def failedEvaluationShowsItsMessage(): Unit =
+  def failedEvaluationShowsItsMessage(): Unit = {
     val node = RecordingNode()
-    val shown = shownBy(node):
+    val shown = shownBy(node) {
       buildChildrenOrShowError(node)(CompletableFuture.failedFuture(EvaluateException("Method threw 'java.lang.IllegalStateException' exception.")))
+    }
     assertEquals(Shown(errorMessages = Seq("Method threw 'java.lang.IllegalStateException' exception."), loggedErrors = Seq.empty), shown)
+  }
 
   @Test
-  def failureAfterBuildingStartedShowsTheError(): Unit =
+  def failureAfterBuildingStartedShowsTheError(): Unit = {
     val node = RecordingNode()
-    val shown = shownBy(node):
+    val shown = shownBy(node) {
       val future = CompletableFuture[Unit]()
       buildChildrenOrShowError(node)(future)
       assertEquals(Seq.empty, node.errorMessages)
       future.completeExceptionally(EvaluateException("failed later"))
+    }
     assertEquals(Shown(errorMessages = Seq("failed later"), loggedErrors = Seq.empty), shown)
+  }
 
   @Test
-  def failureOfAnEarlierStageShowsItsCause(): Unit =
+  def failureOfAnEarlierStageShowsItsCause(): Unit = {
     val node = RecordingNode()
-    val shown = shownBy(node):
+    val shown = shownBy(node) {
       // a later stage fails with a CompletionException that wraps the failure of the earlier one
       buildChildrenOrShowError(node)(CompletableFuture.failedFuture[Unit](EvaluateException("the cause")).map(identity))
+    }
     assertEquals(Shown(errorMessages = Seq("the cause"), loggedErrors = Seq.empty), shown)
+  }
 
   @Test
-  def throwingWhileBuildingShowsTheError(): Unit =
+  def throwingWhileBuildingShowsTheError(): Unit = {
     val node = RecordingNode()
-    val shown = shownBy(node):
+    val shown = shownBy(node) {
       buildChildrenOrShowError(node)(throw EvaluateException("thrown right away"))
+    }
     assertEquals(Shown(errorMessages = Seq("thrown right away"), loggedErrors = Seq.empty), shown)
+  }
 
   @Test
-  def cancelledCommandShowsThatTheContextHasChanged(): Unit =
+  def cancelledCommandShowsThatTheContextHasChanged(): Unit = {
     val node = RecordingNode()
-    val shown = shownBy(node):
+    val shown = shownBy(node) {
       // what `onDebuggerManagerThread` does when its debugger command is cancelled, e.g. the debuggee resumed
       val command = CompletableFuture[Unit]()
       buildChildrenOrShowError(node)(command.map(identity))
       command.cancel(false)
+    }
     assertEquals(Shown(errorMessages = Seq(contextHasChanged), loggedErrors = Seq.empty), shown)
+  }
 
   @Test
-  def unexpectedExceptionIsShownAndLoggedAsAnError(): Unit =
+  def unexpectedExceptionIsShownAndLoggedAsAnError(): Unit = {
     val node = RecordingNode()
-    val shown = shownBy(node):
+    val shown = shownBy(node) {
       buildChildrenOrShowError(node)(CompletableFuture.failedFuture(new NoSuchElementException("None.get")))
+    }
     val expectedMessage = DebuggerBundle.message("error.while.collecting.data", "java.util.NoSuchElementException: None.get")
     assertEquals(Shown(errorMessages = Seq(expectedMessage), loggedErrors = Seq("java.util.NoSuchElementException: None.get")), shown)
+  }
 
   @Test
-  def processCanceledExceptionIsShownAndRethrown(): Unit =
+  def processCanceledExceptionIsShownAndRethrown(): Unit = {
     val node = RecordingNode()
-    val shown = shownBy(node):
+    val shown = shownBy(node) {
       assertThrows(classOf[ProcessCanceledException], () => buildChildrenOrShowError(node)(throw ProcessCanceledException()))
+    }
     assertEquals(Shown(errorMessages = Seq(contextHasChanged), loggedErrors = Seq.empty), shown)
+  }
 
   @Test
-  def obsoleteNodeIsLeftAlone(): Unit =
+  def obsoleteNodeIsLeftAlone(): Unit = {
     val node = RecordingNode(obsolete = true)
-    val shown = shownBy(node):
+    val shown = shownBy(node) {
       buildChildrenOrShowError(node)(CompletableFuture.failedFuture(EvaluateException("too late")))
+    }
     assertEquals(Shown(errorMessages = Seq.empty, loggedErrors = Seq.empty), shown)
+  }
 
   /**
    * Runs `scenario` and returns the error messages that `node` shows and the errors that were logged meanwhile.
    */
-  private def shownBy(node: RecordingNode)(scenario: => Unit): Shown =
+  private def shownBy(node: RecordingNode)(scenario: => Unit): Shown = {
     val (_, loggedErrors) = collectErrorThrowables(scenario)
     Shown(node.errorMessages, loggedErrors.map(_.toString))
+  }
 
   private def contextHasChanged: String = JavaDebuggerBundle.message("error.context.has.changed")
+}
 
-private object BuildChildrenOrShowErrorTest:
+private object BuildChildrenOrShowErrorTest {
   final case class Shown(errorMessages: Seq[String], loggedErrors: Seq[String])
 
-  final class RecordingNode(obsolete: Boolean = false) extends XCompositeNode:
+  final class RecordingNode(obsolete: Boolean = false) extends XCompositeNode {
     private val messages = ConcurrentLinkedQueue[String]()
 
     def errorMessages: Seq[String] = messages.asScala.toSeq
@@ -135,3 +155,5 @@ private object BuildChildrenOrShowErrorTest:
     override def setMessage(message: String, icon: Icon, attributes: SimpleTextAttributes, link: XDebuggerTreeNodeHyperlink): Unit = ()
 
     override def isObsolete: Boolean = obsolete
+  }
+}

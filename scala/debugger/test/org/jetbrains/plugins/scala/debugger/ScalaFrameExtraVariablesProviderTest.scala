@@ -10,11 +10,13 @@ import org.junit.runners.JUnit4
 import java.util
 import scala.jdk.CollectionConverters.*
 
-class ScalaFrameExtraVariablesProviderTest_2_13 extends ScalaFrameExtraVariablesProviderTestBase:
+class ScalaFrameExtraVariablesProviderTest_2_13 extends ScalaFrameExtraVariablesProviderTestBase {
   override protected def supportedIn(version: ScalaVersion): Boolean = version == ScalaVersion.Latest.Scala_2_13
+}
 
-class ScalaFrameExtraVariablesProviderTest_3 extends ScalaFrameExtraVariablesProviderTestBase:
+class ScalaFrameExtraVariablesProviderTest_3 extends ScalaFrameExtraVariablesProviderTestBase {
   override protected def supportedIn(version: ScalaVersion): Boolean = version == ScalaVersion.Latest.Scala_3
+}
 
 /**
  * The variables of enclosing scopes that the debugger offers in addition to the locals of the current frame.
@@ -22,7 +24,7 @@ class ScalaFrameExtraVariablesProviderTest_3 extends ScalaFrameExtraVariablesPro
  * speculatively before it is offered (see [[ScalaFrameExtraVariablesProvider]]).
  */
 @RunWith(classOf[JUnit4])
-abstract class ScalaFrameExtraVariablesProviderTestBase extends ExpressionEvaluationTestBase:
+abstract class ScalaFrameExtraVariablesProviderTestBase extends ExpressionEvaluationTestBase {
 
   addSourceFile("OuterScopeVariables.scala",
     s"""object OuterScopeVariables {
@@ -50,8 +52,10 @@ abstract class ScalaFrameExtraVariablesProviderTestBase extends ExpressionEvalua
       implicit ctx => assertEquals(Set("outer"), extraVariables(alreadyCollected = Set.empty))
     )
 
-  private def extraVariables(alreadyCollected: Set[String])(implicit ctx: SuspendContextImpl): Set[String] =
+  private def extraVariables(alreadyCollected: Set[String])(implicit ctx: SuspendContextImpl): Set[String] = {
     val evaluationContext = createEvaluationContext(ctx)
     val position = ContextUtil.getSourcePosition(evaluationContext)
     val collected: util.Set[String] = new util.HashSet(alreadyCollected.asJava)
     new ScalaFrameExtraVariablesProvider().collectVariables(position, evaluationContext, collected).asScala.map(_.getText).toSet
+  }
+}

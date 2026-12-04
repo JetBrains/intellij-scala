@@ -7,18 +7,20 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.JUnit4
 
-class ConditionalBreakpointsTest_2_13 extends ConditionalBreakpointsTestBase:
+class ConditionalBreakpointsTest_2_13 extends ConditionalBreakpointsTestBase {
   override protected def supportedIn(version: ScalaVersion): Boolean = version == ScalaVersion.Latest.Scala_2_13
+}
 
-class ConditionalBreakpointsTest_3 extends ConditionalBreakpointsTestBase:
+class ConditionalBreakpointsTest_3 extends ConditionalBreakpointsTestBase {
   override protected def supportedIn(version: ScalaVersion): Boolean = version == ScalaVersion.Latest.Scala_3
+}
 
 /**
  * The condition of a breakpoint is evaluated on every hit with the same evaluator, which the platform caches per
  * breakpoint request, so these tests exercise the reuse of a built evaluator across evaluations (see SCL-24414).
  */
 @RunWith(classOf[JUnit4])
-abstract class ConditionalBreakpointsTestBase extends ExpressionEvaluationTestBase:
+abstract class ConditionalBreakpointsTestBase extends ExpressionEvaluationTestBase {
 
   addSourceFile("LocalVariableCondition.scala",
     s"""object LocalVariableCondition {
@@ -79,3 +81,4 @@ abstract class ConditionalBreakpointsTestBase extends ExpressionEvaluationTestBa
       implicit ctx => evalEquals("current", "7"),
       implicit ctx => evalEquals("current", "11")
     )
+}
