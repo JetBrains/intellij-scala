@@ -17,7 +17,7 @@ import scala.util.Using
  * process). This test keeps the two lists consistent with each other and with the packaged plugin, which the tests
  * run against. The packaged plugin itself is verified by `PackagedPluginVerifier` in the sbt build.
  */
-class CompileServerClasspathTest:
+class CompileServerClasspathTest {
 
   /** Jars only the JPS build process needs. The file names carry versions, hence prefixes. */
   private val jpsOnlyJarPrefixes = Seq("spray-json", "scala-compiler-indices-protocol")
@@ -55,7 +55,7 @@ class CompileServerClasspathTest:
   private def relativeToLib(jar: Path): String =
     ScalaPluginJars.libRoot.relativize(jar).toString.replace(File.separatorChar, '/')
 
-  private def jpsClasspath: Seq[String] =
+  private def jpsClasspath: Seq[String] = {
     val stream = ScalaPluginJars.getClass.getClassLoader.getResourceAsStream("scalaCommunity.scala.impl.xml")
     assertNotNull(stream, "scalaCommunity.scala.impl.xml not found on the classpath")
     val descriptor = Using.resource(stream)(Source.fromInputStream(_, "UTF-8").mkString)
@@ -66,6 +66,7 @@ class CompileServerClasspathTest:
       .toSeq
     assertTrue(entries.nonEmpty, "No compileServer.plugin classpath found in scalaCommunity.scala.impl.xml")
     entries
+  }
 
   private def classEntries(jar: Path): Seq[String] =
     Using.resource(new ZipFile(jar.toFile)) { zip =>
@@ -80,36 +81,41 @@ class CompileServerClasspathTest:
     pluginJars.flatMap(jar => classEntries(jar).map(_ -> relativeToLib(jar))).groupMap(_._1)(_._2)
 
   @Test
-  def compileServerJarsExist(): Unit =
+  def compileServerJarsExist(): Unit = {
     val missing = CompileServerLauncher.compileServerJars.filterNot(Files.isRegularFile(_))
     assertTrue(missing.isEmpty, s"Jars of the compile server classpath do not exist (is the plugin packaged?): ${missing.mkString(", ")}")
+  }
 
   @Test
-  def jpsClasspathEntriesExist(): Unit =
+  def jpsClasspathEntriesExist(): Unit = {
     val missing = jpsClasspath.filterNot(entry => Files.isRegularFile(ScalaPluginJars.libRoot.resolve(entry)))
     assertTrue(missing.isEmpty, s"compileServer.plugin classpath entries do not exist under ${ScalaPluginJars.libRoot}: ${missing.mkString(", ")}")
+  }
 
   @Test
-  def noClassIsPackagedTwiceOnTheCompileServerClasspath(): Unit =
+  def noClassIsPackagedTwiceOnTheCompileServerClasspath(): Unit = {
     val duplicated = classIndex.filter(_._2.size > 1)
     val summary = duplicated.groupMap(_._2.sorted)(_._1).map { case (jars, classes) =>
       s"${jars.mkString(", ")}: ${classes.size} classes, e.g. ${classes.toSeq.sorted.take(3).mkString(", ")}"
     }
     assertTrue(duplicated.isEmpty, s"Classes present in more than one jar of the compile server classpath:\n${summary.mkString("\n")}")
+  }
 
   @Test
-  def everyRequiredLibraryIsOnTheCompileServerClasspathOnce(): Unit =
+  def everyRequiredLibraryIsOnTheCompileServerClasspathOnce(): Unit = {
     val index = classIndex
     val problems = markerClasses.flatMap { className =>
-      index.getOrElse(className, Seq.empty) match
+      index.getOrElse(className, Seq.empty) match {
         case Seq(_) => None
         case Seq()  => Some(s"$className: not found")
         case found  => Some(s"$className: found in ${found.mkString(", ")}")
+      }
     }
     assertTrue(problems.isEmpty, s"Marker classes not present exactly once on the compile server classpath:\n${problems.mkString("\n")}")
+  }
 
   @Test
-  def jpsAndCompileServerClasspathsAgree(): Unit =
+  def jpsAndCompileServerClasspathsAgree(): Unit = {
     val jps = jpsClasspath.toSet
     val compileServer = pluginJars.map(relativeToLib).toSet
     val onlyInJps = (jps -- compileServer).filterNot(jar => jpsOnlyJarPrefixes.exists(jar.startsWith))
@@ -121,3 +127,5 @@ class CompileServerClasspathTest:
          |  only on the JPS classpath: ${onlyInJps.toSeq.sorted.mkString(", ")}
          |  only on the compile server classpath: ${onlyInCompileServer.toSeq.sorted.mkString(", ")}""".stripMargin
     )
+  }
+}

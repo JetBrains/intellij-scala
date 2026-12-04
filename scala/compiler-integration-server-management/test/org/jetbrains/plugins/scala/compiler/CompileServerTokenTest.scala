@@ -13,22 +13,23 @@ import java.nio.file.{Files, Path}
 import java.util.stream.IntStream
 import scala.annotation.static
 
-class CompileServerTokenTest:
+class CompileServerTokenTest {
 
   private def systemDir(temporaryDirectory: Path): Path =
     temporaryDirectory / "compile-server-token-test" / "system" / "scala-compile-server"
 
   @ParameterizedTest(name = "port = {0}")
   @MethodSource(Array("ports"))
-  def tokenPathForPort(port: Int, @TempDir temporaryDirectory: Path): Unit =
+  def tokenPathForPort(port: Int, @TempDir temporaryDirectory: Path): Unit = {
     val sysDir = systemDir(temporaryDirectory)
     val expected = sysDir / CompileServerToken.Tokens / port.toString
     val actual = CompileServerToken.tokenPathForPort(sysDir, port)
     assertEquals(expected, actual)
+  }
 
   @ParameterizedTest(name = "port = {0}")
   @MethodSource(Array("ports"))
-  def tokenForPort(port: Int, @TempDir temporaryDirectory: Path): Unit =
+  def tokenForPort(port: Int, @TempDir temporaryDirectory: Path): Unit = {
     val sysDir = systemDir(temporaryDirectory)
     val tokensDirectory = sysDir / CompileServerToken.Tokens
     Files.createDirectories(tokensDirectory)
@@ -37,18 +38,20 @@ class CompileServerTokenTest:
     Files.writeString(tokenFilePath, tokenString, StandardCharsets.UTF_8)
     val actual = CompileServerToken.tokenForPort(sysDir, port)
     assertEquals(Some(tokenString), actual)
+  }
 
   @ParameterizedTest(name = "port = {0}")
   @MethodSource(Array("ports"))
-  def generateAndWriteTokenForPort(port: Int, @TempDir temporaryDirectory: Path): Unit =
+  def generateAndWriteTokenForPort(port: Int, @TempDir temporaryDirectory: Path): Unit = {
     val sysDir = systemDir(temporaryDirectory)
     val tokenFilePath = CompileServerToken.generateAndWriteTokenFor(sysDir, port)
     assertTrue(tokenFilePath.exists, "The token file was not created")
     assertOwnerOnlyPermissions(tokenFilePath, fileType = "token")
+  }
 
   @ParameterizedTest(name = "port = {0}")
   @MethodSource(Array("ports"))
-  def removeTokenFileForPortIsIdempotent(port: Int, @TempDir temporaryDirectory: Path): Unit =
+  def removeTokenFileForPortIsIdempotent(port: Int, @TempDir temporaryDirectory: Path): Unit = {
     val sysDir = systemDir(temporaryDirectory)
     val tokenFilePath = CompileServerToken.generateAndWriteTokenFor(sysDir, port)
     assertTrue(tokenFilePath.exists, "The token file was not created")
@@ -57,7 +60,10 @@ class CompileServerTokenTest:
       CompileServerToken.removeTokenFileForPort(sysDir, port)
 
     assertFalse(tokenFilePath.exists, "The token file should have been removed")
+  }
+}
 
-private object CompileServerTokenTest:
+private object CompileServerTokenTest {
   @static
   def ports(): IntStream = IntStream.of(3200, 6400, 10501, 50005, 55055)
+}

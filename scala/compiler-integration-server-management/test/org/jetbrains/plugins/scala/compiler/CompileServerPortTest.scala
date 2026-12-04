@@ -15,21 +15,22 @@ import java.nio.file.{Files, Path}
 import java.util.stream.IntStream
 import scala.annotation.static
 
-class CompileServerPortTest:
+class CompileServerPortTest {
 
   private def systemDir(temporaryDirectory: Path): Path =
     temporaryDirectory / "compile-server-port-test" / "system" / "scala-compile-server"
 
   @Test
-  def portFilePath(@TempDir temporaryDirectory: Path): Unit =
+  def portFilePath(@TempDir temporaryDirectory: Path): Unit = {
     val sysDir = systemDir(temporaryDirectory)
     val expected = sysDir / CompileServerPort.PortFileName
     val actual = CompileServerPort.portFilePath(sysDir)
     assertEquals(expected, actual)
+  }
 
   @ParameterizedTest(name = "port = {0}")
   @MethodSource(Array("ports"))
-  def portNumber(port: Int, @TempDir temporaryDirectory: Path): Unit =
+  def portNumber(port: Int, @TempDir temporaryDirectory: Path): Unit = {
     val sysDir = systemDir(temporaryDirectory)
     Files.createDirectories(sysDir)
     val portFilePath = sysDir / CompileServerPort.PortFileName
@@ -37,10 +38,11 @@ class CompileServerPortTest:
     Files.writeString(portFilePath, port.toString, StandardCharsets.UTF_8, TRUNCATE_EXISTING, CREATE)
     val actual = CompileServerPort.readPortFile(sysDir)
     assertEquals(Some(port), actual)
+  }
 
   @ParameterizedTest(name = "port = {0}")
   @MethodSource(Array("ports"))
-  def writePortFile(port: Int, @TempDir temporaryDirectory: Path): Unit =
+  def writePortFile(port: Int, @TempDir temporaryDirectory: Path): Unit = {
     val sysDir = systemDir(temporaryDirectory)
     CompileServerPort.writePortFile(sysDir, port)
     val portFilePath = CompileServerPort.portFilePath(sysDir)
@@ -48,18 +50,20 @@ class CompileServerPortTest:
     assertTrue(portFilePath.exists, "The port file was not created")
     assertEquals(Some(port), CompileServerPort.readPortFile(sysDir))
     assertOwnerOnlyPermissions(portFilePath, fileType = "port")
+  }
 
   @Test
-  def writePortFileOverwritesExistingPortFile(@TempDir temporaryDirectory: Path): Unit =
+  def writePortFileOverwritesExistingPortFile(@TempDir temporaryDirectory: Path): Unit = {
     val sysDir = systemDir(temporaryDirectory)
     CompileServerPort.writePortFile(sysDir, 3200)
     CompileServerPort.writePortFile(sysDir, 6400)
 
     assertEquals(Some(6400), CompileServerPort.readPortFile(sysDir))
     assertOwnerOnlyPermissions(CompileServerPort.portFilePath(sysDir), fileType = "port")
+  }
 
   @Test
-  def writePortFileReplacesPortFileWithWiderPermissions(@TempDir temporaryDirectory: Path): Unit =
+  def writePortFileReplacesPortFileWithWiderPermissions(@TempDir temporaryDirectory: Path): Unit = {
     val sysDir = systemDir(temporaryDirectory)
     Files.createDirectories(sysDir)
     val portFilePath = CompileServerPort.portFilePath(sysDir)
@@ -72,7 +76,10 @@ class CompileServerPortTest:
 
     assertEquals(Some(6400), CompileServerPort.readPortFile(sysDir))
     assertOwnerOnlyPermissions(portFilePath, fileType = "port")
+  }
+}
 
-private object CompileServerPortTest:
+private object CompileServerPortTest {
   @static
   def ports(): IntStream = IntStream.of(3200, 6400, 10501, 50005, 55055)
+}

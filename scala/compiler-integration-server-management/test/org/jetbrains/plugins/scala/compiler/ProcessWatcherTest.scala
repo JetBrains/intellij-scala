@@ -9,7 +9,7 @@ import org.junit.jupiter.params.provider.MethodSource
 import java.util.stream.Stream
 import scala.annotation.static
 
-class ProcessWatcherTest:
+class ProcessWatcherTest {
 
   @ParameterizedTest(name = "{0}")
   @MethodSource(Array("pickedUpJvmOptionsLines"))
@@ -22,7 +22,7 @@ class ProcessWatcherTest:
     assertEquals((Nil, List(line)), partitionPickedUpJvmOptionsLines(line + System.lineSeparator()))
 
   @Test
-  def chunkWithSeveralLinesIsSplitByLine(): Unit =
+  def chunkWithSeveralLinesIsSplitByLine(): Unit = {
     val text =
       """Picked up JAVA_TOOL_OPTIONS: -Dhttps.proxyHost=proxy.example
         |Exception in thread "main" java.lang.IllegalStateException: boom
@@ -36,18 +36,21 @@ class ProcessWatcherTest:
       ),
     )
     assertEquals(expected, partitionPickedUpJvmOptionsLines(text))
+  }
 
   @Test
-  def windowsLineSeparatorsAreSupported(): Unit =
+  def windowsLineSeparatorsAreSupported(): Unit = {
     val text = "Picked up JAVA_TOOL_OPTIONS: -Dfoo=bar\r\nError: Could not find or load main class Foo\r\n"
     val expected = (List("Picked up JAVA_TOOL_OPTIONS: -Dfoo=bar"), List("Error: Could not find or load main class Foo"))
     assertEquals(expected, partitionPickedUpJvmOptionsLines(text))
+  }
 
   @Test
   def emptyChunkHasNoLines(): Unit =
     assertEquals((Nil, Nil), partitionPickedUpJvmOptionsLines(""))
+}
 
-private object ProcessWatcherTest:
+private object ProcessWatcherTest {
   @static
   def pickedUpJvmOptionsLines(): Stream[String] = Stream.of(
     "Picked up JAVA_TOOL_OPTIONS: -Dhttps.proxyHost=proxy.example -Dhttps.proxyPort=3128",
@@ -68,3 +71,4 @@ private object ProcessWatcherTest:
     // Must be at the start of the line
     "Something mentioned Picked up JAVA_TOOL_OPTIONS: in the middle",
   )
+}
