@@ -306,6 +306,7 @@ object SourceCode {
         printDefAnnotations(tdef)
         if (tdef.symbol.flags.is(Flags.Override) || tdef.symbol.allOverriddenSymbols.nonEmpty) this += highlightKeyword("override ")
         printProtectedOrPrivate(tdef)
+        if (tdef.symbol.flags.is(Flags.Final)) this += highlightKeyword("final ")
         this += highlightKeyword("type ")
         printTargDef((tdef, tdef), isMember = true)
 
