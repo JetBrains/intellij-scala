@@ -29,7 +29,7 @@ class ScalazCoreSemanticTest extends SemanticTestBase("org.scalaz" %% "scalaz-co
     scalaz.ApInstances
     scalaz.ApInstances0
     scalaz.ApMonoid
-    //scalaz.ApSemigroup
+    scalaz.ApSemigroup
     //scalaz.Applicative
     //scalaz.ApplicativeError
     //scalaz.ApplicativePlus
@@ -73,8 +73,8 @@ class ScalazCoreSemanticTest extends SemanticTestBase("org.scalaz" %% "scalaz-co
     //scalaz.CofreeInstancesVersionSpecific
     scalaz.CofreeInstancesVersionSpecific0
     scalaz.CofreeMonad
-    //scalaz.CofreeTraverse
-    //scalaz.CofreeTraverse1
+    scalaz.CofreeTraverse
+    scalaz.CofreeTraverse1
     scalaz.CofreeZipApplicative
     //scalaz.CofreeZipApply
     scalaz.CofreeZipFunctor
@@ -111,10 +111,10 @@ class ScalazCoreSemanticTest extends SemanticTestBase("org.scalaz" %% "scalaz-co
     scalaz.CompositionTraverse1
     scalaz.CompositionTraverseBitraverse
     scalaz.CompositionUnzip
-    //scalaz.CompositionZip
+    scalaz.CompositionZip
     scalaz.Const
     scalaz.ConstApplicativeDivisible
-    //scalaz.ConstApplyDivide
+    scalaz.ConstApplyDivide
     scalaz.ConstContravariant
     scalaz.ConstEqual
     //scalaz.ConstInstances
@@ -530,7 +530,7 @@ class ScalazCoreSemanticTest extends SemanticTestBase("org.scalaz" %% "scalaz-co
     scalaz.LazyTuple2Equal
     scalaz.LazyTuple2Functor
     scalaz.LazyTuple2Instances
-    //scalaz.LazyTuple2Instances0
+    scalaz.LazyTuple2Instances0
     scalaz.LazyTuple2Monad
     scalaz.LazyTuple2Monoid
     scalaz.LazyTuple2Order
@@ -586,8 +586,8 @@ class ScalazCoreSemanticTest extends SemanticTestBase("org.scalaz" %% "scalaz-co
     scalaz.MapEqual
     //scalaz.MapInstances
     //scalaz.MapInstances0
-    //scalaz.MapInstances1
-    //scalaz.MapInstances2
+    scalaz.MapInstances1
+    scalaz.MapInstances2
     //scalaz.Maybe
     //scalaz.MaybeEqual
     //scalaz.MaybeInstances
@@ -704,7 +704,7 @@ class ScalazCoreSemanticTest extends SemanticTestBase("org.scalaz" %% "scalaz-co
     scalaz.OptionTPoint
     scalaz.OptionTTraverse
     //scalaz.Optional
-    //scalaz.OrdSeq
+    scalaz.OrdSeq
     //scalaz.Order
     scalaz.Ordering
     //scalaz.OrderingInstances
@@ -843,7 +843,7 @@ class ScalazCoreSemanticTest extends SemanticTestBase("org.scalaz" %% "scalaz-co
     //scalaz.TheseInstances1
     //scalaz.TheseT
     scalaz.TheseTFunctor
-    //scalaz.TheseTInstances
+    scalaz.TheseTInstances
     //scalaz.TheseTInstances0
     scalaz.TheseTInstances1
     //scalaz.TracedT
@@ -946,7 +946,7 @@ class ScalazCoreSemanticTest extends SemanticTestBase("org.scalaz" %% "scalaz-co
     scalaz.WriterTPlusEmpty
     scalaz.WriterTTraverse
     scalaz.Yoneda
-    //scalaz.Zap
+    scalaz.Zap
     scalaz.ZapInstances
     //scalaz.Zip
     //scalaz.Zipper
@@ -1114,7 +1114,7 @@ class ScalazCoreSemanticTest extends SemanticTestBase("org.scalaz" %% "scalaz-co
     scalaz.std.java.math.bigInteger
     scalaz.std.java.throwable
     scalaz.std.java.time
-    //scalaz.std.java.util.MapInstances
+    scalaz.std.java.util.MapInstances
     scalaz.std.java.util.concurrent.CallableInstances
     scalaz.std.java.util.concurrent.callable
     scalaz.std.java.util.map

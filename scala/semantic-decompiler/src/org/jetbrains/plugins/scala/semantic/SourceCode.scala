@@ -479,7 +479,7 @@ object SourceCode {
         fn match {
           case Select(This(_), "<init>") | TypeApply(Select(This(_), "<init>"), _) => this += "this" // call to constructor inside a constructor
           case Select(qual, "apply") =>
-            if qual.tpe.isContextFunctionType then
+            if qual.tpe.widen.isContextFunctionType then
               argsPrefix += "using "
             if qual.tpe.isErasedFunctionType then
               argsPrefix += "erased "
@@ -572,11 +572,13 @@ object SourceCode {
         this += lineBreak() += "}"
 
       case tree @ Lambda(params, body) =>  // must come before `Block`
-        params match {
-          case List(ValDef(name, _, _)) if WildcardName.matches(name) =>
-          case _ =>
-            printLambdaArgsDefs(params)
-            this += (if tree.tpe.isContextFunctionType then " ?=> " else  " => ")
+        val wildcards = params.nonEmpty && params.forall {
+          case ValDef(name, _, _) if WildcardName.matches(name) => true
+          case _ => false
+        }
+        if (!wildcards) {
+          printLambdaArgsDefs(params)
+          this += (if tree.tpe.isContextFunctionType then " ?=> " else  " => ")
         }
         printTree(body)
 
@@ -1254,12 +1256,12 @@ object SourceCode {
         tpt.tpe match {
           case tr: TypeRef if  tr.qualifier.typeSymbol.companionModule == Symbol.requiredModule("scala") && tr.name.startsWith("Tuple") =>
             inParens(printTrees(args, ", "))
-          case tr: TypeRef if  tr.qualifier.typeSymbol.companionModule == Symbol.requiredModule("scala") && tr.name.startsWith("Function") =>
+          case tr: TypeRef if  tr.qualifier.typeSymbol.companionModule == Symbol.requiredModule("scala") && (tr.name.startsWith("Function") || tr.name.startsWith("ContextFunction"))=>
             if (tr.name.endsWith("Function1"))
               printTree(args.head)
             else
               inParens(printTrees(args.init, ", "))
-            this += " => "
+            this += (if (tr.name.startsWith("ContextFunction")) " ?=> " else " => ")
             printTree(args.last)
           case _ =>
             printTypeTree(tpt)

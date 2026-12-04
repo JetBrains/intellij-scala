@@ -13,7 +13,7 @@ class CatsCoreSemanticTest extends SemanticTestBase("org.typelevel" %% "cats-cor
     //cats.Align
     //cats.Alternative
     cats.Always
-    //cats.Applicative
+    cats.Applicative
     //cats.ApplicativeError
     //cats.ApplicativeMonoid
     //cats.Apply
@@ -32,7 +32,7 @@ class CatsCoreSemanticTest extends SemanticTestBase("org.typelevel" %% "cats-cor
     cats.Comonad
     cats.ComposedAlternative
     cats.ComposedApplicative
-    //cats.ComposedApplicativeContravariantMonoidal
+    cats.ComposedApplicativeContravariantMonoidal
     //cats.ComposedApply
     cats.ComposedBifoldable
     cats.ComposedBifunctor
