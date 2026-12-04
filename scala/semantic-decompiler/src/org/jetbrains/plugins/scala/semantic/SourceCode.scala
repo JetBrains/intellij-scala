@@ -184,7 +184,7 @@ object SourceCode {
                   printProtectedOrPrivate(constr)
                   modifiersPrinted = true
                 }
-                if (params.nonEmpty || flags.is(Flags.Case)) printMethdArgsDefs(params, n, contextBounds, Some(cdef))
+                if (params.nonEmpty || flags.is(Flags.Case) || modifiersPrinted) printMethdArgsDefs(params, n, contextBounds, Some(cdef))
                 n += params.length
               case TypeParamClause(params) =>
                 printTargsDefs(stats.collect { case targ: TypeDef => targ  }.filter(_.symbol.isTypeParam).zip(params), contextBounds)
