@@ -97,7 +97,7 @@ abstract class ScalaMavenImporterTestBase(projectJdkVersion: Option[LanguageLeve
 
     //1:1 port of the deprecated MavenImportingTestCase.importProjects: doImportProjectsAsync sets the original
     //files and explicit profiles, runs an incremental sync and asserts that there are no reading errors...
-    runBlockingUnit: cont =>
+    runBlockingUnit { cont =>
       MavenTestFixtureImportKt.doImportProjectsAsync(
         fixture,
         java.util.Arrays.asList(files*),
@@ -105,6 +105,7 @@ abstract class ScalaMavenImporterTestBase(projectJdkVersion: Option[LanguageLeve
         Array.empty[String], // profiles
         cont
       )
+    }
 
     //...unlike the old importProjects, it does not wait for indexes and project configuration, so do it here
     IndexingTestUtil.waitUntilIndexesAreReady(getProject)
