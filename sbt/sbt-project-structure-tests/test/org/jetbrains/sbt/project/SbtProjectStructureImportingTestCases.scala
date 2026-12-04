@@ -39,9 +39,9 @@ import java.util.UUID
 
 import scala.compiletime.uninitialized
 
-class SbtProjectStructureImportingTestCase_Simple extends SbtProjectStructureImportingTestCase:
+class SbtProjectStructureImportingTestCase_Simple extends SbtProjectStructureImportingTestCase {
   @Test
-  def simple(): Unit =
+  def simple(): Unit = {
     val scalaLibraries = ProjectStructureTestUtils.expectedScalaLibraryWithScalaSdkForSbt(useEnv = true)("2.13.14")
     runSimpleTest("simple", "2.13", scalaLibraries)
 
@@ -50,13 +50,16 @@ class SbtProjectStructureImportingTestCase_Simple extends SbtProjectStructureImp
     assertModulesWithScala(Seq("simple.test", "simple.main"))
 
     assertErrorOutputHasNotFailedProjectImport()
-  end simple
+  } // end simple
+}
 
-class SbtProjectStructureImportingTestCase_Simple_Scala3 extends SbtProjectStructureImportingTestCase:
+class SbtProjectStructureImportingTestCase_Simple_Scala3 extends SbtProjectStructureImportingTestCase {
   @Test
-  def simple_Scala3(): Unit =
+  def simple_Scala3(): Unit = {
     val scalaLibraries = ProjectStructureTestUtils.expectedScalaLibraryWithScalaSdkForSbt(useEnv = true)("3.0.2")
     runSimpleTest("simple-scala3", "3.0.2", scalaLibraries, DefaultSbtContentRootsScala3, DefaultMainSbtContentRootsScala3, DefaultTestSbtContentRootsScala3)
+  }
+}
 
 class SbtProjectStructureImportingTestCase_DefaultProjectHighlightingModeSettings extends SbtProjectStructureImportingTestCase {
   override protected def getTestProjectCopyOptions: TestProjectCopyOptions = {
@@ -203,7 +206,7 @@ private final class DefaultProjectTemplateFixture(projectPath: Path) extends Ide
   }
 }
 
-class SbtProjectStructureImportingTestCase_NoRootModule extends SbtProjectStructureImportingTestCase:
+class SbtProjectStructureImportingTestCase_NoRootModule extends SbtProjectStructureImportingTestCase {
   @Test
   // Test case to check whether the build module is added when the root project is skipped with ideSkipProject := true
   // TODO For now the added build module has incorrect data, fix it with SCL-25022
@@ -280,8 +283,9 @@ class SbtProjectStructureImportingTestCase_NoRootModule extends SbtProjectStruct
       }
     )
   }
+}
 
-class SbtProjectStructureImportingTestCase_GlobalSbtFilesFromConcurrentImports extends SbtProjectStructureImportingTestCase:
+class SbtProjectStructureImportingTestCase_GlobalSbtFilesFromConcurrentImports extends SbtProjectStructureImportingTestCase {
   /*
   A stale `idea-structure*.sbt` file may hang in sbt's global plugins directory after upgrading from an older plugin
   version (which used to write such guarded files there). The current import must still succeed: the stale file is guarded
@@ -311,8 +315,9 @@ class SbtProjectStructureImportingTestCase_GlobalSbtFilesFromConcurrentImports e
     val scalaLibraries = ProjectStructureTestUtils.expectedScalaLibraryWithScalaSdkForSbt(useEnv = true)("2.13.14")
     runSimpleTest("root", "2.13", scalaLibraries)
   }
+}
 
-class SbtProjectStructureImportingTestCase_MainTestSbtModules extends SbtProjectStructureImportingTestCase:
+class SbtProjectStructureImportingTestCase_MainTestSbtModules extends SbtProjectStructureImportingTestCase {
   /**
    * Test #SCL-23505
    */
@@ -355,8 +360,9 @@ class SbtProjectStructureImportingTestCase_MainTestSbtModules extends SbtProject
       }
     )
   }
+}
 
-class SbtProjectStructureImportingTestCase_MultiModule extends SbtProjectStructureImportingTestCase:
+class SbtProjectStructureImportingTestCase_MultiModule extends SbtProjectStructureImportingTestCase {
   @Test
   def multiModule(): Unit = runTest(
     new project("multiModule") {
@@ -395,8 +401,9 @@ class SbtProjectStructureImportingTestCase_MultiModule extends SbtProjectStructu
         bar, barMain, barTest
       )
     })
+}
 
-class SbtProjectStructureImportingTestCase_ProjectWithUppercaseName extends SbtProjectStructureImportingTestCase:
+class SbtProjectStructureImportingTestCase_ProjectWithUppercaseName extends SbtProjectStructureImportingTestCase {
   @Test
   def projectWithUppercaseName(): Unit = runTest {
     new project("MyProjectWithUppercaseName") {
@@ -415,8 +422,9 @@ class SbtProjectStructureImportingTestCase_ProjectWithUppercaseName extends SbtP
       )
     }
   }
+}
 
-class SbtProjectStructureImportingTestCase_SimpleDoNotUseCoursier extends SbtProjectStructureImportingTestCase:
+class SbtProjectStructureImportingTestCase_SimpleDoNotUseCoursier extends SbtProjectStructureImportingTestCase {
   @Test
   def simpleDoNotUseCoursier(): Unit = {
     val scalaLibraries = ProjectStructureTestUtils.expectedScalaLibraryWithScalaSdkFromIvy(useEnv = true)("2.12.10")
@@ -426,8 +434,9 @@ class SbtProjectStructureImportingTestCase_SimpleDoNotUseCoursier extends SbtPro
       expectedSbtCompletionVariantsForTestModule = DefaultTestSbtContentRootsScala212
     )
   }
+}
 
-class SbtProjectStructureImportingTestCase_CrossCompiledIsScala2 extends SbtProjectStructureImportingTestCase:
+class SbtProjectStructureImportingTestCase_CrossCompiledIsScala2 extends SbtProjectStructureImportingTestCase {
   /**
    * Open cross-compiled Scala 3 / Scala 2 projects as Scala 2, #SCL-19573
    */
@@ -453,8 +462,9 @@ class SbtProjectStructureImportingTestCase_CrossCompiledIsScala2 extends SbtProj
       ) ++ subprojectModules("subproject1") ++ subprojectModules("subproject2")
     }
   )
+}
 
-class SbtProjectStructureImportingTestCase_CrossCompiledPart extends SbtProjectStructureImportingTestCase:
+class SbtProjectStructureImportingTestCase_CrossCompiledPart extends SbtProjectStructureImportingTestCase {
   /**
    * "Open cross-compiled Scala 3 / Scala 2 projects as Scala 2" only applies if all modules are compiled both to Scala 3 and Scala 2, #SCL-22619
    */
@@ -480,8 +490,9 @@ class SbtProjectStructureImportingTestCase_CrossCompiledPart extends SbtProjectS
       ) ++ subprojectModules("subproject1") ++ subprojectModules("subproject2")
     }
   )
+}
 
-class SbtProjectStructureImportingTestCase_KotlincOptionsFromSbtKotlinPluginPerModule extends SbtProjectStructureImportingTestCase:
+class SbtProjectStructureImportingTestCase_KotlincOptionsFromSbtKotlinPluginPerModule extends SbtProjectStructureImportingTestCase {
   @Test
   def kotlincOptionsFromSbtKotlinPluginPerModule(): Unit = {
     val projectName = "kotlincOptionsFromSbtKotlinPluginPerModule"
@@ -527,8 +538,9 @@ class SbtProjectStructureImportingTestCase_KotlincOptionsFromSbtKotlinPluginPerM
       }
     )
   }
+}
 
-class SbtProjectStructureImportingTestCase_ProjectWithJmhPlugin extends SbtProjectStructureImportingTestCase:
+class SbtProjectStructureImportingTestCase_ProjectWithJmhPlugin extends SbtProjectStructureImportingTestCase {
   @Test
   def projectWithJmhPlugin(): Unit = runTest(
     new project("projectWithJmhPlugin") {
@@ -565,8 +577,9 @@ class SbtProjectStructureImportingTestCase_ProjectWithJmhPlugin extends SbtProje
       ) ++ subprojectModules("project1") ++ subprojectModules("project2")
     }
   )
+}
 
-class SbtProjectStructureImportingTestCase_NumberSuffixDeduplicationStrategy extends SbtProjectStructureImportingTestCase:
+class SbtProjectStructureImportingTestCase_NumberSuffixDeduplicationStrategy extends SbtProjectStructureImportingTestCase {
   @Test
   def numberSuffixDeduplicationStrategy():Unit = runTest(
     new project("root") {
@@ -592,8 +605,9 @@ class SbtProjectStructureImportingTestCase_NumberSuffixDeduplicationStrategy ext
       )
     }
   )
+}
 
-class SbtProjectStructureImportingTestCase_LibraryDependenciesOrder extends SbtProjectStructureImportingTestCase:
+class SbtProjectStructureImportingTestCase_LibraryDependenciesOrder extends SbtProjectStructureImportingTestCase {
   @Test
   def libraryDependenciesOrder(): Unit = {
     val expectedProject: project = new project("libraryDependenciesOrder") {
@@ -740,8 +754,9 @@ class SbtProjectStructureImportingTestCase_LibraryDependenciesOrder extends SbtP
     }
     runTest(expectedProject, _.copy(checkLibraryDependenciesOrder = true))
   }
+}
 
-class SbtProjectStructureImportingTestCase_UnmanagedDependency extends SbtProjectStructureImportingTestCase:
+class SbtProjectStructureImportingTestCase_UnmanagedDependency extends SbtProjectStructureImportingTestCase {
   @Test
   def unmanagedDependency(): Unit = runTest(
     new project("unmanagedDependency") {
@@ -768,8 +783,9 @@ class SbtProjectStructureImportingTestCase_UnmanagedDependency extends SbtProjec
       )
     }
   )
+}
 
-class SbtProjectStructureImportingTestCase_SbtIdeSettingsRespectIdeExcludedDirectoriesSetting extends SbtProjectStructureImportingTestCase:
+class SbtProjectStructureImportingTestCase_SbtIdeSettingsRespectIdeExcludedDirectoriesSetting extends SbtProjectStructureImportingTestCase {
   @Test
   def sbtIdeSettingsRespectIdeExcludedDirectoriesSetting(): Unit = runTest(
     new project("root") {
@@ -788,8 +804,9 @@ class SbtProjectStructureImportingTestCase_SbtIdeSettingsRespectIdeExcludedDirec
       modules := Seq(root, rootMain, rootTest)
     }
   )
+}
 
-class SbtProjectStructureImportingTestCase_SCL14635 extends SbtProjectStructureImportingTestCase:
+class SbtProjectStructureImportingTestCase_SCL14635 extends SbtProjectStructureImportingTestCase {
   @Test
   def SCL14635(): Unit = runTest(
     new project("SCL-14635") {
@@ -851,8 +868,9 @@ class SbtProjectStructureImportingTestCase_SCL14635 extends SbtProjectStructureI
         createModuleWithSourceSet("sbt-declarative-visualizer", sbtIdeaPluginGroup)
     }
   )
+}
 
-class SbtProjectStructureImportingTestCase_NonSourceConfigurationsWithNestedProjectDependencies extends SbtProjectStructureImportingTestCase:
+class SbtProjectStructureImportingTestCase_NonSourceConfigurationsWithNestedProjectDependencies extends SbtProjectStructureImportingTestCase {
   @Test
   def nonSourceConfigurationsWithNestedProjectDependencies():Unit = {
     val projectName = "nonSourceConfigurationsWithNestedProjectDependencies"
@@ -1055,8 +1073,9 @@ class SbtProjectStructureImportingTestCase_NonSourceConfigurationsWithNestedProj
       }
     )
   }
+}
 
-class SbtProjectStructureImportingTestCase_JavaLanguageLevelAndTargetByteCodeLevel_NoOptions extends SbtProjectStructureImportingTestCase:
+class SbtProjectStructureImportingTestCase_JavaLanguageLevelAndTargetByteCodeLevel_NoOptions extends SbtProjectStructureImportingTestCase {
   @Test
   //noinspection TypeAnnotation
   // SCL-16204, SCL-17597
@@ -1105,9 +1124,9 @@ class SbtProjectStructureImportingTestCase_JavaLanguageLevelAndTargetByteCodeLev
       modules := Seq(root, rootMain, rootTest, module1, module1Main, module1Test)
     }
   )
-end SbtProjectStructureImportingTestCase_JavaLanguageLevelAndTargetByteCodeLevel_NoOptions
+} // end SbtProjectStructureImportingTestCase_JavaLanguageLevelAndTargetByteCodeLevel_NoOptions
 
-class SbtProjectStructureImportingTestCase_JavacOptionsPerModuleAndScope extends SbtProjectStructureImportingTestCase:
+class SbtProjectStructureImportingTestCase_JavacOptionsPerModuleAndScope extends SbtProjectStructureImportingTestCase {
   @Test
   // noinspection TypeAnnotation
   // because with prod/test sources feature it started to be possible to support different options for
@@ -1152,8 +1171,9 @@ class SbtProjectStructureImportingTestCase_JavacOptionsPerModuleAndScope extends
     }
     )
   }
+}
 
-class SbtProjectStructureImportingTestCase_ScalacOptionsPerModuleAndScope extends SbtProjectStructureImportingTestCase:
+class SbtProjectStructureImportingTestCase_ScalacOptionsPerModuleAndScope extends SbtProjectStructureImportingTestCase {
   @Test
   // noinspection TypeAnnotation
   def scalacOptionsPerModuleAndScope(): Unit = {
@@ -1196,8 +1216,9 @@ class SbtProjectStructureImportingTestCase_ScalacOptionsPerModuleAndScope extend
     }
     )
   }
+}
 
-class SbtProjectStructureImportingTestCase_JavacSpecialOptionsForRootProject extends SbtProjectStructureImportingTestCase:
+class SbtProjectStructureImportingTestCase_JavacSpecialOptionsForRootProject extends SbtProjectStructureImportingTestCase {
   @Test
   def javacSpecialOptionsForRootProject(): Unit = {
     runTest(
@@ -1242,8 +1263,9 @@ class SbtProjectStructureImportingTestCase_JavacSpecialOptionsForRootProject ext
     assertEquals(defaultCompilerOptions.MAXIMUM_HEAP_SIZE, compilerOptions.MAXIMUM_HEAP_SIZE)
     assertEquals(defaultCompilerOptions.PREFER_TARGET_JDK_COMPILER, compilerOptions.PREFER_TARGET_JDK_COMPILER)
   }
+}
 
-class SbtProjectStructureImportingTestCase_CompileOrder extends SbtProjectStructureImportingTestCase:
+class SbtProjectStructureImportingTestCase_CompileOrder extends SbtProjectStructureImportingTestCase {
   @Test
   def compileOrder(): Unit = {
     runTest(new project("compile-order-unspecified") {
@@ -1279,8 +1301,9 @@ class SbtProjectStructureImportingTestCase_CompileOrder extends SbtProjectStruct
       )
     })
   }
+}
 
-class SbtProjectStructureImportingTestCase_SimpleProjectWithGeneratedSources extends SbtProjectStructureImportingTestCase:
+class SbtProjectStructureImportingTestCase_SimpleProjectWithGeneratedSources extends SbtProjectStructureImportingTestCase {
   @Test
   def simpleProjectWithGeneratedSources(): Unit = runTest(
     new project("SimpleProjectWithGeneratedSources") {
@@ -1322,8 +1345,9 @@ class SbtProjectStructureImportingTestCase_SimpleProjectWithGeneratedSources ext
       )
     }
   )
+}
 
-class SbtProjectStructureImportingTestCase_CustomConfigurationsWithNestedProjectDependencies extends SbtProjectStructureImportingTestCase:
+class SbtProjectStructureImportingTestCase_CustomConfigurationsWithNestedProjectDependencies extends SbtProjectStructureImportingTestCase {
   @Test
   def customConfigurationsWithNestedProjectDependencies(): Unit = {
     val projectName = "customConfigurationsWithNestedProjectDependencies"
@@ -1433,8 +1457,9 @@ class SbtProjectStructureImportingTestCase_CustomConfigurationsWithNestedProject
       }
     )
   }
+}
 
-class SbtProjectStructureImportingTestCase_ProjectWithModulesWithSameIdsAndNamesWithDifferentCase extends SbtProjectStructureImportingTestCase:
+class SbtProjectStructureImportingTestCase_ProjectWithModulesWithSameIdsAndNamesWithDifferentCase extends SbtProjectStructureImportingTestCase {
   @Test
   def projectWithModulesWithSameIdsAndNamesWithDifferentCase(): Unit = runTest(
     new project("sameIdsAndNamesWithDifferentCase") {
@@ -1454,8 +1479,9 @@ class SbtProjectStructureImportingTestCase_ProjectWithModulesWithSameIdsAndNames
           createModuleWithSourceSet("sameIdsAndNamesWithDifferentCase.Z_my_module_name")
     }
   )
+}
 
-class SbtProjectStructureImportingTestCase_PackagePrefix extends SbtProjectStructureImportingTestCase:
+class SbtProjectStructureImportingTestCase_PackagePrefix extends SbtProjectStructureImportingTestCase {
   //SCL-22637
   @Test
   def packagePrefix(): Unit = runTest(
@@ -1488,28 +1514,33 @@ class SbtProjectStructureImportingTestCase_PackagePrefix extends SbtProjectStruc
       modules := Seq(root, rootMain, rootTest)
     }
   )
+}
 
-class SbtProjectStructureImportingTestCase_SimpleSbt013 extends SbtProjectStructureImportingTestCase:
+class SbtProjectStructureImportingTestCase_SimpleSbt013 extends SbtProjectStructureImportingTestCase {
   @Test
   def simpleSbt013(): Unit =
     simpleSbtIvyBasedTest(mutedNotificationTitles = Seq("Legacy sbt version 0.13.18 detected"))
+}
 
-class SbtProjectStructureImportingTestCase_SimpleSbt104 extends SbtProjectStructureImportingTestCase:
+class SbtProjectStructureImportingTestCase_SimpleSbt104 extends SbtProjectStructureImportingTestCase {
   @Test
   def simpleSbt104(): Unit =
     simpleSbtIvyBasedTest()
+}
 
-class SbtProjectStructureImportingTestCase_SimpleSbt116 extends SbtProjectStructureImportingTestCase:
+class SbtProjectStructureImportingTestCase_SimpleSbt116 extends SbtProjectStructureImportingTestCase {
   @Test
   def simpleSbt116(): Unit =
     simpleSbtIvyBasedTest()
+}
 
-class SbtProjectStructureImportingTestCase_SimpleSbt128 extends SbtProjectStructureImportingTestCase:
+class SbtProjectStructureImportingTestCase_SimpleSbt128 extends SbtProjectStructureImportingTestCase {
   @Test
   def simpleSbt128(): Unit =
     simpleSbtIvyBasedTest()
+}
 
-class SbtProjectStructureImportingTestCase_SimpleSbt1313 extends SbtProjectStructureImportingTestCase:
+class SbtProjectStructureImportingTestCase_SimpleSbt1313 extends SbtProjectStructureImportingTestCase {
   @Test
   def simpleSbt1313(): Unit = {
     val scalaLibraries = ProjectStructureTestUtils.expectedScalaLibraryWithScalaSdkForSbt(useEnv = true)("2.13.14")
@@ -1534,8 +1565,9 @@ class SbtProjectStructureImportingTestCase_SimpleSbt1313 extends SbtProjectStruc
       SbtProjectResolver.getProcessOutputOfLatestStructureDump.contains(expectedLineInProcessOutput)
     )
   }
+}
 
-class SbtProjectStructureImportingTestCase_SimpleSbt149 extends SbtProjectStructureImportingTestCase:
+class SbtProjectStructureImportingTestCase_SimpleSbt149 extends SbtProjectStructureImportingTestCase {
   @Test
   def simpleSbt149(): Unit = {
     val scalaLibraries = ProjectStructureTestUtils.expectedScalaLibraryWithScalaSdkForSbt(useEnv = true)("2.13.14")
@@ -1560,8 +1592,9 @@ class SbtProjectStructureImportingTestCase_SimpleSbt149 extends SbtProjectStruct
       SbtProjectResolver.getProcessOutputOfLatestStructureDump.contains(expectedLineInProcessOutput)
     )
   }
+}
 
-class SbtProjectStructureImportingTestCase_SimpleSbt2Latest extends SbtProjectStructureImportingTestCase:
+class SbtProjectStructureImportingTestCase_SimpleSbt2Latest extends SbtProjectStructureImportingTestCase {
   @Test
   @RequiresJdk(LanguageLevel.JDK_17)
   def simpleSbt2Latest(): Unit = {
@@ -1747,8 +1780,9 @@ class SbtProjectStructureImportingTestCase_SimpleSbt2Latest extends SbtProjectSt
       getMyProject.baseDir.getPath + "/subProject2"
     )
   }
+}
 
-class SbtProjectStructureImportingTestCase_ProjectIntegrationTestSourcesOutsideContentRoot extends SbtProjectStructureImportingTestCase:
+class SbtProjectStructureImportingTestCase_ProjectIntegrationTestSourcesOutsideContentRoot extends SbtProjectStructureImportingTestCase {
   // reduced version of the example project from SCL-23577
   @Test
   def projectIntegrationTestSourcesOutsideContentRoot(): Unit = {
@@ -1881,8 +1915,9 @@ class SbtProjectStructureImportingTestCase_ProjectIntegrationTestSourcesOutsideC
       }
     )
   }
+}
 
-class SbtProjectStructureImportingTestCase_CustomSourceDirectories extends SbtProjectStructureImportingTestCase:
+class SbtProjectStructureImportingTestCase_CustomSourceDirectories extends SbtProjectStructureImportingTestCase {
   // Test cases for scenarios where custom source directories are set in sbt. Covers cases like:
   //  1. The source directory is set to project base directory
   //  2. The same unmanaged source directories exist in different scopes within a single project
@@ -1967,8 +2002,9 @@ class SbtProjectStructureImportingTestCase_CustomSourceDirectories extends SbtPr
       modules := Seq(root, rootMain, rootTest, foo, fooMain, fooTest)
     }
   )
+}
 
-class SbtProjectStructureImportingTestCase_UnmanagedSourceDirIsProjectBase extends SbtProjectStructureImportingTestCase:
+class SbtProjectStructureImportingTestCase_UnmanagedSourceDirIsProjectBase extends SbtProjectStructureImportingTestCase {
   @Test
   def unmanagedSourceDirIsProjectBase(): Unit =
     runTest(
@@ -2009,8 +2045,9 @@ class SbtProjectStructureImportingTestCase_UnmanagedSourceDirIsProjectBase exten
         modules := Seq(root, rootMain, rootTest)
       }
     )
+}
 
-class SbtProjectStructureImportingTestCase_TheSameSourceBaseDirsInProject extends SbtProjectStructureImportingTestCase:
+class SbtProjectStructureImportingTestCase_TheSameSourceBaseDirsInProject extends SbtProjectStructureImportingTestCase {
   @Test
   def theSameSourceBaseDirsInProject(): Unit =
     runTest(
@@ -2050,8 +2087,9 @@ class SbtProjectStructureImportingTestCase_TheSameSourceBaseDirsInProject extend
         modules := Seq(root, rootMain, rootTest)
       }
     )
+}
 
-class SbtProjectStructureImportingTestCase_ContentRootWithEmptyPaths extends SbtProjectStructureImportingTestCase:
+class SbtProjectStructureImportingTestCase_ContentRootWithEmptyPaths extends SbtProjectStructureImportingTestCase {
   @Test
   def contentRootWithEmptyPaths(): Unit = {
     runTest(
@@ -2081,8 +2119,9 @@ class SbtProjectStructureImportingTestCase_ContentRootWithEmptyPaths extends Sbt
       }
     )
   }
+}
 
-class SbtProjectStructureImportingTestCase_OuterSourceDirectory extends SbtProjectStructureImportingTestCase:
+class SbtProjectStructureImportingTestCase_OuterSourceDirectory extends SbtProjectStructureImportingTestCase {
   @Test
   def outerSourceDirectory(): Unit = {
     runTest(
@@ -2113,8 +2152,9 @@ class SbtProjectStructureImportingTestCase_OuterSourceDirectory extends SbtProje
       }
     )
   }
+}
 
-class SbtProjectStructureImportingTestCase_TwoProjectsWithTheSameBases extends SbtProjectStructureImportingTestCase:
+class SbtProjectStructureImportingTestCase_TwoProjectsWithTheSameBases extends SbtProjectStructureImportingTestCase {
   @Test
   def twoProjectsWithTheSameBases(): Unit = {
     runTest(
@@ -2183,8 +2223,9 @@ class SbtProjectStructureImportingTestCase_TwoProjectsWithTheSameBases extends S
       }
     )
   }
+}
 
-class SbtProjectStructureImportingTestCase_TheSameGroupNameWithSlashes extends SbtProjectStructureImportingTestCase:
+class SbtProjectStructureImportingTestCase_TheSameGroupNameWithSlashes extends SbtProjectStructureImportingTestCase {
   @Test
   def theSameGroupNameWithSlashes(): Unit =
     runTest(
@@ -2209,8 +2250,9 @@ class SbtProjectStructureImportingTestCase_TheSameGroupNameWithSlashes extends S
         )
       }
     )
+}
 
-class SbtProjectStructureImportingTestCase_SCL13600 extends SbtProjectStructureImportingTestCase:
+class SbtProjectStructureImportingTestCase_SCL13600 extends SbtProjectStructureImportingTestCase {
   /**
    * SCL-13600: generate all modules when there is a duplicate project id in the sbt build
    * due to references to different builds, or multiple sbt projects being imported independently from IDEA
@@ -2395,8 +2437,9 @@ class SbtProjectStructureImportingTestCase_SCL13600 extends SbtProjectStructureI
         modulesFromC4
     }
   )
+}
 
-class SbtProjectStructureImportingTestCase_JavaLanguageLevelAndTargetByteCodeLevel extends SbtProjectStructureImportingTestCase:
+class SbtProjectStructureImportingTestCase_JavaLanguageLevelAndTargetByteCodeLevel extends SbtProjectStructureImportingTestCase {
   @Test
   //noinspection TypeAnnotation
   // SCL-16204, SCL-17597
@@ -2491,8 +2534,9 @@ class SbtProjectStructureImportingTestCase_JavaLanguageLevelAndTargetByteCodeLev
       }
     }
   }
+}
 
-class SbtProjectStructureImportingTestCase_MultiBuildProjectWithSpecialCharactersInRootProjectNames extends SbtProjectStructureImportingTestCase:
+class SbtProjectStructureImportingTestCase_MultiBuildProjectWithSpecialCharactersInRootProjectNames extends SbtProjectStructureImportingTestCase {
   @Test
   def multiBuildProjectWithSpecialCharactersInRootProjectNames(): Unit = runTest(
     new project("ro//o/t\\") {
@@ -2559,8 +2603,9 @@ class SbtProjectStructureImportingTestCase_MultiBuildProjectWithSpecialCharacter
       modules := modulesRoot ++ modulesC1
     }
   )
+}
 
-class SbtProjectStructureImportingTestCase_MultiBuildProjectWithTheSameProjectIdFromIDEAPerspective extends SbtProjectStructureImportingTestCase:
+class SbtProjectStructureImportingTestCase_MultiBuildProjectWithTheSameProjectIdFromIDEAPerspective extends SbtProjectStructureImportingTestCase {
   // SBT guarantees us that project ids inside builds are unique. In IDEA in the internal module name all "/" are replaced with "_" and it could happen that in one build
   // the name of one project would be e.g. ro/t and the other one would be ro_t and for SBT project ids uniqueness would be maintained but not for IDEA.
   // In the case of such deduplication, IDEA will add a ~<number> suffix to each sbt source set module (main/test) or sbt nested module (the parent module for main/test).
@@ -2656,8 +2701,9 @@ class SbtProjectStructureImportingTestCase_MultiBuildProjectWithTheSameProjectId
       modules := Seq(root, rootMain, rootTest) ++ c1Modules
     }
   )
+}
 
-class SbtProjectStructureImportingTestCase_SimpleTwoBuilds_sbt_1_12_1 extends SbtProjectStructureImportingTestCase:
+class SbtProjectStructureImportingTestCase_SimpleTwoBuilds_sbt_1_12_1 extends SbtProjectStructureImportingTestCase {
   // Verifies the import process with `-addPluginSbtFile`.
   // It has two builds because the sbt bug (https://github.com/sbt/sbt/issues/8570) fixed in 1.12.1 and 2.0.0-RC9 is related to multi-build setup.
   @Test
@@ -2756,8 +2802,9 @@ class SbtProjectStructureImportingTestCase_SimpleTwoBuilds_sbt_1_12_1 extends Sb
       }
     )
   }
+}
 
-class SbtProjectStructureImportingTestCase_SimpleTwoBuilds_sbt_2_0_0_RC9 extends SbtProjectStructureImportingTestCase:
+class SbtProjectStructureImportingTestCase_SimpleTwoBuilds_sbt_2_0_0_RC9 extends SbtProjectStructureImportingTestCase {
   // Verifies the import process with `-addPluginSbtFile`
   // It has two builds because the sbt bug (https://github.com/sbt/sbt/issues/8570) fixed in 1.12.1 and 2.0.0-RC9 is related to multi-build setup.
   @Test
@@ -2865,8 +2912,9 @@ class SbtProjectStructureImportingTestCase_SimpleTwoBuilds_sbt_2_0_0_RC9 extends
       }
     )
   }
+}
 
-class SbtProjectStructureImportingTestCase_BspDisabledProject extends SbtProjectStructureImportingTestCase:
+class SbtProjectStructureImportingTestCase_BspDisabledProject extends SbtProjectStructureImportingTestCase {
   @Test
   def bspDisabledProject(): Unit = {
     injectVariable(
@@ -2944,8 +2992,9 @@ class SbtProjectStructureImportingTestCase_BspDisabledProject extends SbtProject
       }
     )
   }
+}
 
-class SbtProjectStructureImportingTestCase_BspDisabledProject_sbt_2_0_0_RC9 extends SbtProjectStructureImportingTestCase:
+class SbtProjectStructureImportingTestCase_BspDisabledProject_sbt_2_0_0_RC9 extends SbtProjectStructureImportingTestCase {
   @Test
   @RequiresJdk(LanguageLevel.JDK_17)
   def bspDisabledProject_sbt_2_0_0_RC9(): Unit = {
@@ -3032,8 +3081,9 @@ class SbtProjectStructureImportingTestCase_BspDisabledProject_sbt_2_0_0_RC9 exte
       }
     )
   }
+}
 
-class SbtProjectStructureImportingTestCase_ScalafixConfigDisabled extends SbtProjectStructureImportingTestCase:
+class SbtProjectStructureImportingTestCase_ScalafixConfigDisabled extends SbtProjectStructureImportingTestCase {
   @Test
   def scalafixConfigDisabled(): Unit = {
     val scalaLibraries = ProjectStructureTestUtils.expectedScalaLibraryWithScalaSdkForSbt(useEnv = true)("2.13.14")
@@ -3077,8 +3127,9 @@ class SbtProjectStructureImportingTestCase_ScalafixConfigDisabled extends SbtPro
       }
     )
   }
+}
 
-class SbtProjectStructureImportingTestCase_BspDisabledConfigLevel extends SbtProjectStructureImportingTestCase:
+class SbtProjectStructureImportingTestCase_BspDisabledConfigLevel extends SbtProjectStructureImportingTestCase {
   @Test
   def bspDisabledConfigLevel(): Unit = {
     val scalaLibraries = ProjectStructureTestUtils.expectedScalaLibraryWithScalaSdkForSbt(useEnv = true)("2.13.14")
@@ -3167,8 +3218,9 @@ class SbtProjectStructureImportingTestCase_BspDisabledConfigLevel extends SbtPro
       }
     )
   }
+}
 
-class SbtProjectStructureImportingTestCase_ManagedScalaInstanceOff extends SbtProjectStructureImportingTestCase:
+class SbtProjectStructureImportingTestCase_ManagedScalaInstanceOff extends SbtProjectStructureImportingTestCase {
   // When managed scalaInstance is disabled (SCL-24321), sbt behaves differently depending on the version:
   // - sbt < 1.12.0: throws "Missing Scala tool configuration", which sbt-structure silently ignores
   //   (see https://github.com/JetBrains/sbt-structure/commit/92d78ea4b4fe7dbb48e586751f957d420136a809)
@@ -3199,8 +3251,9 @@ class SbtProjectStructureImportingTestCase_ManagedScalaInstanceOff extends SbtPr
       )
     }
   )
+}
 
-class SbtProjectStructureImportingTestCase_ShellCustomPrompt extends SbtProjectStructureImportingTestCase:
+class SbtProjectStructureImportingTestCase_ShellCustomPrompt extends SbtProjectStructureImportingTestCase {
   @Test
   def shellCustomPrompt(): Unit = {
     val scalaLibraries = ProjectStructureTestUtils.expectedScalaLibraryWithScalaSdkForSbt(useEnv = true)("2.13.14")
@@ -3215,3 +3268,4 @@ class SbtProjectStructureImportingTestCase_ShellCustomPrompt extends SbtProjectS
       getMyProject.modulesWithScala.map(_.getName),
     )
   }
+}

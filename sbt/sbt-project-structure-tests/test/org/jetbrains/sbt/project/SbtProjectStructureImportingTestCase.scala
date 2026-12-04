@@ -27,7 +27,7 @@ import org.junit.runner.RunWith
 @RunWith(classOf[SbtProjectStructureImportingRunner])
 abstract class SbtProjectStructureImportingTestCase
   extends SbtProjectStructureImportingTestBase
-    with ImportingTestCase:
+    with ImportingTestCase {
 
   override protected def getTestSbtProjectSettings: TestSbtProjectSettings =
     super.getTestSbtProjectSettings.copy(useSbtShellForImport = importMode.usesSbtShell)
@@ -35,18 +35,20 @@ abstract class SbtProjectStructureImportingTestCase
   override protected def getIdeaProjectFixtureOptions: IdeaProjectFixtureOptions =
     super.getIdeaProjectFixtureOptions.copy(useTestProjectAsIdeaProjectRoot = importMode.usesSbtShell)
 
-  override def setUp(): Unit =
+  override def setUp(): Unit = {
     super.setUp()
 
-    if importMode.usesSbtShell then
+    if importMode.usesSbtShell then {
       val newShellRegistry = Registry.get("sbt.new.shell")
       val useNewShell = importMode == ImportMode.NewShell
       newShellRegistry.setValue(useNewShell, getTestRootDisposable)
-  end setUp
+    }
+  } // end setUp
 
-  override protected def getTestDataProjectPath: String =
+  override protected def getTestDataProjectPath: String = {
     val testName = getTestName(true).replaceAll("_sbt_.*$", "")
     generateTestProjectPath(testName)
+  }
 
   protected def simpleSbtIvyBasedTest(mutedNotificationTitles: Seq[String] = Seq.empty): Unit = {
     val scalaLibraries = ProjectStructureTestUtils.expectedScalaLibraryWithScalaSdkFromIvy(useEnv = true)("2.12.10")
@@ -167,3 +169,4 @@ abstract class SbtProjectStructureImportingTestCase
       (s"scala-2.$binaryVersion", JavaSourceRootType.TEST_SOURCE),
       ("resources", JavaResourceRootType.TEST_RESOURCE),
     ).map(ExpectedDirectoryCompletionVariant.apply)
+}
