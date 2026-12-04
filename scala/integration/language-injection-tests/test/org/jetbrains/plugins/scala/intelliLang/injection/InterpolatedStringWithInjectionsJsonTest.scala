@@ -4,7 +4,7 @@ import org.jetbrains.plugins.scala.intelliLang.injection.InjectionTestUtils.Json
 import org.jetbrains.plugins.scala.intelliLang.injection.ScalaInjectionTestFixture.{ExpectedInjection, ShredInfo}
 import org.jetbrains.plugins.scala.util.TextRangeUtils.ImplicitConversions.tupleToTextRange
 
-class InterpolatedStringWithInjectionsJsonTest extends ScalaLanguageInjectionTestBase:
+class InterpolatedStringWithInjectionsJsonTest extends ScalaLanguageInjectionTestBase {
 
   //
   //Different ways of injections
@@ -63,3 +63,4 @@ class InterpolatedStringWithInjectionsJsonTest extends ScalaLanguageInjectionTes
         ))
       )
     )
+}

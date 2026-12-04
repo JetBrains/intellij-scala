@@ -4,7 +4,7 @@ import org.jetbrains.plugins.scala.intelliLang.injection.InjectionTestUtils.Json
 import org.jetbrains.plugins.scala.intelliLang.injection.ScalaInjectionTestFixture.ShredInfo
 import org.jetbrains.plugins.scala.util.TextRangeUtils.ImplicitConversions.tupleToTextRange
 
-class InterpolatedStringWithInjectionsMultilineJsonTest extends InjectionViaCommentTestBase:
+class InterpolatedStringWithInjectionsMultilineJsonTest extends InjectionViaCommentTestBase {
 
   private def doInjectedViaCommentJsonTest(
     text: String,
@@ -160,3 +160,4 @@ class InterpolatedStringWithInjectionsMultilineJsonTest extends InjectionViaComm
         ShredInfo((20, 40), (14, 14), "InjectionPlaceholder"),
       )
     )
+}
