@@ -967,10 +967,21 @@ object SourceCode {
               case MatchTypeTree(Some(bound), _, _) =>
                 this +=  " <: "
                 printTypeTree(bound)
+                this += " = "
+                printTypeOrBoundsTree(body)
+              case TypeBoundsTree(lo, hi) =>
+                if (lo.tpe.typeSymbol != TypeRepr.of[Nothing].typeSymbol) {
+                  this += " >: "
+                  printTypeTree(lo)
+                }
+                if (hi.tpe.typeSymbol != TypeRepr.of[Any].typeSymbol) {
+                  this += " <: "
+                  printTypeTree(hi)
+                }
               case _ =>
+                this += " = "
+                printTypeOrBoundsTree(body)
             }
-            this += " = "
-            printTypeOrBoundsTree(body)
           }
           else this
         case rhs: TypeTree =>
