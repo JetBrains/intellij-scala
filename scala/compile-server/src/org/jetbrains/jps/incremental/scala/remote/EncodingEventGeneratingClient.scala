@@ -26,11 +26,12 @@ final class EncodingEventGeneratingClient(out: PrintStream, standalone: Boolean)
 
 object EncodingEventGeneratingClient {
 
-  private def eventHandler(out: PrintStream, standalone: Boolean): Event => Unit =
+  private def eventHandler(out: PrintStream, standalone: Boolean): Event => Unit = {
     event => {
       val encoded = Base64.getEncoder.encodeToString(event.toBytes)
       val encodedNormalized = if (standalone && !encoded.endsWith("=")) encoded + "=" else encoded
       val bytes = encodedNormalized.getBytes(StandardCharsets.UTF_8)
       out.write(bytes)
     }
+  }
 }
