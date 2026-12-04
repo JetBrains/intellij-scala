@@ -5,7 +5,7 @@ import dotty.tools.dotc.core.Contexts.Context
  * Exists as a compatibility layer for accessing [[Context.settings]], which has different binary signatures in
  * different versions of Scala.
  */
-private object SettingsCompat:
+private object SettingsCompat {
   private val settingsMethod = classOf[Context].getMethod("settings")
 
   /**
@@ -19,3 +19,4 @@ private object SettingsCompat:
    */
   def settings(using ctx: Context): AllScalaSettings =
     settingsMethod.invoke(ctx).asInstanceOf[AllScalaSettings]
+}
