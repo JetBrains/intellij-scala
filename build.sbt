@@ -546,7 +546,7 @@ lazy val tastyReader = Project("tasty-reader", file("scala/tasty-reader"))
     scalaVersion := Versions.scala3Version,
     Compile / scalacOptions := globalScala3ScalacOptions,
     libraryDependencies += Dependencies.tastyCore,
-    (Compile / scalacOptions) := Seq("-deprecation"),
+    (Compile / scalacOptions) := Seq("-deprecation", "-no-indent"),
     libraryDependencies ++= Seq(
       Dependencies.junit % Test,
       Dependencies.junitInterface % Test,
@@ -978,7 +978,8 @@ def compilerPluginProject(
         Dependencies.junit % Test,
         Dependencies.junitInterface % Test
       ),
-      Compile / scalacOptions := Seq("--release", "8") ++ extraScalacOptions,
+      Compile / scalacOptions := Seq("--release", "8") ++
+        (if (scalaCompilerVersion.startsWith("3.")) Seq("-no-indent") else Nil) ++ extraScalacOptions,
       packageMethod := PackagingMethod.Standalone(packagingOutputPath),
       Test / fork := true
     )

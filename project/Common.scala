@@ -62,6 +62,7 @@ object Common {
     "-deprecation",
     "-explain",
     "-feature",
+    "-no-indent",
     "-unchecked",
     "-Wunused:implicits,imports",
     "-Wconf:msg=Alphanumeric method isInstance is not declared infix:s", // and everyone loves infix notation!
