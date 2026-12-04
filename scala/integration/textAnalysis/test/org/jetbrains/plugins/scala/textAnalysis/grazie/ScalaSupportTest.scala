@@ -10,7 +10,7 @@ import com.intellij.util.ThrowableRunnable
  * Test data was adapted to Scala syntax.
  * When tests fail, you might look into the corresponding changes in Java tests first.
  */
-class ScalaSupportTest extends GrazieTest_WithScalaSdkAndJdk:
+class ScalaSupportTest extends GrazieTest_WithScalaSdkAndJdk {
 
   override def getTestDataPath: String =
     super.getTestDataPath() + "/ide/language/scala"
@@ -18,27 +18,31 @@ class ScalaSupportTest extends GrazieTest_WithScalaSdkAndJdk:
   def testSpellcheckInConstructs(): Unit =
     runHighlightTestForFile("Constructs.scala")
 
-  def testGrammarCheckInComments(): Unit =
+  def testGrammarCheckInComments(): Unit = {
     enableProofreadingFor(java.util.Set.of(Lang.GERMANY_GERMAN))
     runHighlightTestForFile("Comments.scala")
+  }
 
-  def testGrammarCheckInDocs(): Unit =
+  def testGrammarCheckInDocs(): Unit = {
     enableProofreadingFor(java.util.Set.of(Lang.GERMANY_GERMAN, Lang.RUSSIAN))
     runHighlightTestForFile("Docs.scala")
+  }
 
   def testGrammarCheckInStringLiterals(): Unit =
     runHighlightTestForFile("StringLiterals.scala")
 
-  def testSplitLineQuickFix(): Unit =
+  def testSplitLineQuickFix(): Unit = {
     runHighlightTestForFile("SplitLine.scala")
     val action = myFixture.findSingleIntention(", but")
     myFixture.launchAction(action)
     myFixture.checkResultByFile("SplitLine_after.scala")
+  }
 
-  def testDoNotMergeTextWithNonText(): Unit =
+  def testDoNotMergeTextWithNonText(): Unit = {
     runHighlightTestForFile("AccidentalMerge.scala")
     myFixture.launchAction(myFixture.getAvailableIntentions().stream().filter(_.getText == "Remove").findFirst().get())
     myFixture.checkResultByFile("AccidentalMerge_after.scala")
+  }
 
   @PerformanceUnitTest
   def testPerformance_LongComment(): Unit =
@@ -50,7 +54,7 @@ class ScalaSupportTest extends GrazieTest_WithScalaSdkAndJdk:
     })
 
   @PerformanceUnitTest
-  def testPerformance_ManyLineComments(): Unit =
+  def testPerformance_ManyLineComments(): Unit = {
     val text = "// this is a single line comment\n" * 5000
     myFixture.configureByText("a.scala", text)
 
@@ -60,9 +64,10 @@ class ScalaSupportTest extends GrazieTest_WithScalaSdkAndJdk:
         myFixture.checkHighlighting()
       }
     })
+  }
 
   private def runPerformanceTest(runnable: ThrowableRunnable[?]): Unit =
     Benchmark.newBenchmark("highlighting", runnable)
       .setup { () => getPsiManager.dropPsiCaches() }
       .start()
-end ScalaSupportTest
+} // end ScalaSupportTest

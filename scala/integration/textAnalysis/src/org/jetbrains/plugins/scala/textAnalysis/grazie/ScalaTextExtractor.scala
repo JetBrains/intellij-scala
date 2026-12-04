@@ -23,7 +23,7 @@ import scala.jdk.CollectionConverters.SeqHasAsJava
 /**
  * @see java example [[com.intellij.grazie.ide.language.java.JavaTextExtractor]]
  */
-final class ScalaTextExtractor extends TextExtractor:
+final class ScalaTextExtractor extends TextExtractor {
 
   private val ExcludedScalaDocElementTypes: TokenSet = TokenSet.create(
     ScalaDocTokenType.DOC_COMMENT_START,
@@ -46,47 +46,52 @@ final class ScalaTextExtractor extends TextExtractor:
 
   private val scaladocBuilder: TextContentBuilder =
     TextContentBuilder.FromPsi
-      .withUnknown: e =>
+      .withUnknown { e =>
         e.is[ScDocInlinedTag] || e.is[LeafPsiElement] && UnknownTokens.contains(PsiUtilCore.getElementType(e))
-      .excluding: e =>
+      }
+      .excluding { e =>
         val elementType = PsiUtilCore.getElementType(e)
         ExcludedScalaDocElementTypes.contains(elementType) ||
           e.is[LeafPsiElement] && ScalaDocTokenType.ALL_SCALADOC_SYNTAX_ELEMENTS.contains(elementType) ||
           e.is[ScDocResolvableCodeReference]
+      }
       .removingIndents(" \t")
       .removingLineSuffixes(" \t")
 
   private val scaladocBuilderWithoutTags = scaladocBuilder.excluding(_.is[ScDocTag])
 
-  override def buildTextContents(root: PsiElement, allowedDomains: util.Set[TextContent.TextDomain]): util.List[TextContent] =
+  override def buildTextContents(root: PsiElement, allowedDomains: util.Set[TextContent.TextDomain]): util.List[TextContent] = {
     // Handle ScalaDoc comments
-    if (allowedDomains.contains(TextDomain.DOCUMENTATION))
-      root match
+    if (allowedDomains.contains(TextDomain.DOCUMENTATION)) {
+      root match {
         case _: ScDocComment =>
           return HtmlUtilsKt.excludeHtml(scaladocBuilderWithoutTags.build(root, TextDomain.DOCUMENTATION))
         case tag: ScDocTag if !ScalaDocCommentTokenizer.ExcludedTags.contains(tag.name) =>
           return HtmlUtilsKt.excludeHtml(scaladocBuilder.build(root, TextDomain.DOCUMENTATION))
         case _ =>
+      }
+    }
 
     // Handle line & block comments
     def isPlainCommentToken(e: PsiElement): Boolean =
       ScalaTokenTypes.PLAIN_COMMENTS_TOKEN_SET.contains(PsiUtilCore.getElementType(e))
 
-    if (allowedDomains.contains(TextDomain.COMMENTS) && isPlainCommentToken(root))
+    if (allowedDomains.contains(TextDomain.COMMENTS) && isPlainCommentToken(root)) {
       val roots = PsiUtilsKt.getNotSoDistantSimilarSiblings(root, e => isPlainCommentToken(e))
       return ContainerUtil.createMaybeSingletonList(
         TextContent.joinWithWhitespace('\n', ContainerUtil.mapNotNull(roots, (c: PsiElement) => {
           TextContentBuilder.FromPsi.removingIndents(" \t*/").removingLineSuffixes(" \t").build(c, TextDomain.COMMENTS)
         })))
+    }
 
     // Handle string literals
-    if (allowedDomains.contains(TextDomain.LITERALS))
-      root match
+    if (allowedDomains.contains(TextDomain.LITERALS)) {
+      root match {
         case string: ScStringLiteral =>
           val content = TextContentBuilder.FromPsi.build(string, TextDomain.LITERALS)
 
           //TODO: extract this body to a separate method
-          if content != null then
+          if content != null then {
             // NOTE: `content` has trimmed whitespace, so the text inside can be not equal to the original string inner content.
             // Thus, `offsetFromLiteralStart` might not be equal to content start in string literal.
             val offsetFromLiteralStart = content.getRangesInFile.get(0).getStartOffset - string.getTextOffset
@@ -118,11 +123,11 @@ final class ScalaTextExtractor extends TextExtractor:
             val contentWithExcludedRanges = content.excludeRanges(excludedRanges.asJava)
             val contentWithProcessedEscapes = TextContentEscapeUtils.replaceBackslashEscapes(contentWithExcludedRanges, string)
             return ContainerUtil.createMaybeSingletonList(contentWithProcessedEscapes)
-          end if
+          } // end if
         case _ =>
-      end match
-    end if
+      } // end match
+    }
 
     util.List.of()
-  end buildTextContents
-end ScalaTextExtractor
+  } // end buildTextContents
+} // end ScalaTextExtractor
