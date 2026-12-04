@@ -16,8 +16,9 @@ class ScalaMemberSelectionPanel(@Nls title: String, infos: ju.List[ScalaMemberIn
 
   protected def this(title: String,
                      members: Seq[ScNamedElement],
-                     model: AbstractMemberInfoModel[ScNamedElement, ScalaMemberInfo]) =
+                     model: AbstractMemberInfoModel[ScNamedElement, ScalaMemberInfo]) = {
     this(title, members.map(new ScalaMemberInfo(_)).asJava)(model)
+  }
 
   getTable.setMemberInfoModel(model)
 
