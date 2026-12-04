@@ -32,9 +32,10 @@ abstract class SbtOverBspProjectImportingTestBase extends SbtOverBspExternalSyst
       val projectDir = getTestProjectPath / "project"
       val buildPropertiesFile = projectDir / "build.properties"
 
-      def createPropertiesFile(): Unit =
+      def createPropertiesFile(): Unit = {
         Files.createDirectories(projectDir)
         Files.writeString(buildPropertiesFile, s"sbt.version=${version.minor}")
+      }
 
       val containsPlaceholder = Try {
         Files.readString(buildPropertiesFile).contains("$SBT_VERSION$")

@@ -397,10 +397,11 @@ class BspConfigRegenerationIntegrationTest extends SbtOverBspExternalSystemImpor
    * @see [[BspConnectionFileNotificationService.showConfigChangedNotification]].
    */
   private def assertConfigChangedNotificationShown(notifications: Seq[Notification]): Unit = {
-    val configNotifications = notifications.filter: notification =>
+    val configNotifications = notifications.filter { notification =>
       notification.getTitle == BspBundle.message("bsp.protocol.config.file.regenerated") &&
         notification.getGroupId == BSP.NotificationGroup.getDisplayId
 
+    }
     if configNotifications.isEmpty then
       fail("Expected config changed notification, but none was shown")
 
@@ -437,8 +438,9 @@ class BspConfigRegenerationIntegrationTest extends SbtOverBspExternalSystemImpor
 
     val expectedEmptyNotifications =
       if configChangedNotification then
-        notifications.filter: n =>
+        notifications.filter { n =>
           n.getType == NotificationType.WARNING || n.getType == NotificationType.ERROR
+        }
       else
         notifications
 

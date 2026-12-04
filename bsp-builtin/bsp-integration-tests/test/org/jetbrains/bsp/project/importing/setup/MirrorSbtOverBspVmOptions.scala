@@ -13,10 +13,11 @@ import org.jetbrains.sbt.project.SbtCachesSetupUtil
  * The cache options of [[SbtCachesSetupUtil]] are not used, because the tests assert the paths in the default coursier
  * cache.
  */
-private final class MirrorSbtOverBspVmOptions extends SbtOverBspVmOptions:
+private final class MirrorSbtOverBspVmOptions extends SbtOverBspVmOptions {
   override def vmOptions: Seq[String] = SbtCachesSetupUtil.repositoryVmOptionsWithBuildReposOverride
+}
 
-object MirrorSbtOverBspVmOptions:
+object MirrorSbtOverBspVmOptions {
   /** Replaces the [[SbtOverBspVmOptions]] service with [[MirrorSbtOverBspVmOptions]] until `parentDisposable` is disposed */
   def install(parentDisposable: Disposable): Unit =
     ServiceContainerUtil.replaceService(
@@ -25,3 +26,4 @@ object MirrorSbtOverBspVmOptions:
       MirrorSbtOverBspVmOptions(),
       parentDisposable
     )
+}
