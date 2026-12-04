@@ -127,18 +127,20 @@ object ScalaSdkJLineFixer {
       jLineJar <- (jLineFolder / JLineJarName).maybeFile
     } yield jLineJar
 
-    extension (path: Path)
+    extension (path: Path) {
       private def parent: Option[Path] = Option(path.getParent)
 
-      private def parent(level: Int): Option[Path] =
+      private def parent(level: Int): Option[Path] = {
         @tailrec
         def loop(file: Path | Null, level: Int): Path | Null =
           if level > 0 && (file ne null) then loop(file.getParent, level - 1)
           else file
 
-        path match
+        path match {
           case null => None
           case f => Option(loop(f, level))
+        }
+      }
 
       @targetName("separator")
       private def /(child: String): Path = path.resolve(child)
@@ -146,5 +148,6 @@ object ScalaSdkJLineFixer {
       private def maybeDir: Option[Path] = Option(path).filter(Files.isDirectory(_))
 
       private def maybeFile: Option[Path] = Option(path).filter(Files.isRegularFile(_))
+    }
   }
 }
