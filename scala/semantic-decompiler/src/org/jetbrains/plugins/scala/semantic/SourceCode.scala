@@ -177,7 +177,7 @@ object SourceCode {
           var n = 1
           var modifiersPrinted = false
           for paramClause <- paramss do
-            paramClause match
+            paramClause match {
               case TermParamClause(params) =>
                 if (!modifiersPrinted && (constr.symbol.flags.is(Flags.Private) || constr.symbol.flags.is(Flags.Protected) || constr.symbol.privateWithin.isDefined || constr.symbol.protectedWithin.isDefined)) {
                   this += " "
@@ -188,6 +188,7 @@ object SourceCode {
                 n += params.length
               case TypeParamClause(params) =>
                 printTargsDefs(stats.collect { case targ: TypeDef => targ  }.filter(_.symbol.isTypeParam).zip(params), contextBounds)
+            }
         }
 
         val parents1 = parents.filter {
@@ -378,9 +379,10 @@ object SourceCode {
         }
         var n = 1
         for clause <-  paramss do
-          clause match
+          clause match {
             case TermParamClause(params) => printMethdArgsDefs(params, n, contextBounds, containingClass); n += params.length
             case TypeParamClause(params) => if (!isConstructor) printTargsDefs(params.zip(params), contextBounds)
+          }
         if (!isConstructor) {
           this += (if (dotty.tools.dotc.util.Chars.isOperatorPart(sb.last)) " : " else ": ")
           printTypeTree(tpt)
@@ -1072,7 +1074,7 @@ object SourceCode {
 
       if (arg.symbol.flags.is(Flags.Erased)) this += "erased "
 
-      if sym.isDefDef && sym.name == "<init>" then
+      if sym.isDefDef && sym.name == "<init>" then {
         val ClassDef(_, constr, _, _, body) = sym.owner.tree: @unchecked
         if (sym == constr.symbol) {
           body.collectFirst {
@@ -1089,7 +1091,7 @@ object SourceCode {
               }
           }
         }
-      end if
+      } // end if
 
       this += highlightDefinition(quoted(name)) += ": "
       printTypeTree(arg.tpt)
@@ -1173,12 +1175,13 @@ object SourceCode {
         inParens(printPatterns(trees, " | "))
 
       case TypedOrTest(tree1, tpt) =>
-        tree1 match
+        tree1 match {
           case Wildcard() =>
             this += "_: "
             printTypeTree(tpt)
           case _ =>
             printPattern(tree1)
+        }
 
       case v: Term =>
         printTree(v)
@@ -1411,7 +1414,7 @@ object SourceCode {
           case tp: TypeRef if tp.typeSymbol == Symbol.requiredClass("scala.<repeated>") =>
             this += "_*"
           case _ =>
-            if !fullNames && args.lengthCompare(2) == 0 && tp.typeSymbol.flags.is(Flags.Infix) then
+            if !fullNames && args.lengthCompare(2) == 0 && tp.typeSymbol.flags.is(Flags.Infix) then {
               val lhs = args.head
               val rhs = args(1)
               this += "("
@@ -1421,6 +1424,7 @@ object SourceCode {
               this += " "
               printType(rhs)
               this += ")"
+            }
             else
               tp match {
                 case tr: TypeRef if tr.qualifier.typeSymbol.companionModule == Symbol.requiredModule("scala") && tr.name.startsWith("Tuple") =>
@@ -1565,12 +1569,13 @@ object SourceCode {
       case OmitSelector(name) => this += quoted(name) += " => _"
       case RenameSelector(name, newName) => this += quoted(name) += " => " += quoted(newName)
       case GivenSelector(bound) =>
-        bound match
+        bound match {
           case Some(tpt) =>
             this += "given "
             printTree(tpt)
           case _ =>
             this += "given"
+        }
     }
 
     private def printDefinitionName(tree: Definition): this.type = tree match {
@@ -1708,22 +1713,26 @@ object SourceCode {
 
     private def printProtectedOrPrivate(definition: Definition): Boolean = {
       var prefixWasPrinted = false
-      def printWithin(within: Option[TypeRepr]) = within match
+      def printWithin(within: Option[TypeRepr]) = within match {
         case _ if definition.symbol.flags.is(Flags.Local) => inSquare(this += "this")
         case Some(TypeRef(_, name)) => if (name != definition.symbol.owner.name) inSquare(this += name.stripSuffix("$"))
         case Some(within) => inSquare(printFullClassName(within))
         case _ =>
+      }
 
-      if definition.symbol.flags.is(Flags.Protected) then
+      if definition.symbol.flags.is(Flags.Protected) then {
         this += highlightKeyword("protected")
         printWithin(definition.symbol.protectedWithin)
         prefixWasPrinted = true
-      else
+      }
+      else {
         val privateWithin = definition.symbol.privateWithin
-        if privateWithin.isDefined || definition.symbol.flags.is(Flags.Private) then
+        if privateWithin.isDefined || definition.symbol.flags.is(Flags.Private) then {
           this += highlightKeyword("private")
           printWithin(definition.symbol.privateWithin)
           prefixWasPrinted = true
+        }
+      }
 
       if prefixWasPrinted then
         this += " "
