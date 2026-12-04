@@ -10,7 +10,7 @@ import java.nio.file.{Files, Path}
 import scala.compiletime.uninitialized
 
 /** Tests [[SbtRootMapping]] with a real directory and a symbolic link to it. */
-class SbtRootMappingTest extends TestCase:
+class SbtRootMappingTest extends TestCase {
 
   /** A temporary directory without symbolic links in its own path. It holds everything the test creates. */
   private var tempDir: Path = uninitialized
@@ -21,11 +21,12 @@ class SbtRootMappingTest extends TestCase:
   /** A symbolic link to [[realRoot]]. It stands for the path by which the project was opened. */
   private var linkRoot: Path = uninitialized
 
-  override def setUp(): Unit =
+  override def setUp(): Unit = {
     super.setUp()
     tempDir = Files.createTempDirectory("sbt-root-mapping").toRealPath()
     realRoot = Files.createDirectories(tempDir.resolve("real").resolve("proj"))
     linkRoot = tempDir.resolve("link")
+  }
 
   override def tearDown(): Unit =
     try NioFiles.deleteRecursively(tempDir)
@@ -36,38 +37,43 @@ class SbtRootMappingTest extends TestCase:
     if IoTestUtil.isSymLinkCreationSupported then
       super.runTest()
 
-  private def mappingForLink(): SbtRootMapping =
+  private def mappingForLink(): SbtRootMapping = {
     Files.createSymbolicLink(linkRoot, realRoot)
     SbtRootMapping.forRoot(linkRoot, LocalEelDescriptor.INSTANCE)
+  }
 
-  def testPathUnderRealRootIsMappedToOpenedRoot(): Unit =
+  def testPathUnderRealRootIsMappedToOpenedRoot(): Unit = {
     val mapping = mappingForLink()
     val reported = realRoot.resolve("core").resolve("src")
     val expected = linkRoot.resolve("core").resolve("src")
 
     assertEquals(expected, mapping.map(reported))
     assertEquals(expected.toString, mapping.map(reported.toString))
+  }
 
-  def testRealRootIsMappedToOpenedRoot(): Unit =
+  def testRealRootIsMappedToOpenedRoot(): Unit = {
     val mapping = mappingForLink()
 
     assertEquals(linkRoot, mapping.map(realRoot))
+  }
 
-  def testSiblingDirectoryWithSameNamePrefixIsNotMapped(): Unit =
+  def testSiblingDirectoryWithSameNamePrefixIsNotMapped(): Unit = {
     val mapping = mappingForLink()
     // "proj2" starts with the name of the real root "proj", but it is another directory
     val sibling = realRoot.resolveSibling("proj2").resolve("src")
 
     assertEquals(sibling, mapping.map(sibling))
+  }
 
-  def testStringOutsideRealRootIsReturnedExactlyAsGiven(): Unit =
+  def testStringOutsideRealRootIsReturnedExactlyAsGiven(): Unit = {
     val mapping = mappingForLink()
     // A trailing separator is lost when a string goes through a Path, so it shows that the string was not rebuilt
     val outside = tempDir.resolve("cache").toString + tempDir.getFileSystem.getSeparator
 
     assertEquals(outside, mapping.map(outside))
+  }
 
-  def testNoMappingWhenProjectIsOpenedByRealPath(): Unit =
+  def testNoMappingWhenProjectIsOpenedByRealPath(): Unit = {
     val mapping = SbtRootMapping.forRoot(realRoot, LocalEelDescriptor.INSTANCE)
     val reported = realRoot.resolve("core")
 
@@ -75,27 +81,33 @@ class SbtRootMappingTest extends TestCase:
     // The string must come back exactly as it was, so a trailing separator stays
     val reportedString = reported.toString + reported.getFileSystem.getSeparator
     assertEquals(reportedString, mapping.map(reportedString))
+  }
 
-  def testInvalidPathStringIsReturnedUnchanged(): Unit =
+  def testInvalidPathStringIsReturnedUnchanged(): Unit = {
     val mapping = mappingForLink()
     // A null character is not allowed in a path on any operating system
     val invalid = "not\u0000a path"
 
     assertEquals(invalid, mapping.map(invalid))
+  }
 
-  def testForRootDoesNotFailWhenProjectRootDoesNotExist(): Unit =
+  def testForRootDoesNotFailWhenProjectRootDoesNotExist(): Unit = {
     val missingRoot = tempDir.resolve("missing")
     val mapping = SbtRootMapping.forRoot(missingRoot, LocalEelDescriptor.INSTANCE)
     val reported = realRoot.resolve("core")
 
     assertEquals(reported, mapping.map(reported))
+  }
 
-  def testNoMappingForRemoteProject(): Unit =
+  def testNoMappingForRemoteProject(): Unit = {
     Files.createSymbolicLink(linkRoot, realRoot)
-    val remoteDescriptor = new EelDescriptor:
+    val remoteDescriptor = new EelDescriptor {
       override def getName: String = "remote"
       override def getOsFamily: EelOsFamily = EelOsFamily.Posix
+    }
     val mapping = SbtRootMapping.forRoot(linkRoot, remoteDescriptor)
     val reported = realRoot.resolve("core")
 
     assertEquals(reported, mapping.map(reported))
+  }
+}

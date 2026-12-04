@@ -35,11 +35,12 @@ class SbtProjectImportBuilder
    * Starts the download of the project JDK when the user picked a "Download JDK" item in the wizard.
    * The wizard only registers such a JDK; the download needs a project and starts here.
    */
-  override def beforeCommit(dataNode: DataNode[ProjectData], project: Project): Unit =
+  override def beforeCommit(dataNode: DataNode[ProjectData], project: Project): Unit = {
     val selectedSdk =
       getControl(project).getProjectSettings.jdkName
         .flatMap(name => Option(ProjectJdkTable.getInstance.findJdk(name)))
     selectedSdk.foreach(scheduleDownloadSdk(_, project))
+  }
 
   /**
    * Runs the preview import. When [[ConfigurationException]] is thrown, removes the SDK prepared for download and rethrows the error.
@@ -51,10 +52,11 @@ class SbtProjectImportBuilder
   override def ensureProjectIsDefined(wizardContext: WizardContext): Unit =
     try
       super.ensureProjectIsDefined(wizardContext)
-    catch
+    catch {
       case e: ConfigurationException =>
         getControl(wizardContext.getProject).discardPreparedJdkDownload()
         throw e
+    }
 
   override def getExternalProjectConfigToUse(file: java.io.File): java.io.File = file
 

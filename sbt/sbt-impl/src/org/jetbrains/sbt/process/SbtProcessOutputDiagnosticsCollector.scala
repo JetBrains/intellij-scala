@@ -63,9 +63,10 @@ object SbtProcessOutputDiagnosticsCollector {
 
   val PrintProcessOutputOnFailurePropertyName = "sbt.import.print.process.output.on.failure"
 
-  private[sbt] def createIfEnabled(): Option[SbtProcessOutputDiagnosticsCollector] =
+  private[sbt] def createIfEnabled(): Option[SbtProcessOutputDiagnosticsCollector] = {
     Log.debug(s"collectProcessOutput = $isProcessOutputCollectionEnabled")
     if (isProcessOutputCollectionEnabled) Some(new SbtProcessOutputDiagnosticsCollector) else None
+  }
 
   private def sharedIfEnabled: Option[SbtProcessOutputDiagnosticsCollector] =
     if (isProcessOutputCollectionEnabled) Some(SharedCollector) else None

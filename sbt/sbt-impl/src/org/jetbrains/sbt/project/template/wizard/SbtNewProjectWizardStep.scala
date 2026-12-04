@@ -158,7 +158,7 @@ abstract class SbtNewProjectWizardStep(parent: NewProjectWizardStep)
         row,
         jdkIntentProperty,
         { (_: Sdk) => lang.Boolean.TRUE },
-        (javaVersion: JavaVersion, _: String) =>
+        (javaVersion: JavaVersion, _: String) => {
           val validationErrors = Seq(
             jdkWithSbtValidation(javaVersion),
             jdkWithScalaValidation(javaVersion)
@@ -166,6 +166,7 @@ abstract class SbtNewProjectWizardStep(parent: NewProjectWizardStep)
 
           if (validationErrors.isEmpty) null
           else validationErrors.mkString("<html>", "<br>", "</html>")
+        }
       )
       jdkComboBoxCell
         .validationRequestor(new DialogValidationRequestor() {
@@ -236,15 +237,17 @@ abstract class SbtNewProjectWizardStep(parent: NewProjectWizardStep)
   @Nullable
   protected final def joinedWarning(messages: Seq[String], component: JComponent): ValidationInfo =
     if messages.isEmpty then null
-    else
+    else {
       val text = if messages.sizeIs == 1 then messages.head else messages.mkString("<html>", "<br>", "</html>")
       new ValidationInfo(text, component).asWarning()
+    }
 
   private def sbtWithJdkValidationMessage: Option[String] =
-    for
+    for {
       jdkVersion <- getExpectedJavaSdkVersion
       javaVersion = JavaVersion.compose(jdkVersion.getMaxLanguageLevel.feature())
       minimumCompatibleSbt <- JdkSbtCompatibilityChecker.getMinimumSbtToJdkCompatibleVersion(javaVersion, sbtVersionProperty.get())
+    }
     yield SbtBundle.message("jdk.sbt.incompatible.versions.message", javaVersion.feature, minimumCompatibleSbt.minor)
 
   protected def getExpectedJavaSdkVersion: Option[JavaSdkVersion] =

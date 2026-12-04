@@ -327,16 +327,19 @@ class SbtProjectResolver extends ExternalSystemProjectResolver[SbtExecutionSetti
     }
   }
 
-  private def copyFileContentsIfNeeded(remotePath: Path, localPath: Path): Unit =
+  private def copyFileContentsIfNeeded(remotePath: Path, localPath: Path): Unit = {
     import java.io.PrintWriter
     import java.nio.charset.StandardCharsets.UTF_8
     import java.nio.file.Files
     import java.nio.file.StandardOpenOption.*
     import scala.util.Using
     if remotePath != localPath then
-      Using.resource(Files.newBufferedReader(remotePath, UTF_8)): reader =>
-        Using.resource(PrintWriter(Files.newBufferedWriter(localPath, UTF_8, CREATE, TRUNCATE_EXISTING, WRITE))): writer =>
+      Using.resource(Files.newBufferedReader(remotePath, UTF_8)) { reader =>
+        Using.resource(PrintWriter(Files.newBufferedWriter(localPath, UTF_8, CREATE, TRUNCATE_EXISTING, WRITE))) { writer =>
           reader.lines().forEach(writer.println(_))
+        }
+      }
+  }
 
   private def informAboutImportTimingEnabled(buildReporter: BuildReporter): Unit = {
     val quickFixId = "disable_import_timing"
@@ -361,9 +364,10 @@ class SbtProjectResolver extends ExternalSystemProjectResolver[SbtExecutionSetti
   private def getStructureFilePath(projectRoot: Path): Option[Path] =
     Option(System.getProperty("sbt.project.structure.location"))
       .map(Path.of(_))
-      .map:
+      .map {
         case dir if !dir.isAbsolute => projectRoot.resolve(dir).toCanonicalPath
         case dir => dir
+    }
       .map(_ / s"sbt-structure-reused-${projectRoot.getFileName.toString}.xml")
 
   //noinspection NameBooleanParameters
@@ -416,9 +420,10 @@ class SbtProjectResolver extends ExternalSystemProjectResolver[SbtExecutionSetti
     val sourceDir = projectRoot / "src" / "main" / "scala"
     val classDir = projectRoot / "target" / "dummy"
 
-    given PathConstructor[Path]:
+    given PathConstructor[Path] {
       override def construct(path: Path): InterpretablePath =
         new InterpretablePath(path.toCanonicalPath.asLocalPath)
+    }
 
     val dummyConfigurationData = ConfigurationData(CompileScope, Seq(DirectoryData(InterpretablePath.construct(sourceDir), managed = false)), Seq.empty, Seq.empty, InterpretablePath.construct(classDir))
     val dummyJavaData = JavaData(None, Seq.empty)
@@ -499,10 +504,11 @@ class SbtProjectResolver extends ExternalSystemProjectResolver[SbtExecutionSetti
     /**
      * A copy of [[FileUtil.filesEqual]] but without using `java.io.File`.
      */
-    def filesEqual(@Nullable file1: Path, @Nullable file2: Path): Boolean =
+    def filesEqual(@Nullable file1: Path, @Nullable file2: Path): Boolean = {
       val path1 = if file1 == null then null else file1.toCanonicalPath.toString
       val path2 = if file2 == null then null else file2.toCanonicalPath.toString
       FileUtil.pathsEqual(path1, path2)
+    }
 
     val projects: Seq[sbtStructure.ProjectData] = data.projects
     val projectRootFile = Path.of(root)
@@ -972,8 +978,9 @@ class SbtProjectResolver extends ExternalSystemProjectResolver[SbtExecutionSetti
   private def createModuleFilesDirectory(projectRoot: Path, moduleBase: Path): String = {
     val relativePath =
       try projectRoot.relativize(moduleBase).toString
-      catch
+      catch {
         case _: IllegalArgumentException => ""
+      }
 
     val projectRootDirectory = Seq(projectRoot.getFileName.toString).filter(_.nonEmpty)
     val pathComponents = projectRootDirectory :+ relativePath
@@ -1280,7 +1287,7 @@ class SbtProjectResolver extends ExternalSystemProjectResolver[SbtExecutionSetti
         paths
           .map(_.toPath)
           .filter(_.exists)
-          .filter(path =>
+          .filter(path => {
             /* When the import happens in the sbt shell or in the sbt process with sbt 1.5.0+, the sbt-structure jar is present on the classpath,
             even though the user hasn't configured it. It's an existing, conceptual problem (SCL-24799).
             The import in the sbt shell and the import in the sbt process with sbt 1.5.0+ are different:
@@ -1299,7 +1306,7 @@ class SbtProjectResolver extends ExternalSystemProjectResolver[SbtExecutionSetti
             */
             val isStructureJarInRepoDir = path.startsWith(context.repoDir) && path.nameContains("sbt-structure")
             useShellImport || !isStructureJarInRepoDir
-          )
+          })
           .map(_.toCanonicalPath.toString)
 
       createModuleLevelDependency(
@@ -1663,7 +1670,8 @@ object SbtProjectResolver {
       replClasspathCachedResolver.resolve(scalaVersion)
   }
 
-  private[project] object ImportContext:
+  private[project] object ImportContext {
     given (context: ImportContext) => EelDescriptor = context.eelDescriptor
     given (context: ImportContext) => SbtRootMapping = context.rootMapping
+  }
 }

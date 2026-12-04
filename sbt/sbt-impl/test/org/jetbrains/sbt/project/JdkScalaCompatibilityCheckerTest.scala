@@ -11,7 +11,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(classOf[JUnitParamsRunner])
-class JdkScalaCompatibilityCheckerTest:
+class JdkScalaCompatibilityCheckerTest {
 
   private def testDataMinimumScalaToJdkCompatibleVersion: Array[AnyRef] = Array(
     Array(JavaVersion.compose(8),  ScalaVersion(ScalaLanguageLevel.Scala_2_11, "12"), None),
@@ -47,9 +47,10 @@ class JdkScalaCompatibilityCheckerTest:
   @Test
   @Parameters(method = "testDataMinimumScalaToJdkCompatibleVersion")
   @TestCaseName("{method}[javaVersion = {0}, scalaVersion = {1}, expected = {2}]")
-  def testMinimumScalaToJdkCompatibleVersion(javaVersion: JavaVersion, scalaVersion: ScalaVersion, expected: Option[ScalaVersion]): Unit =
+  def testMinimumScalaToJdkCompatibleVersion(javaVersion: JavaVersion, scalaVersion: ScalaVersion, expected: Option[ScalaVersion]): Unit = {
     val minimumCompatibleVersion = JdkScalaCompatibilityChecker.getMinimumScalaToJdkCompatibleVersion(javaVersion, scalaVersion)
     assertEquals(expected, minimumCompatibleVersion)
+  }
 
   private def testDataHighestCompatibleJdkForScala: Array[AnyRef] = Array(
     Array(JavaVersion.compose(21), ScalaVersion(ScalaLanguageLevel.Scala_2_11, "12"), None),
@@ -66,9 +67,10 @@ class JdkScalaCompatibilityCheckerTest:
   @Test
   @Parameters(method = "testDataHighestCompatibleJdkForScala")
   @TestCaseName("{method}[javaVersion = {0}, scalaVersion = {1}, expected = {2}]")
-  def testHighestCompatibleJdkForScala(javaVersion: JavaVersion, scalaVersion: ScalaVersion, expected: Option[JavaVersion]): Unit =
+  def testHighestCompatibleJdkForScala(javaVersion: JavaVersion, scalaVersion: ScalaVersion, expected: Option[JavaVersion]): Unit = {
     val highestCompatibleVersion = JdkScalaCompatibilityChecker.getHighestCompatibleJdkForScala(javaVersion, scalaVersion)
     assertEquals(expected, highestCompatibleVersion)
+  }
 
   private def testDataMinimumJdkRequiredForScala: Array[AnyRef] = Array(
     Array(JavaVersion.compose(11), ScalaVersion(ScalaLanguageLevel.Scala_3_8,  "0"), Some(JavaVersion.compose(17))),
@@ -80,6 +82,8 @@ class JdkScalaCompatibilityCheckerTest:
   @Test
   @Parameters(method = "testDataMinimumJdkRequiredForScala")
   @TestCaseName("{method}[javaVersion = {0}, scalaVersion = {1}, expected = {2}]")
-  def testMinimumJdkRequiredForScala(javaVersion: JavaVersion, scalaVersion: ScalaVersion, expected: Option[JavaVersion]): Unit =
+  def testMinimumJdkRequiredForScala(javaVersion: JavaVersion, scalaVersion: ScalaVersion, expected: Option[JavaVersion]): Unit = {
     val minRequired = JdkScalaCompatibilityChecker.getMinimumJdkRequiredForScala(javaVersion, scalaVersion)
     assertEquals(expected, minRequired)
+  }
+}

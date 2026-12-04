@@ -11,12 +11,13 @@ case class StructureData(sbtVersion: String,
                          repository: Option[RepositoryData],
                          localCachePath: Option[InterpretablePath])
 
-object StructureData:
-  given (EelDescriptor, SbtRootMapping) => XmlDeserializer[StructureData] = new XmlDeserializer[StructureData]:
-    private given PathConstructor[String]:
+object StructureData {
+  given (EelDescriptor, SbtRootMapping) => XmlDeserializer[StructureData] = new XmlDeserializer[StructureData] {
+    private given PathConstructor[String] {
       override def construct(str: String): InterpretablePath = new InterpretablePath(summon[SbtRootMapping].map(str))
+    }
 
-    override def deserialize(what: Node): Either[Throwable, StructureData] =
+    override def deserialize(what: Node): Either[Throwable, StructureData] = {
       val sbtVersion = (what \ "@sbt").text
       val builds = (what \ "build").deserializeNodeSeq[BuildData]
       val projects = (what \ "project").deserializeNodeSeq[ProjectData]
@@ -27,3 +28,6 @@ object StructureData:
         StructureData(sbtVersion, builds, projects, repository, localCachePath),
         new Error("<structure> property 'sbt' is empty")
       )
+    }
+  }
+}

@@ -4,8 +4,10 @@ import org.jetbrains.sbt.project.structure.data.XmlDeserializer.deserializeNodeS
 
 case class JavaData(home: Option[InterpretablePath], options: Seq[CompilerOptions])
 
-object JavaData:
-  given PathConstructor[String] => XmlDeserializer[JavaData] = what =>
+object JavaData {
+  given PathConstructor[String] => XmlDeserializer[JavaData] = what => {
     val home = (what \ "home").headOption.map(e => InterpretablePath.construct(e.text))
     val options = (what \ "compilerOptions").deserializeNodeSeq[CompilerOptions]
     Right(JavaData(home, options))
+  }
+}

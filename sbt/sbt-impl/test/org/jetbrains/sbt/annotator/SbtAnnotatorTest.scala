@@ -43,7 +43,7 @@ abstract class SbtAnnotatorTestBase(
   sbtVersion: SbtVersion,
   defaultScalaVersion: ScalaVersion,
   supportedIn: ScalaVersion => Boolean
-):
+) {
   private val MainModuleName = "testModule"
 
   /**
@@ -75,23 +75,25 @@ abstract class SbtAnnotatorTestBase(
    * It runs on the JUnit 5 worker thread, which keeps the blocking Ivy resolution of the sbt artifact off the EDT
    * (the JUnit 3 predecessor resolved it in `setUp` on the EDT, slowing down everything scheduled behind it).
    */
-  protected final def withSbtProjectSetUp(test: => Unit): Unit =
-    ScalaSdkOwner.globalConfiguredScalaVersion.foreach: configuredVersion =>
+  protected final def withSbtProjectSetUp(test: => Unit): Unit = {
+    ScalaSdkOwner.globalConfiguredScalaVersion.foreach { configuredVersion =>
       Assumptions.assumeTrue(supportedIn(configuredVersion), s"Not supported in Scala version $configuredVersion")
+    }
     val scalaVersion = ScalaSdkOwner.globalConfiguredScalaVersion.getOrElse(defaultScalaVersion)
 
     val buildModule = buildModuleFixture.get()
 
     // A real JDK, like in the JUnit 3 predecessor. SmartJDKLoader registers it in the application-level JDK table
     // without a disposable, so it must be removed manually in the end.
-    val jdk = WriteAction.computeAndWait: () =>
+    val jdk = WriteAction.computeAndWait { () =>
       val jdk = SmartJDKLoader.getOrCreateJDK()
       ProjectRootManager.getInstance(getProject).setProjectSdk(jdk)
       ModuleRootModificationUtil.setModuleSdk(getModule, jdk)
       ModuleRootModificationUtil.setModuleSdk(buildModule, jdk)
       jdk
 
-    try
+    }
+    try {
       ScalaSDKLoader(includeScalaReflectIntoCompilerClasspath = true).init(using buildModule, scalaVersion)
       IvyManagedLoader(
         TestDependencyManagerForSbt(sbtVersion),
@@ -103,32 +105,36 @@ abstract class SbtAnnotatorTestBase(
       IndexingTestUtil.waitUntilIndexesAreReady(getProject)
 
       test
+    }
     finally
       WriteAction.runAndWait(() => JavaAwareProjectJdkTableImpl.getInstanceEx.removeJdk(jdk))
-  end withSbtProjectSetUp
+  } // end withSbtProjectSetUp
 
   protected final def runTest(expectedMessages: Seq[Message]): Unit =
-    withSbtProjectSetUp:
+    withSbtProjectSetUp {
       val actualMessages = annotate().asJava
       UsefulTestCase.assertSameElements(actualMessages, expectedMessages*)
+    }
 
   /** Must be called under a read action. */
-  protected final def loadTestFile(): SbtFileImpl =
+  protected final def loadTestFile(): SbtFileImpl = {
     val filePath = Path.of(testdataPath, "SbtAnnotator.sbt").toCanonicalPath
     val virtualFile = LocalFileSystem.getInstance.findFileByNioFile(filePath)
     assertNotNull(virtualFile, filePath.toString)
     val sbtFile = PsiManager.getInstance(getProject).findFile(virtualFile).asInstanceOf[SbtFileImpl]
     sbtFile.putUserData(ModuleUtilCore.KEY_MODULE, getModule)
     sbtFile
+  }
 
-  private def annotate(): Seq[Message] = inReadAction:
+  private def annotate(): Seq[Message] = inReadAction {
     val file = loadTestFile()
     val mock = AnnotatorHolderMock(file)
     val annotator = SbtAnnotator()
     annotator.annotate(file)(mock)
     mock.annotations
+  }
 
-  private def setUpProjectSettings(): Unit =
+  private def setUpProjectSettings(): Unit = {
     val projectSettings = SbtProjectSettings.default
     val projectBasePath = getProject.getBasePath
     assertNotNull(projectBasePath)
@@ -139,35 +145,39 @@ abstract class SbtAnnotatorTestBase(
     // SbtProjectSettings.setModules(...). Neither had any effect: setOption writes ModuleCustomImlDataEntity while
     // the sbt version lookup reads ExternalSystemModuleOptionsEntity (and it was set on the main module while the
     // annotator queries the build module). SbtAnnotator therefore falls back to SbtVersion.Latest.Sbt_1, as before.
+  }
 
-  private def setSbtVersion(sbtVersion: SbtVersion): Unit =
+  private def setSbtVersion(sbtVersion: SbtVersion): Unit = {
     val projectBasePath = getProject.getBasePath
     assertNotNull(projectBasePath)
     val projectSettings = SbtSettings.getInstance(getProject).getLinkedProjectSettings(projectBasePath)
     assertNotNull(projectSettings)
     projectSettings.sbtVersion = sbtVersion.minor
-end SbtAnnotatorTestBase
+  }
+} // end SbtAnnotatorTestBase
 
 class SbtAnnotatorTest_1 extends SbtAnnotatorTestBase(
   SbtVersion.Latest.Sbt_1,
   ScalaVersion.Latest.Scala_2_12,
   _ >= ScalaVersion.Latest.Scala_2_12
-):
+) {
   @Test
   def test(): Unit = runTest(Expectations.sbt_1_0)
+}
 
 class SbtAnnotatorTest_2 extends SbtAnnotatorTestBase(
   SbtVersion.Latest.Sbt_2,
   ScalaVersion.Latest.Scala_3,
   _.isScala3
-):
+) {
   @Test
   def test(): Unit = runTest(Expectations.sbt_2)
+}
 
 /**
   * Expected error messages for specific sbt versions. Newer versions usually allow more syntactic constructs in the sbt files
   */
-object Expectations:
+object Expectations {
   import Message.*
 
   val sbtAll: Seq[Error] = Seq(
@@ -188,4 +198,4 @@ object Expectations:
     Error("null", SbtBundle.message("sbt.annotation.expectedExpressionTypeSbt0136")),
     Error("???", SbtBundle.message("sbt.annotation.expectedExpressionTypeSbt0136"))
   )
-end Expectations
+} // end Expectations

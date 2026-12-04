@@ -16,19 +16,22 @@ import java.util.Objects
  * The only way to access the data enclosed in this class is to implement a [[PathInterpreter]] instance.
  */
 final class InterpretablePath(private val pathAsString: String)(using PathConstructor.UnsafeConstructorAccess)
-  extends Equals with Serializable:
+  extends Equals with Serializable {
   def unsafePathString(using PathInterpreter.UnsafePathStringAccess): String = pathAsString
 
   //noinspection InstanceOf
   override def canEqual(that: Any): Boolean = that.isInstanceOf[InterpretablePath]
 
-  override def equals(obj: Any): Boolean = obj match
+  override def equals(obj: Any): Boolean = obj match {
     case that: InterpretablePath => that.canEqual(this) && this.pathAsString == that.pathAsString
     case _ => false
+  }
 
   override def hashCode(): Int = Objects.hash(pathAsString)
+}
 
-object InterpretablePath:
+object InterpretablePath {
   def construct[A](a: A)(using constructor: PathConstructor[A]): InterpretablePath = constructor.construct(a)
 
   given Ordering[InterpretablePath] = (x, y) => x.pathAsString.compare(y.pathAsString)
+}

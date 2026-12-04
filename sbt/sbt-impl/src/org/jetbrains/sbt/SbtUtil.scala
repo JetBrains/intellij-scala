@@ -91,9 +91,10 @@ object SbtUtil {
   }
 
   private[sbt] def defaultGlobalBase(eelDescriptor: EelDescriptor): Path =
-    eelDescriptor match
+    eelDescriptor match {
       case LocalEelDescriptor.INSTANCE => Path.of(SystemProperties.getUserHome) / Sbt.Extension
       case remote => EelPathUtils.getHomePath(remote) / Sbt.Extension
+    }
 
   private def defaultVersionedGlobalBase(sbtVersion: SbtVersion, eelDescriptor: EelDescriptor): Path = {
     defaultGlobalBase(eelDescriptor) / sbtVersion.binaryVersion.presentation
@@ -384,12 +385,13 @@ object SbtUtil {
    */
   @RequiresBackgroundThread
   def createTemporarySbtFile(content: String, eelDescriptor: EelDescriptor, projectOpt: Option[Project]): Path = {
-    val tmpPluginsSbtFile = projectOpt match
+    val tmpPluginsSbtFile = projectOpt match {
       case Some(project) =>
         EelProjectUtils.createTemporaryFile(project, "idea", Sbt.Extension, true).toRealPath()
       case None =>
         val tmpPluginsSbtFile = Files.createTempFile("idea", Sbt.Extension).toRealPath()
         EelPathUtils.transferLocalContentToRemote(tmpPluginsSbtFile, TransferTarget.Temporary(eelDescriptor))
+    }
 
     Files.writeString(tmpPluginsSbtFile, content)
     Runtime.getRuntime.addShutdownHook(Thread(() => NioFiles.deleteQuietly(tmpPluginsSbtFile)))

@@ -37,16 +37,17 @@ trait AutoImportAwareness extends ExternalSystemAutoImportAwareCompat {
       fileName.endsWith(".scala") && file.isIn(projectDir)
   }
 
-  extension (path: Path)
+  extension (path: Path) {
     private def isIn(directory: Path): Boolean =
       path.getParent == directory
 
     private def ls(p: String => Boolean): Seq[Path] =
       if path.isDirectory then
-        path.children().collect:
+        path.children().collect {
           case f if p(f.getFileName.toString) => f
+        }
       else
         Seq.empty
 
-  end extension
+  } // end extension
 }

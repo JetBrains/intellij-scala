@@ -8,7 +8,7 @@ import com.intellij.platform.eel.provider.LocalEelDescriptor
 import java.net.URI
 import java.nio.file.Path
 
-extension (uri: URI)
+extension (uri: URI) {
 
   /**
    * Convert [[URI]] to [[Path]] in the environment described by the [[EelDescriptor]].
@@ -21,3 +21,4 @@ extension (uri: URI)
       Path.of(uri)
     else
       EelPathUtilsKt.Path(uri.getPath, eelDescriptor)
+}

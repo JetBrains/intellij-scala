@@ -24,16 +24,17 @@ import scala.concurrent.Future
 import scala.jdk.CollectionConverters.MapHasAsJava
 import scala.util.Try
 
-sealed trait SbtStructureDumper:
+sealed trait SbtStructureDumper {
   protected val processOutputCollector: Option[SbtProcessOutputDiagnosticsCollector] =
     SbtProcessOutputDiagnosticsCollector.createIfEnabled()
 
   final def processOutput: String = processOutputCollector.fold("")(_.processOutput)
 
   def cancel(): Unit
+}
 
-object SbtStructureDumper:
-  final class FromShell extends SbtStructureDumper:
+object SbtStructureDumper {
+  final class FromShell extends SbtStructureDumper {
     // Dumping the sbt project structure from sbt-shell is not cancellable.
     // TODO make it cancelable it should and can be cancelable
     override def cancel(): Unit = ()
@@ -44,7 +45,7 @@ object SbtStructureDumper:
       optString: String,
       reporter: BuildReporter,
       preferScala2: Boolean
-    )(using context: ImportContext): Future[BuildMessages] =
+    )(using context: ImportContext): Future[BuildMessages] = {
       reporter.start()
 
       val shell = SbtShellCommunication.forProject(project)
@@ -118,10 +119,11 @@ object SbtStructureDumper:
         shell.runAfterSoftRestart(request)
       else
         shell.run(request)
+    }
 
-  end FromShell
+  } // end FromShell
 
-  final class FromProcess extends SbtStructureDumper:
+  final class FromProcess extends SbtStructureDumper {
     private val runner: SbtRunner = SbtRunner(processOutputCollector)
 
     override def cancel(): Unit = runner.cancel()
@@ -141,7 +143,7 @@ object SbtStructureDumper:
       preferScala2: Boolean,
       passParentEnvironment: Boolean,
       project: Option[Project]
-    )(using reporter: BuildReporter, context: ImportContext): Try[BuildMessages] =
+    )(using reporter: BuildReporter, context: ImportContext): Try[BuildMessages] = {
       val sbtVersion = SbtUtil.detectSbtVersion(directory, sbtLauncher)
 
       val maybePreferScala2Command = if (preferScala2) "preferScala2" else ""
@@ -210,7 +212,7 @@ object SbtStructureDumper:
       )
 
       buildMessages
-    end dumpFromProcess
+    } // end dumpFromProcess
 
     private type StructureDumpConfig = (sbtCommands: String, launcherArgs: Seq[String])
 
@@ -292,7 +294,7 @@ object SbtStructureDumper:
 
       (sbtCommands = commands, launcherArgs = launcherArgs)
     }
-  end FromProcess
+  } // end FromProcess
 
   /**
    * Builds the guarded plugin-file content that older plugin versions used to write into sbt's global plugins directory.
@@ -315,10 +317,11 @@ object SbtStructureDumper:
   private def buildDumpStructureToCommand(structureFile: Path, sbtVersion: SbtVersion): String =
     s"""${SbtUtil.sbtStructureGlobalCommand("dumpStructureTo", sbtVersion)} "${structureFile.normalizedLocalPath}""""
 
-  private def scopedSbtSetting(setting: String, scope: String, sbtVersion: SbtVersion): String =
+  private def scopedSbtSetting(setting: String, scope: String, sbtVersion: SbtVersion): String = {
     val supportsSlashSyntax = SbtVersionCapabilities.isSlashSyntaxSupported(sbtVersion)
     if supportsSlashSyntax then
       s"($scope / $setting)"
     else
       s"$setting in $scope"
-end SbtStructureDumper
+  }
+} // end SbtStructureDumper

@@ -94,7 +94,7 @@ class SbtModuleData private (
   val buildURI: MyURI,
   @Nullable val baseDirectory: java.io.File,
   @Nullable val _baseDirectoryPath: PathData
-) extends AbstractExternalEntityData(SbtProjectSystem.Id) with Equals:
+) extends AbstractExternalEntityData(SbtProjectSystem.Id) with Equals {
 
   /**
    * Only invoked by the External System serialization mechanism. It doesn't matter what values we provide here, they
@@ -105,23 +105,24 @@ class SbtModuleData private (
   //noinspection InstanceOf
   override def canEqual(that: Any): Boolean = that.isInstanceOf[SbtModuleData]
 
-  override def equals(obj: Any): Boolean = obj match
+  override def equals(obj: Any): Boolean = obj match {
     case that: SbtModuleData =>
       that.canEqual(this) &&
         this.id == that.id &&
         this.buildURI == that.buildURI &&
         this.baseDirectoryValue == that.baseDirectoryValue
     case _ => false
+  }
 
   override def hashCode(): Int = Objects.hash(id, buildURI, baseDirectoryValue)
 
   private def baseDirectoryValue: Option[PathData] =
     Option(_baseDirectoryPath).orElse(Option(baseDirectory).map(f => PathData(f.toPath)))
 
-end SbtModuleData
+} // end SbtModuleData
 
 //noinspection SSBasedInspection
-object SbtModuleData:
+object SbtModuleData {
   val Key: Key[SbtModuleData] = datakey(classOf[SbtModuleData])
 
   def apply(id: String, buildURI: URI, baseDirectory: Path): SbtModuleData =
@@ -135,7 +136,7 @@ object SbtModuleData:
   def unapply(data: SbtModuleData): Some[(String, MyURI, Option[PathData])] =
     Some((data.id, data.buildURI, data.baseDirectoryValue))
 
-end SbtModuleData
+} // end SbtModuleData
 
 case class SbtProjectData @PropertyMapping(Array("jdk", /*"javacOptions",*/ "sbtVersion", "projectPath", "projectTransitiveDependenciesUsed"))(
   @Nullable jdk: SdkReference,
@@ -275,7 +276,7 @@ class SbtScalaSdkData private (
   @Nullable val compilerBridgeBinaryJar: java.io.File,
   @Nullable val _compilerBridgeBinaryJarPath: PathData,
   @Nullable val replClasspath: java.util.List[PathData]
-) extends AbstractExternalEntityData(SbtProjectSystem.Id) with Equals:
+) extends AbstractExternalEntityData(SbtProjectSystem.Id) with Equals {
 
   /**
    * Only invoked by the External System serialization mechanism. It doesn't matter what values we provide here, they
@@ -295,7 +296,7 @@ class SbtScalaSdkData private (
   //noinspection InstanceOf
   override def canEqual(that: Any): Boolean = that.isInstanceOf[SbtScalaSdkData]
 
-  override def equals(obj: Any): Boolean = obj match
+  override def equals(obj: Any): Boolean = obj match {
     case that: SbtScalaSdkData =>
       that.canEqual(this) &&
         this.scalaVersionValue == that.scalaVersionValue &&
@@ -304,21 +305,24 @@ class SbtScalaSdkData private (
         this.compilerBridgeBinaryJarValue == that.compilerBridgeBinaryJarValue &&
         this.replClasspathValue == that.replClasspathValue
     case _ => false
+  }
 
   override def hashCode(): Int =
     Objects.hash(scalaVersionValue, scalacClasspathValue, scaladocExtraClasspathValue, compilerBridgeBinaryJarValue, replClasspathValue)
 
   private def scalaVersionValue: Option[String] = Option(scalaVersion)
 
-  private def scalacClasspathValue: Seq[PathData] =
+  private def scalacClasspathValue: Seq[PathData] = {
     if _scalacClasspathPaths == null then
       return scalacClasspath.stream().map[PathData](f => PathData(f.toPath)).toList.asScala.toSeq
     _scalacClasspathPaths.asScala.toSeq
+  }
 
-  private def scaladocExtraClasspathValue: Seq[PathData] =
+  private def scaladocExtraClasspathValue: Seq[PathData] = {
     if _scaladocExtraClasspathPaths == null then
       return scaladocExtraClasspath.stream().map[PathData](f => PathData(f.toPath)).toList.asScala.toSeq
     _scaladocExtraClasspathPaths.asScala.toSeq
+  }
 
   private def compilerBridgeBinaryJarValue: Option[PathData] =
     Option(_compilerBridgeBinaryJarPath)
@@ -327,10 +331,10 @@ class SbtScalaSdkData private (
   private def replClasspathValue: Seq[PathData] =
     Option(replClasspath).map(_.asScala.toSeq).toSeq.flatten
 
-end SbtScalaSdkData
+} // end SbtScalaSdkData
 
 //noinspection SSBasedInspection
-object SbtScalaSdkData:
+object SbtScalaSdkData {
   val Key: Key[SbtScalaSdkData] = datakey(classOf[SbtScalaSdkData], ProjectKeys.LIBRARY_DEPENDENCY.getProcessingWeight + 1)
 
   def apply(
@@ -354,7 +358,7 @@ object SbtScalaSdkData:
   def unapply(data: SbtScalaSdkData): Some[(Option[String], Seq[PathData], Seq[PathData], Option[PathData], Seq[PathData])] =
     Some((data.scalaVersionValue, data.scalacClasspathValue, data.scaladocExtraClasspathValue, data.compilerBridgeBinaryJarValue, data.replClasspathValue))
 
-end SbtScalaSdkData
+} // end SbtScalaSdkData
 
 case class SbtPlay2ProjectData @PropertyMapping(Array("stringValues", "seqStringsValues")) (
   stringValues: JMap[String, JMap[String, StringParsedValue]],

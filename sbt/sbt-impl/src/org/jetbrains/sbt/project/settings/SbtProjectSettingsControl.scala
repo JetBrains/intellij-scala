@@ -88,34 +88,37 @@ class SbtProjectSettingsControl(context: Context, initialSettings: SbtProjectSet
   }
 
   /** Called once per wizard, before the wizard shows this page. The Settings page passes no `wizardContext`. */
-  override protected def resetExtraSettings(isDefaultModuleCreation: Boolean, @Nullable wizardContext: WizardContext): Unit =
+  override protected def resetExtraSettings(isDefaultModuleCreation: Boolean, @Nullable wizardContext: WizardContext): Unit = {
     if wizardContext != null then
       replaceJdkComboBox(wizardContext.getDisposable)
     super.resetExtraSettings(isDefaultModuleCreation, wizardContext)
+  }
 
   /**
    * Creates a fresh JDK combo box.
    * The new combo uses `wizardDisposable`, so closing this wizard stops its background tasks.
    */
-  private def replaceJdkComboBox(wizardDisposable: Disposable): Unit =
+  private def replaceJdkComboBox(wizardDisposable: Disposable): Unit = {
     val comboBox = new ProjectWizardJdkComboBox(null, wizardDisposable, (_: Sdk) => java.lang.Boolean.TRUE, null)
     comboBox.setUsePreferredSizeAsMinimum(false)
     wizardJdkComboBox = Some(comboBox)
     jdkLabel.setLabelFor(comboBox)
     jdkPanel.removeAll()
     jdkPanel.add(comboBox, BorderLayout.CENTER)
+  }
 
   override protected def resetExtraSettings(isDefaultModuleCreation: Boolean): Unit = {
     val settings = getInitialSettings
 
     preparedJdk = None
-    wizardJdkComboBox.foreach: jdkComboBox =>
+    wizardJdkComboBox.foreach { jdkComboBox =>
       // The platform resets this reused control before supplying the new project's path.
       // The settings can therefore still contain the previous import's path and JDK name.
       // This is temporary: onLinkedProjectPathChange receives the new path next and replaces the list.
       jdkComboBox.refreshJdks(eelDescriptorOf(settings.getExternalProjectPath))
       settings.jdkName.foreach(jdkComboBox.setSelectedItem)
 
+    }
     extraControls.converterVersion = settings.converterVersion
     extraControls.resolveClassifiersCheckBox.setSelected(settings.resolveClassifiers)
     extraControls.resolveSbtClassifiersCheckBox.setSelected(settings.resolveSbtClassifiers)
@@ -178,25 +181,28 @@ class SbtProjectSettingsControl(context: Context, initialSettings: SbtProjectSet
 
   /** The name of the JDK to store in the settings. In the wizard this registers a detected or downloaded JDK. */
   private def appliedJdkName: Option[String] =
-    wizardJdkComboBox match
+    wizardJdkComboBox match {
       case Some(jdkComboBox) => selectedJdkIntent(jdkComboBox).flatMap(prepareJdk).map(_.getName)
       case None => getInitialSettings.jdkName
+    }
 
   /** Returns the selected existing JDK, detected JDK, or planned JDK download. */
   private def selectedJdkIntent(jdkComboBox: ProjectWizardJdkComboBox): Option[ProjectWizardJdkIntent] =
-    Option(jdkComboBox.getSelectedItem).collect:
+    Option(jdkComboBox.getSelectedItem).collect {
       case intent: ProjectWizardJdkIntent.ExistingJdk => intent
       case intent: ProjectWizardJdkIntent.DetectedJdk => intent
       case intent: ProjectWizardJdkIntent.DownloadJdk => intent
+    }
 
   /** Returns the registered JDK of `intent`, registering a detected or downloaded JDK on the first call. */
   private def prepareJdk(intent: ProjectWizardJdkIntent): Option[Sdk] =
-    preparedJdk match
+    preparedJdk match {
       case Some((preparedIntent, sdk)) if preparedIntent == intent => Some(sdk)
       case _ =>
         val sdk = Option(intent.prepareJdk())
         preparedJdk = sdk.map((intent, _))
         sdk
+    }
 
   /**
    * Removes the SDK prepared for a download after the preview throws a configuration error.
@@ -204,11 +210,12 @@ class SbtProjectSettingsControl(context: Context, initialSettings: SbtProjectSet
    * @see [[org.jetbrains.sbt.project.SbtProjectImportBuilder#ensureProjectIsDefined]]
    */
   def discardPreparedJdkDownload(): Unit =
-    preparedJdk match
+    preparedJdk match {
       case Some((_: ProjectWizardJdkIntent.DownloadJdk, sdk)) =>
         preparedJdk = None
         SdkUtils.removeJdkIfRegistered(sdk)
       case _ =>
+    }
 
   private def shouldReloadProject(settings: SbtProjectSettings): Boolean =
     settings.useSeparateCompilerOutputPaths != extraControls.useSeparateCompilerOutputPaths.isSelected

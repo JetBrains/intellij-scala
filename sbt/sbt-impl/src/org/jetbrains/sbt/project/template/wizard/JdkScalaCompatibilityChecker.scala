@@ -12,7 +12,7 @@ import scala.math.Ordered.orderingToOrdered
  *
  * It's similar to [[JdkSbtCompatibilityChecker]].
  */
-object JdkScalaCompatibilityChecker:
+object JdkScalaCompatibilityChecker {
   private val JDK_8 = JavaVersion.compose(8)
 
   /**
@@ -181,3 +181,4 @@ object JdkScalaCompatibilityChecker:
     if (isCompatible) None
     else getHighestCompatibleJdkForScala(scalaVersion)
   }
+}

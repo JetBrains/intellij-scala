@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Test
  * which it tells by their external module type.
  */
 @TestApplication
-class SbtSourceSetModuleNamesTest:
+class SbtSourceSetModuleNamesTest {
 
   /** Fixtures must be class members to be set up before and torn down after each test. */
   private val projectFixture: TestFixture[Project] = FixturesKt.projectFixture()
@@ -25,12 +25,14 @@ class SbtSourceSetModuleNamesTest:
   private val numberedTestFixture: TestFixture[Module] = FixturesKt.moduleFixture(projectFixture, "root.C.test~1")
   private val plainFixture: TestFixture[Module] = FixturesKt.moduleFixture(projectFixture, "lib.main")
 
-  private def sourceSetModule(fixture: TestFixture[Module], displayName: String | Null): Module =
+  private def sourceSetModule(fixture: TestFixture[Module], displayName: String | Null): Module = {
     val module = fixture.get()
-    WriteAction.runAndWait: () =>
+    WriteAction.runAndWait { () =>
       ExternalSystemModulePropertyManager.getInstance(module).setExternalModuleType(SbtModuleType.sbtSourceSetModuleType)
+    }
     DisplayModuleName.getInstance(module).setName(displayName)
     module
+  }
 
   @Test
   def sourceSetModuleIsNamedWithoutItsSourceSet(): Unit =
@@ -41,17 +43,19 @@ class SbtSourceSetModuleNamesTest:
     assertEquals(Some("C"), sourceSetModule(mainFixture, "C.main").displayNameWithoutSourceSet)
 
   @Test
-  def numberedSourceSetModuleIsNamedWithoutItsSourceSet(): Unit =
+  def numberedSourceSetModuleIsNamedWithoutItsSourceSet(): Unit = {
     val module = sourceSetModule(numberedTestFixture, "C.test")
     assertEquals("root.C", module.nameWithoutSourceSet)
     assertEquals(Some("C"), module.displayNameWithoutSourceSet)
+  }
 
   @Test
-  def otherModuleKeepsANameEndingLikeASourceSet(): Unit =
+  def otherModuleKeepsANameEndingLikeASourceSet(): Unit = {
     val module = plainFixture.get()
     DisplayModuleName.getInstance(module).setName("lib.main")
     assertEquals("lib.main", module.nameWithoutSourceSet)
     assertEquals(Some("lib.main"), module.displayNameWithoutSourceSet)
+  }
 
   @Test
   def moduleWithoutDisplayNameHasNoSbtProjectName(): Unit =
@@ -60,3 +64,4 @@ class SbtSourceSetModuleNamesTest:
   @Test
   def moduleWithEmptyDisplayNameHasNoSbtProjectName(): Unit =
     assertEquals(None, sourceSetModule(mainFixture, "").displayNameWithoutSourceSet)
+}

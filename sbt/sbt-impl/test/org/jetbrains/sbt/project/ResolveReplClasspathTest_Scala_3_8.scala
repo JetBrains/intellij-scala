@@ -13,7 +13,7 @@ import org.junit.runners.JUnit4
 
 @Category(Array(classOf[SlowTests2]))
 @RunWith(classOf[JUnit4])
-class ResolveReplClasspathTest_Scala_3_8 extends SbtExternalSystemImportingTestLike:
+class ResolveReplClasspathTest_Scala_3_8 extends SbtExternalSystemImportingTestLike {
 
   override protected def getTestDataProjectPath: String =
     s"${TestUtils.getTestDataPath}/sbt/projects/resolveReplClasspath_Scala38"
@@ -21,7 +21,7 @@ class ResolveReplClasspathTest_Scala_3_8 extends SbtExternalSystemImportingTestL
   override protected def projectJdkLanguageLevel: LanguageLevel = LanguageLevel.JDK_17
 
   @Test
-  def resolveReplClasspath(): Unit =
+  def resolveReplClasspath(): Unit = {
     importProject(false)
 
     val scalaSdk = getMyProject.libraries.find(_.isScalaSdk).orNull
@@ -36,3 +36,5 @@ class ResolveReplClasspathTest_Scala_3_8 extends SbtExternalSystemImportingTestL
     assertTrue("The REPL classpath is empty", paths.nonEmpty)
     val scala3ReplJar = paths.find(_.getFileName.toString == "scala3-repl_3-3.8.0-RC1.jar")
     assertTrue("Could not find the scala3-repl_3 jar on the REPL classpath", scala3ReplJar.isDefined)
+  }
+}

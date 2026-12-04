@@ -15,9 +15,10 @@ private[shell] object SbtBuildCommandsFactory {
 
   /** Represents the sbt source set scope (main or test) for which a build command should be generated. */
   @TestOnly
-  enum SbtScope:
+  enum SbtScope {
     case Main
     case Test
+  }
 
   @TestOnly
   final case class ModuleWithScopes(

@@ -10,12 +10,13 @@ case class ScalaData(
   extraJars: Seq[InterpretablePath],
   compilerBridgeBinaryJar: Option[InterpretablePath],
   options: Seq[CompilerOptions]
-):
+) {
   def allJars: Seq[InterpretablePath] = libraryJars ++ compilerJars ++ extraJars
   def allCompilerJars: Seq[InterpretablePath] = libraryJars ++ compilerJars
+}
 
-object ScalaData:
-  given PathConstructor[String] => XmlDeserializer[ScalaData] = what =>
+object ScalaData {
+  given PathConstructor[String] => XmlDeserializer[ScalaData] = what => {
     val organization = (what \ "organization").headOption.map(_.text).getOrElse("org.scala-lang")
     val version = (what \ "version").text
 
@@ -34,3 +35,5 @@ object ScalaData:
       compilerBridgeBinaryJar,
       options
     ))
+  }
+}

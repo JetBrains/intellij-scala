@@ -31,8 +31,9 @@ private[shell] abstract class SbtOutputCompleteLinesProcessListener(
   shellModeProvider: SbtShellModeProvider
 ) extends ProcessListener with AnsiEscapeDecoder.ColoredTextAcceptor {
 
-  def this(project: Project) =
+  def this(project: Project) = {
     this(new SbtShellModeProviderImpl(project))
+  }
 
   protected val log: Logger = Logger.getInstance(getClass)
 

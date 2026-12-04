@@ -5,12 +5,13 @@ import org.jetbrains.sbt.project.structure.data.XmlDeserializer.deserializeNodeS
 
 case class Dependencies[T](forProduction: Seq[T], forTest: Seq[T])
 
-object Dependencies:
-  private def dependenciesSerializer[A](nodeName: String)(using XmlDeserializer[A]): XmlDeserializer[Dependencies[A]] = what =>
+object Dependencies {
+  private def dependenciesSerializer[A](nodeName: String)(using XmlDeserializer[A]): XmlDeserializer[Dependencies[A]] = what => {
     val testDependencies = (what \ "forTest" \ nodeName).deserializeNodeSeq[A]
     val compileDependencies = (what \ "forProduction" \ nodeName).deserializeNodeSeq[A]
     Right(Dependencies(compileDependencies, testDependencies))
 
+  }
   given jarDependenciesSerializer: PathConstructor[String] => XmlDeserializer[Dependencies[JarDependencyData]] =
     dependenciesSerializer("jar")
 
@@ -19,4 +20,5 @@ object Dependencies:
 
   given (EelDescriptor) => XmlDeserializer[Dependencies[ProjectDependencyData]] =
     dependenciesSerializer("project")
+}
 

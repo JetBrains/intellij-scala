@@ -12,7 +12,7 @@ import org.junit.runner.RunWith
 import scala.annotation.unused
 
 @RunWith(classOf[JUnitParamsRunner])
-class JdkSbtCompatibilityCheckerTest:
+class JdkSbtCompatibilityCheckerTest {
 
   @unused("used reflectively by the @Parameters annotation")
   private def testDataMinimumSbtToJdkCompatibleVersion: Array[AnyRef] = Array(
@@ -31,9 +31,10 @@ class JdkSbtCompatibilityCheckerTest:
   @Test
   @Parameters(method = "testDataMinimumSbtToJdkCompatibleVersion")
   @TestCaseName("{method}[javaVersion = {0}, sbtVersion = {1}, expected = {2}]")
-  def testMinimumSbtToJdkCompatibleVersion(javaVersion: JavaVersion, sbtVersion: SbtVersion, expected: Option[SbtVersion]): Unit =
+  def testMinimumSbtToJdkCompatibleVersion(javaVersion: JavaVersion, sbtVersion: SbtVersion, expected: Option[SbtVersion]): Unit = {
     val minimumCompatibleVersion = JdkSbtCompatibilityChecker.getMinimumSbtToJdkCompatibleVersion(javaVersion, sbtVersion)
     assertEquals(expected, minimumCompatibleVersion)
+  }
 
   @unused("used reflectively by the @Parameters annotation")
   private def testDataHighestCompatibleJdkForSbt: Array[AnyRef] = Array(
@@ -52,9 +53,10 @@ class JdkSbtCompatibilityCheckerTest:
   @Test
   @Parameters(method = "testDataHighestCompatibleJdkForSbt")
   @TestCaseName("{method}[javaVersion = {0}, sbtVersion = {1}, expected = {2}]")
-  def testHighestCompatibleJdkForSbt(javaVersion: JavaVersion, sbtVersion: SbtVersion, expected: Option[JavaVersion]): Unit =
+  def testHighestCompatibleJdkForSbt(javaVersion: JavaVersion, sbtVersion: SbtVersion, expected: Option[JavaVersion]): Unit = {
     val highestCompatibleVersion = JdkSbtCompatibilityChecker.getHighestCompatibleJdkForSbt(javaVersion, sbtVersion)
     assertEquals(expected, highestCompatibleVersion)
+  }
 
   @unused("used reflectively by the @Parameters annotation")
   private def testDataMinimumJdkToSbtCompatibleVersion: Array[AnyRef] = Array(
@@ -74,6 +76,8 @@ class JdkSbtCompatibilityCheckerTest:
   @Test
   @Parameters(method = "testDataMinimumJdkToSbtCompatibleVersion")
   @TestCaseName("{method}[javaVersion = {0}, sbtVersion = {1}, expected = {2}]")
-  def testMinimumJdkToSbtCompatibleVersion(javaVersion: JavaVersion, sbtVersion: SbtVersion, expected: Option[JavaVersion]): Unit =
+  def testMinimumJdkToSbtCompatibleVersion(javaVersion: JavaVersion, sbtVersion: SbtVersion, expected: Option[JavaVersion]): Unit = {
     val minRequired = JdkSbtCompatibilityChecker.getMinimumJdkToSbtCompatibleVersion(javaVersion, sbtVersion)
     assertEquals(expected, minRequired)
+  }
+}

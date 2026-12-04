@@ -9,7 +9,7 @@ import org.junit.runners.JUnit4
 import scala.collection.mutable.ArrayBuffer
 
 @RunWith(classOf[JUnit4])
-class SbtShellReadyLineListenerTest:
+class SbtShellReadyLineListenerTest {
   import SbtShellReadyLineListenerTest.*
   import StateChange.*
 
@@ -38,7 +38,7 @@ class SbtShellReadyLineListenerTest:
     shellModeProvider: SbtShellModeProvider,
     outputChunks: Seq[String],
     expectedStateChanges: Seq[StateChange],
-  ): Unit =
+  ): Unit = {
     val stateChanges = ArrayBuffer.empty[StateChange]
     def record(stateChange: StateChange): Unit =
       stateChanges += stateChange
@@ -52,14 +52,20 @@ class SbtShellReadyLineListenerTest:
     outputChunks.foreach(chunk => listener.processCompleteLines(chunk))
 
     assertEquals(expectedStateChanges, stateChanges.toSeq)
+  }
+}
 
-private object SbtShellReadyLineListenerTest:
+private object SbtShellReadyLineListenerTest {
 
-  private enum StateChange:
+  private enum StateChange {
     case Ready, Working
+  }
 
-  private object OldShell extends SbtShellModeProvider:
+  private object OldShell extends SbtShellModeProvider {
     override def isNewShell: Boolean = false
+  }
 
-  private object NewShell extends SbtShellModeProvider:
+  private object NewShell extends SbtShellModeProvider {
     override def isNewShell: Boolean = true
+  }
+}

@@ -109,9 +109,10 @@ object SbtProcessJdkGuesser {
     javaPaths
       .filter(jdkType.isValidSdkHome)
       .flatMap { path =>
-        for
+        for {
           versionString <- Option(jdkType.getVersionString(path))
           javaVersion <- Option(JavaVersion.tryParse(versionString))
+        }
         yield path -> javaVersion
       }
   }

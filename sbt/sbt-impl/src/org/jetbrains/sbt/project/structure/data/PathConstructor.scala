@@ -1,9 +1,11 @@
 package org.jetbrains.sbt.project.structure.data
 
-trait PathConstructor[A]:
+trait PathConstructor[A] {
   protected given PathConstructor.UnsafeConstructorAccess()
 
   def construct(a: A): InterpretablePath
+}
 
-object PathConstructor:
+object PathConstructor {
   class UnsafeConstructorAccess private[PathConstructor] ()
+}

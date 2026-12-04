@@ -5,7 +5,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 
-class SbtSourceSetUtilTest:
+class SbtSourceSetUtilTest {
 
   @Test
   def testMainSuffixIsRemoved(): Unit =
@@ -38,3 +38,4 @@ class SbtSourceSetUtilTest:
   @Test
   def testOtherScopesAreNotSuffixes(): Unit =
     assertEquals("root.C.it", withoutSourceSetSuffix("root.C.it"))
+}

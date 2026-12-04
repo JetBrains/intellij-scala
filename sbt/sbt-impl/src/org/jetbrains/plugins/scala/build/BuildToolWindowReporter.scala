@@ -47,7 +47,7 @@ class BuildToolWindowReporter(
     cancelAction: AnAction,
     activateToolWindowWhenFailed: Boolean = true,
     activateToolWindowWhenWarned: Boolean = false
-  ) =
+  ) = {
     this(
       project,
       buildId,
@@ -57,6 +57,7 @@ class BuildToolWindowReporter(
       activateToolWindowWhenFailed = activateToolWindowWhenFailed,
       activateToolWindowWhenWarned = activateToolWindowWhenWarned
     )
+  }
 
   override def start(): Unit = {
     val buildDescriptor =

@@ -19,8 +19,9 @@ private class SbtShellReadyLineListener(
   shellModeProvider: SbtShellModeProvider,
 ) extends SbtOutputCompleteLinesProcessListener(shellModeProvider) {
 
-  def this(debugName: String, whenReady: => Unit, whenWorking: => Unit, project: Project) =
+  def this(debugName: String, whenReady: => Unit, whenWorking: => Unit, project: Project) = {
     this(debugName, whenReady, whenWorking, SbtShellModeProviderImpl(project))
+  }
 
   private var readyState: Boolean = false
 

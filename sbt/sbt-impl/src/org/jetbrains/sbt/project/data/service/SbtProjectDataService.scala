@@ -92,10 +92,11 @@ class SbtProjectDataService extends ScalaAbstractProjectDataService[SbtProjectDa
     val jdk2 = jdk1.orElse(existingJdk)
     val jdk3 = jdk2.orElse {
       SdkUtils.findMostRecentJdkConfiguredInIde(
-        sdk =>
+        sdk => {
           val sbtVersion = SbtVersion(data.sbtVersion)
           val sdkVersion = JavaVersion.parse(sdk.getVersionString)
-          JdkSbtCompatibilityChecker.isSbtAndJdkVersionCompatible(sdkVersion, sbtVersion, strict = true),
+          JdkSbtCompatibilityChecker.isSbtAndJdkVersionCompatible(sdkVersion, sbtVersion, strict = true)
+        },
         eelDescriptor
       )
     }

@@ -35,7 +35,7 @@ import scala.concurrent.duration.{FiniteDuration, given}
 import scala.jdk.CollectionConverters.*
 import scala.util.{Failure, Success, Try, Using}
 
-final class SbtRunner(processOutputCollector: Option[SbtProcessOutputDiagnosticsCollector] = None):
+final class SbtRunner(processOutputCollector: Option[SbtProcessOutputDiagnosticsCollector] = None) {
   import SbtRunner.*
 
   private val cancellationFlag: AtomicBoolean = new AtomicBoolean(false)
@@ -369,7 +369,7 @@ final class SbtRunner(processOutputCollector: Option[SbtProcessOutputDiagnostics
 
   private def isUnitTestMode: Boolean = ApplicationManager.getApplication.isUnitTestMode
 
-  private def validateAllPathsHaveTheSameEelDescriptor(paths: Path*): Unit =
+  private def validateAllPathsHaveTheSameEelDescriptor(paths: Path*): Unit = {
     if paths.isEmpty then return
     val descriptor = paths.head.eelDescriptor
     val allEqual = paths.forall(_.eelDescriptor == descriptor)
@@ -381,10 +381,11 @@ final class SbtRunner(processOutputCollector: Option[SbtProcessOutputDiagnostics
            |Please check your project configuration, sbt settings and project JDK settings.
            |""".stripMargin
       )
+  }
 
-end SbtRunner
+} // end SbtRunner
 
-object SbtRunner:
+object SbtRunner {
   private val Log: Logger = Logger.getInstance(classOf[SbtRunner])
 
   private val SBT_PROCESS_CHECK_TIMEOUT_MS = 100
@@ -409,7 +410,7 @@ object SbtRunner:
    * @see [[https://github.com/dirs-dev/directories-jvm/issues/49]]
    * @see [[https://github.com/ScoopInstaller/Main/pull/878/files]]
    */
-  private[jetbrains] def defaultCoursierDirectoriesAsEnvVariables(): Map[String, String] =
+  private[jetbrains] def defaultCoursierDirectoriesAsEnvVariables(): Map[String, String] = {
     val LocalAppData = System.getenv("LOCALAPPDATA")
     val AppData = System.getenv("APPDATA")
 
@@ -424,4 +425,5 @@ object SbtRunner:
       ("COURSIER_DATA_DIR", CoursierLocalAppDataHome / "data"),
       ("SCALA_CLI_CONFIG", CoursierAppDataHome / "config" / "secrets" / "config.json")
     ).map((env, path) => (env, path.toCanonicalPath.toString))
-  end defaultCoursierDirectoriesAsEnvVariables
+  } // end defaultCoursierDirectoriesAsEnvVariables
+}

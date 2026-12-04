@@ -12,13 +12,13 @@ import org.junit.runners.JUnit4
 
 @Category(Array(classOf[SlowTests2]))
 @RunWith(classOf[JUnit4])
-class ResolveReplClasspathTest_Scala_3_7 extends SbtExternalSystemImportingTestLike:
+class ResolveReplClasspathTest_Scala_3_7 extends SbtExternalSystemImportingTestLike {
 
   override protected def getTestDataProjectPath: String =
     s"${TestUtils.getTestDataPath}/sbt/projects/resolveReplClasspath_Scala37"
 
   @Test
-  def resolveReplClasspath(): Unit =
+  def resolveReplClasspath(): Unit = {
     importProject(false)
 
     val scalaSdk = getMyProject.libraries.find(_.isScalaSdk).orNull
@@ -28,3 +28,5 @@ class ResolveReplClasspathTest_Scala_3_7 extends SbtExternalSystemImportingTestL
 
     val replClasspath = properties.replClasspath
     assertEquals("The REPL classpath was not configured correctly", ReplClasspath.Bundled, replClasspath)
+  }
+}

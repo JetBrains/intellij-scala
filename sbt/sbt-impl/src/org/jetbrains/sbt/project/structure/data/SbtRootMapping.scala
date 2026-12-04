@@ -19,7 +19,7 @@ import scala.util.Try
  *
  * @param roots the real root that sbt reports and the root opened in the IDE, or `None` when they are the same
  */
-final class SbtRootMapping private(roots: Option[(real: Path, opened: Path)]):
+final class SbtRootMapping private(roots: Option[(real: Path, opened: Path)]) {
 
   /** Preserves the original string when the path is invalid or needs no mapping. */
   def map(path: String): String =
@@ -32,10 +32,12 @@ final class SbtRootMapping private(roots: Option[(real: Path, opened: Path)]):
 
   /** The same path under the opened root, or `None` when the path is not under the real root. */
   private def mapToOpenedRoot(path: Path): Option[Path] =
-    roots.collect:
+    roots.collect {
       case (real, opened) if path.startsWith(real) => opened.resolve(real.relativize(path))
+    }
+}
 
-object SbtRootMapping:
+object SbtRootMapping {
   private val Identity: SbtRootMapping = new SbtRootMapping(None)
 
   /**
@@ -46,8 +48,10 @@ object SbtRootMapping:
     // sbt reports the paths of a remote project in the format of the remote machine, so they cannot be compared
     // with the local root here.
     if descriptor != LocalEelDescriptor.INSTANCE then Identity
-    else
+    else {
       val openedRoot = projectRoot.toCanonicalPath
       Try(openedRoot.toRealPath()).toOption
         .filter(_ != openedRoot)
         .fold(Identity)(realRoot => new SbtRootMapping(Some((real = realRoot, opened = openedRoot))))
+    }
+}

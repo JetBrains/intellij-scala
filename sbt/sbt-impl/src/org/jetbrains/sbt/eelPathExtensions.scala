@@ -7,7 +7,7 @@ import com.intellij.platform.eel.provider.{EelNioBridgeServiceKt, EelProviderUti
 
 import java.nio.file.Path
 
-extension (path: Path)
+extension (path: Path) {
   def eelDescriptor: EelDescriptor = EelProviderUtil.getEelDescriptor(path)
 
   def normalizedLocalPath: String =
@@ -16,9 +16,11 @@ extension (path: Path)
   /**
    * A machine-specific local path translated via the eel API.
    */
-  def asLocalPath: String =
+  def asLocalPath: String = {
     val eelPath = EelNioBridgeServiceKt.asEelPath(path)
     if eelPath.getDescriptor == LocalEelDescriptor.INSTANCE then
       path.toString
     else
       eelPath.toString
+  }
+}

@@ -33,8 +33,8 @@ case class ProjectData(
   generatedManagedSources: Boolean
 )
 
-object ProjectData:
-  given (PathConstructor[String], EelDescriptor) => XmlDeserializer[ProjectData] = what =>
+object ProjectData {
+  given (PathConstructor[String], EelDescriptor) => XmlDeserializer[ProjectData] = what => {
     val id = (what \ "id").text
     val buildURI = (what \ "buildURI").text.uri
     val name = (what \ "name").text
@@ -66,7 +66,10 @@ object ProjectData:
       .getOrElse(false)
 
     val tryDeps = (what \ "dependencies").deserializeOne[DependencyData]
-    tryDeps.map: dependencies =>
+    tryDeps.map { dependencies =>
       ProjectData(id, buildURI, name, organization, version, base, packagePrefix, basePackages,
         target, configurations, java, scala, kotlin, compileOrder,
         dependencies, resolvers, play2, settings, tasks, commands, mainSourceDirectories, testSourceDirectories, generatedManagedSources)
+    }
+  }
+}

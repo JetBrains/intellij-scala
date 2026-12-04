@@ -17,7 +17,7 @@ import java.util.stream.Stream
  *  - `tasks` reversibility (`tasks → commands → tasks`)
  *  - `commands` reversibility (`commands → tasks → commands`)
  */
-class SbtRunConfigurationMigrationReversibilityTest:
+class SbtRunConfigurationMigrationReversibilityTest {
 
   /**
    * Test the reversability of the `commands` field (`commands → tasks → commands`).
@@ -129,8 +129,9 @@ class SbtRunConfigurationMigrationReversibilityTest:
     val configFactory = new SbtRunConfigurationFactory(new SbtConfigurationType())
     new SbtRunConfiguration(DummyProject.getInstance(), configFactory, name)
   }
+}
 
-object SbtRunConfigurationMigrationReversibilityTest:
+object SbtRunConfigurationMigrationReversibilityTest {
 
   /** Wraps `s` in double quotes, so the test data are easier to read. */
   private def quoted(s: String): String = "\"" + s + "\""
@@ -264,3 +265,4 @@ object SbtRunConfigurationMigrationReversibilityTest:
     Array("  ;task1",                          "leading whitespace before semicolon"),
     Array(quoted(";task1 ;task2"),             "quoted content starting with semicolon")
   )
+}

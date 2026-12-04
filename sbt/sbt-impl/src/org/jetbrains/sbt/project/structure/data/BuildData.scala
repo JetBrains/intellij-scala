@@ -15,7 +15,7 @@ sealed abstract class BuildData extends Product {
 }
 
 // hack a case class with private constructor to ensure some invariants in constructions
-object BuildData:
+object BuildData {
   private case class BuildDataImpl (uri: URI, imports: Seq[String], classes: Seq[InterpretablePath], docs: Seq[InterpretablePath], sources: Seq[InterpretablePath]) extends BuildData
   private def sort(files: Seq[InterpretablePath]): Seq[InterpretablePath] = files.sorted
 
@@ -28,10 +28,12 @@ object BuildData:
       sort(sources)
     )
 
-  given (PathConstructor[String], EelDescriptor) => XmlDeserializer[BuildData] = what =>
+  given (PathConstructor[String], EelDescriptor) => XmlDeserializer[BuildData] = what => {
     val uri = (what \ "uri").map(_.text.uri).head
     val imports = (what \ ImportElementName).map(_.text)
     val classes = (what \ ClassesElementName).map(e => InterpretablePath.construct(e.text))
     val docs = (what \ DocsElementName).map(e => InterpretablePath.construct(e.text))
     val sources = (what \ SourcesElementName).map(e => InterpretablePath.construct(e.text))
     Right(BuildData(uri, imports, classes, docs, sources))
+  }
+}

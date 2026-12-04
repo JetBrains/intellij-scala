@@ -299,9 +299,10 @@ final class SbtShellCommunication(project: Project) extends SbtShellCommandSubmi
    * @see [[org.jetbrains.sbt.shell.communication.SbtShellOutputRecognizer.isProjectLoadingPromptError]]
    */
   private def sendIgnore(): Unit = {
-    if currentState.isShuttingDownOrOff then
+    if currentState.isShuttingDownOrOff then {
       recordDiagnosticEvent(SbtShellDiagnosticEvent.SendIgnoreSkipped(currentState))
       return
+    }
 
     val sbtVersion = getRunningOrDetectedSbtVersion
     val isNewShell = process.isRunWithNewShell
@@ -516,9 +517,10 @@ final class SbtShellCommunication(project: Project) extends SbtShellCommandSubmi
     val state = currentState
     if state.isStarting || state.isSoftRestarting || state.isShuttingDown || state.isOff then
       false
-    else
+    else {
       emitShellStateEvent(ShellStateEvent.SoftRestartInitiated)
       true
+    }
   }
 
   private def processCommand(qc: QueuedCommand): Unit = {

@@ -13,7 +13,7 @@ import java.util.stream.Stream
  *  - forward migration (`tasks → commands`)
  *  - backward migration (`commands → tasks`)
  */
-class SbtRunConfigurationMigrationTest:
+class SbtRunConfigurationMigrationTest {
 
   @ParameterizedTest(name = "{2}")
   @MethodSource(Array("migrateTasksToCommandsData"))
@@ -24,9 +24,10 @@ class SbtRunConfigurationMigrationTest:
   @MethodSource(Array("migrateCommandsToTasksData"))
   def testMigrateCommandsToTasks(inputCommands: String, expectedTasks: String, testName: String): Unit =
     assertEquals(expectedTasks, SbtRunConfiguration.migrateCommandsToTasks(inputCommands), testName)
+}
 
 
-object SbtRunConfigurationMigrationTest:
+object SbtRunConfigurationMigrationTest {
 
   /** Wraps `s` in double quotes, so the test data are easier to read. */
   private def quoted(s: String): String = "\"" + s + "\""
@@ -145,3 +146,4 @@ object SbtRunConfigurationMigrationTest:
     Array("  ",                       "  ",                        "white spaces"),
     Array("  task1  ",                quoted("  task1  "),         "task with whitespaces")
   )
+}

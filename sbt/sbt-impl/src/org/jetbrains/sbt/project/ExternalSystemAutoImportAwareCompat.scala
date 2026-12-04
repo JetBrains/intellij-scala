@@ -12,7 +12,7 @@ import java.nio.file.Path
  * abstract and must be overridden and to provide a default implementation for the old
  * [[java.io.File]] based API which will be removed in the future.
  */
-trait ExternalSystemAutoImportAwareCompat extends ExternalSystemAutoImportAware:
+trait ExternalSystemAutoImportAwareCompat extends ExternalSystemAutoImportAware {
   def getAffectedExternalProjectFilePaths(projectPath: String, project: Project): java.util.List[Path]
 
   @deprecated(message = "Deprecated in the platform. Use getAffectedExternalProjectFilePaths. This method will be removed.", since = "2026.2")
@@ -21,3 +21,4 @@ trait ExternalSystemAutoImportAwareCompat extends ExternalSystemAutoImportAware:
   //noinspection SSBasedInspection
   final override def getAffectedExternalProjectFiles(projectPath: String, project: Project): java.util.List[java.io.File] =
     ContainerUtil.map(getAffectedExternalProjectFilePaths(projectPath, project), (p: Path) => p.toFile)
+}

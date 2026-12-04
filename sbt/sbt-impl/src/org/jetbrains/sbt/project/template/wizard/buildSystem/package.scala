@@ -232,11 +232,12 @@ package object buildSystem {
     def apply(templateName: String, fileName: String, index: Int): Sample =
       new Sample(templateName, fileName, createBreakpointSelector(index))
 
-    private def createBreakpointSelector(line: String): Function1[? >: CharSequence, JInt] =
+    private def createBreakpointSelector(line: String): Function1[? >: CharSequence, JInt] = {
       str => {
         val index = str.indexOf(line)
         if (index >= 0) index else null
       }
+    }
 
     private def createBreakpointSelector(): Function1[? >: CharSequence, JInt] =
       _ =>  null

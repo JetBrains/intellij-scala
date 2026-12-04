@@ -181,10 +181,11 @@ object SbtExternalSystemManager {
     Option(settings.customVMPath)
       .map(Path.of(_))
       .filter(JdkUtil.checkForJre)
-      .map: customPath =>
+      .map { customPath =>
         Log.debug(s"Using Java from custom VM path: $customPath")
         @NonNls val javaExe = if SystemInfo.isWindows then "java.exe" else "java"
         customPath / "bin" / javaExe
+      }
   }
 
   private def getProjectJdkPath(projectJdkName: Option[String], jdkTable: ProjectJdkTable): Option[Path] = {
