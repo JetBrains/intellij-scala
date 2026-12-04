@@ -572,11 +572,13 @@ object SourceCode {
         this += lineBreak() += "}"
 
       case tree @ Lambda(params, body) =>  // must come before `Block`
-        params match {
-          case List(ValDef(name, _, _)) if WildcardName.matches(name) =>
-          case _ =>
-            printLambdaArgsDefs(params)
-            this += (if tree.tpe.isContextFunctionType then " ?=> " else  " => ")
+        val wildcards = params.nonEmpty && params.forall {
+          case ValDef(name, _, _) if WildcardName.matches(name) => true
+          case _ => false
+        }
+        if (!wildcards) {
+          printLambdaArgsDefs(params)
+          this += (if tree.tpe.isContextFunctionType then " ?=> " else  " => ")
         }
         printTree(body)
 
