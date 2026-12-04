@@ -13,17 +13,18 @@ final class SbtProjectStructureImportingRunner(testClass: Class[?])
   extends Suite(testClass, SbtProjectStructureImportingRunner.createRunners(testClass).asJava)
     with IdeaCustomParameterizedFilterable
 
-object SbtProjectStructureImportingRunner:
-  private def createRunners(testClass: Class[?]): Seq[Runner] =
+object SbtProjectStructureImportingRunner {
+  private def createRunners(testClass: Class[?]): Seq[Runner] = {
     val assignable = classOf[ImportingTestCase].isAssignableFrom(testClass)
-    if !assignable then
+    if !assignable then {
       val notTestCase = new Exception(
         s"Test class ${testClass.getName} must extend ${classOf[ImportingTestCase].getSimpleName} to be runnable using the ${classOf[SbtProjectStructureImportingRunner].getSimpleName} runner"
       )
       throw InvalidTestClassError(testClass, java.util.List.of(notTestCase))
+    }
 
     ImportMode.values.filterNot(isDisabledOnWindows).map(ImportModeRunner(testClass, _)).toSeq
-  end createRunners
+  } // end createRunners
 
   // TODO: SCL-26340 the new sbt shell variants are not created on Windows, see SbtShellTestsOnWindows
   private def isDisabledOnWindows(importMode: ImportMode): Boolean =
@@ -32,13 +33,16 @@ object SbtProjectStructureImportingRunner:
   private final class ImportModeRunner(
     testClass: Class[?],
     importMode: ImportMode
-  ) extends AbstractScalaBlockJUnit4ClassRunner(testClass, classOf[SbtProjectStructureImportingRunner].getSimpleName):
+  ) extends AbstractScalaBlockJUnit4ClassRunner(testClass, classOf[SbtProjectStructureImportingRunner].getSimpleName) {
 
-    override protected def createTest(): ImportingTestCase =
+    override protected def createTest(): ImportingTestCase = {
       val instance = getTestClass.getOnlyConstructor.newInstance().asInstanceOf[ImportingTestCase]
       instance.importMode = importMode
       instance
+    }
 
     override protected def getName: String = s"[${importMode.displayName}]"
 
     override protected def testName(method: FrameworkMethod): String = method.getName + getName
+  }
+}
