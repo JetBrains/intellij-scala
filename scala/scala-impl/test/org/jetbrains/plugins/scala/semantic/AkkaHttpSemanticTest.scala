@@ -163,7 +163,7 @@ class AkkaHttpSemanticTest extends SemanticTestBase("com.typesafe.akka" %% "akka
     akka.http.impl.util.DefaultNoLogging
     //akka.http.impl.util.EnhancedByteArray
     //akka.http.impl.util.EnhancedByteStringSource
-    //akka.http.impl.util.EnhancedByteStringTraversableOnce
+    akka.http.impl.util.EnhancedByteStringTraversableOnce
     akka.http.impl.util.EnhancedConfig
     akka.http.impl.util.EnhancedRegex
     //akka.http.impl.util.EnhancedString

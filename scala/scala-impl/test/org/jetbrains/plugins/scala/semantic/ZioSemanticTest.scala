@@ -44,7 +44,7 @@ class ZioSemanticTest extends SemanticTestBase("dev.zio" %% "zio" % "2.1.23")("z
     //zio.Experimental
     //zio.Fiber
     //zio.FiberFailure
-    //zio.FiberId
+    zio.FiberId
     //zio.FiberPlatformSpecific
     //zio.FiberRef
     //zio.FiberRefs
@@ -75,7 +75,7 @@ class ZioSemanticTest extends SemanticTestBase("dev.zio" %% "zio" % "2.1.23")("z
     //zio.Reloadable
     //zio.Runtime
     //zio.RuntimeFlag
-    //zio.RuntimeFlags
+    zio.RuntimeFlags
     //zio.RuntimePlatformSpecific
     //zio.Schedule
     //zio.Scheduler
@@ -180,7 +180,7 @@ class ZioSemanticTest extends SemanticTestBase("dev.zio" %% "zio" % "2.1.23")("z
     //zio.internal.macros.LayerBuilder
     //zio.internal.macros.LayerMacroUtils
     //zio.internal.macros.LayerMacros
-    //zio.internal.macros.LayerTree
+    zio.internal.macros.LayerTree
     //zio.internal.macros.Node
     zio.internal.macros.ProvideMethod
     //zio.internal.macros.RemainderMethod

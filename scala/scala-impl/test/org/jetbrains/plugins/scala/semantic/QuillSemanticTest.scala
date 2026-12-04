@@ -556,7 +556,7 @@ class QuillSemanticTest extends SemanticTestBase("io.getquill" %% "quill-sql" % 
     io.getquill.norm.SheathLeafClausesApply
     //io.getquill.norm.SimplifyNullChecks
     //io.getquill.norm.StabilizeLifts
-    //io.getquill.norm.SymbolicReduction
+    io.getquill.norm.SymbolicReduction
     io.getquill.norm.TranspileConfig
     io.getquill.norm.TypeBehavior
     //io.getquill.norm.capture.AvoidAliasConflict
