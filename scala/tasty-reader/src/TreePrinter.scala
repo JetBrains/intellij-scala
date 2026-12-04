@@ -639,9 +639,10 @@ class TreePrinter(privateMembers: Boolean = false, infixTypes: Boolean = false, 
           qualifier.substring(0, qualifier.length - 1) // What is the semantics of "this" when referring to external module classes?
         else if (qualifier == "_root_.`<empty>`")
           ""
-        else
+        else {
           val typeSuffix = if (withDotTypeSuffix) ".type" else ""
           qualifier.split('.').last + ".this" + typeSuffix
+        }
       case Node3(QUALTHIS, _, Seq(tail)) =>
         val qualifier = textOfType(tail)
         qualifier.split('.').last + ".this" // Simplify Foo.this in Foo?
