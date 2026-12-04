@@ -170,13 +170,14 @@ class SbtShellStateIntegrationTest extends SbtRuntimeTest_WithSbtShell {
     assertTrue(s"Expected sbt shell import to write non-empty structure file: $structureFile", Files.size(structureFile) > 0)
   }
 
-  private def importProjectWithStructureFileForTests(structureFile: Path): Unit =
+  private def importProjectWithStructureFileForTests(structureFile: Path): Unit = {
     SbtProjectResolver.setStructureFileForTests(structureFile)
     try {
       importProject()
     } finally {
       SbtProjectResolver.clearStructureFileForTests()
     }
+  }
 
   /**
    * Verifies that the sbt shell states throughout the whole test match the declared expected sequence.

@@ -111,9 +111,10 @@ class SbtShellStateIntegrationTest_WithMockSbt extends SbtShellStateIntegrationT
 
     // Add a listener that sends a new command when the shell enters the ShuttingDown state
     val submitListener: ShellState => Unit = { state =>
-      if state == ShellState.ShuttingDown then
+      if state == ShellState.ShuttingDown then {
         val future = shellCommunication.run(SbtShellCommandRequest.collectOutput("task", requestId))
         requestFuture.set(future)
+      }
     }
     shellCommunication.addTestStateListener(submitListener)
 
@@ -158,9 +159,10 @@ class SbtShellStateIntegrationTest_WithMockSbt extends SbtShellStateIntegrationT
 
     // Add a listener that sends a new command when the shell enters the ShuttingDown state
     val submitListener: ShellState => Unit = { state =>
-      if state == ShellState.ShuttingDown then
+      if state == ShellState.ShuttingDown then {
         val future = shellCommunication.run(SbtShellCommandRequest.collectOutput("task", taskId))
         taskFuture.set(future)
+      }
     }
     shellCommunication.addTestStateListener(submitListener)
 
