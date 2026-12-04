@@ -1256,12 +1256,12 @@ object SourceCode {
         tpt.tpe match {
           case tr: TypeRef if  tr.qualifier.typeSymbol.companionModule == Symbol.requiredModule("scala") && tr.name.startsWith("Tuple") =>
             inParens(printTrees(args, ", "))
-          case tr: TypeRef if  tr.qualifier.typeSymbol.companionModule == Symbol.requiredModule("scala") && tr.name.startsWith("Function") =>
+          case tr: TypeRef if  tr.qualifier.typeSymbol.companionModule == Symbol.requiredModule("scala") && (tr.name.startsWith("Function") || tr.name.startsWith("ContextFunction"))=>
             if (tr.name.endsWith("Function1"))
               printTree(args.head)
             else
               inParens(printTrees(args.init, ", "))
-            this += " => "
+            this += (if (tr.name.startsWith("ContextFunction")) " ?=> " else " => ")
             printTree(args.last)
           case _ =>
             printTypeTree(tpt)
