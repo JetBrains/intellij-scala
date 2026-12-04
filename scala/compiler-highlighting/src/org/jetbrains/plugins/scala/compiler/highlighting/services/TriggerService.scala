@@ -7,7 +7,7 @@ import org.jetbrains.annotations.Nullable
 /**
  * Main entrypoint to handle any platform event
  */
-trait TriggerService:
+trait TriggerService {
   /**
    * Hands the file over once the events about it stop.
    *
@@ -24,7 +24,9 @@ trait TriggerService:
    * about the same file and where the user is waiting to see the result.
    */
   def bypass(@Nullable file: VirtualFile, reason: String): Unit
+}
 
-object TriggerService:
+object TriggerService {
     def apply(project: Project): TriggerService = project.getService(classOf[TriggerService])
+}
   

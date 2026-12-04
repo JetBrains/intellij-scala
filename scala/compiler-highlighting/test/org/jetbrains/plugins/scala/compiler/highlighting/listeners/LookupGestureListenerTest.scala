@@ -14,11 +14,11 @@ import org.junit.runners.JUnit4
 import scala.compiletime.uninitialized
 
 @RunWith(classOf[JUnit4])
-final class LookupGestureListenerTest extends CompilationStateWritesTestBase:
+final class LookupGestureListenerTest extends CompilationStateWritesTestBase {
 
   private var spyTriggerService: SpyTriggerService = uninitialized
 
-  override def setUp(): Unit =
+  override def setUp(): Unit = {
     super.setUp()
 
     spyTriggerService = new SpyTriggerService(getProject)
@@ -35,6 +35,7 @@ final class LookupGestureListenerTest extends CompilationStateWritesTestBase:
       spyTriggerService,
       TriggerService(getProject)
     )
+  }
 
   @Test
   def testSchedulesWhenActiveLookupDisappears(): Unit =
@@ -61,7 +62,7 @@ final class LookupGestureListenerTest extends CompilationStateWritesTestBase:
       assertSame(lookup, LookupManager.getActiveLookup(editor))
       assertTrue(spyTriggerService.scheduled.isEmpty)
 
-      try
+      try {
         lookupManager.hideActiveLookup()
 
         assertNull(LookupManager.getActiveLookup(editor))
@@ -69,6 +70,8 @@ final class LookupGestureListenerTest extends CompilationStateWritesTestBase:
           List(file -> "Lookup changed"),
           spyTriggerService.scheduled
         )
+      }
       finally
         lookupManager.hideActiveLookup()
     }
+}

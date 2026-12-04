@@ -31,7 +31,7 @@ import scala.concurrent.duration.FiniteDuration
  * is more meaningful than another.
  */
 @Service(Array(Service.Level.PROJECT))
-private final class HighlightingTriggerService(project: Project) extends TriggerService:
+private final class HighlightingTriggerService(project: Project) extends TriggerService {
 
   /**
    * The quiet period a file needs before its trigger is handed over.
@@ -52,17 +52,19 @@ private final class HighlightingTriggerService(project: Project) extends Trigger
   private val Log = Logger.getInstance(classOf[HighlightingTriggerService])
   private val highlighters = ExternalHighlightersService(project)
   
-  def schedule(@Nullable file: VirtualFile, reason: String): Unit =
+  def schedule(@Nullable file: VirtualFile, reason: String): Unit = {
     if file eq null then return  // end tracing here if needed
     if canBeScheduled(file) then debouncer.queue(file)(handOver(file, reason))
+  }
   
-  def bypass(@Nullable file: VirtualFile, reason: String): Unit =
+  def bypass(@Nullable file: VirtualFile, reason: String): Unit = {
     if file eq null then return // end tracing here if needed
     debouncer.cancel(file)
     if canBeScheduled(file) then handOver(file, reason)
+  }
 
   // [services] just for testing purposes
-  private[services] def processTrigger(file: VirtualFile, reason: String): Unit = 
+  private[services] def processTrigger(file: VirtualFile, reason: String): Unit = {
     val requestId = TriggerPhaseEvents.newRequestId()
     tracer.instant(HighlightingTriggerEvent(requestId, reason))
 
@@ -71,23 +73,24 @@ private final class HighlightingTriggerService(project: Project) extends Trigger
     } else {
       requestHighlighting(file, reason, requestId)
     }
+  }
   
   /**
    * Looks the file up in a non-blocking read action, which a write action interrupts and restarts. So it only
    * reads: what follows from the answer, tracing, rendering and dispatching, happens after it, once.
    */
-  private def requestHighlighting(file: VirtualFile, reason: String, requestId: TriggerPhaseEvents.RequestId): Unit =
+  private def requestHighlighting(file: VirtualFile, reason: String, requestId: TriggerPhaseEvents.RequestId): Unit = {
     Log.debug(s"decision lookup for: $reason")
     // Whether the file is served from the store; None when it cannot be highlighted.
-    val servedFromStore = ReadAction.nonBlocking[Option[Boolean]](() =>
+    val servedFromStore = ReadAction.nonBlocking[Option[Boolean]](() => {
       val psi = PsiManager.getInstance(project).findFile(file)
       val doc = FileDocumentManager.getInstance().getDocument(file)
       Option.when(canHighlight(file, psi, doc))(logic.decide(file).servedFromStore(psi))
-    )
+    })
       .expireWhen(() => project.isDisposed)
       .executeSynchronously()
 
-    servedFromStore match
+    servedFromStore match {
       case Some(true) =>
         tracer.instant(RecordedDiagnosticsServedEvent(requestId, file.getPresentableName))
         highlighters.renderRecordedDiagnostics(Set(file), requestId)
@@ -95,9 +98,12 @@ private final class HighlightingTriggerService(project: Project) extends Trigger
         HighlightingService(project).request(HighlightingRequest(requestId, file, reason))
       case None =>
         tracer.endTrace(requestId, "not eligible for compilation (PSI/Document checks failed)")
+    }
+  }
 
-  private def handOver(file: VirtualFile, reason: String): Unit = executeOnBackgroundThreadInNotDisposed(project):
+  private def handOver(file: VirtualFile, reason: String): Unit = executeOnBackgroundThreadInNotDisposed(project) {
       processTrigger(file, reason)
+  }
       
   /**
    * Cheap checks that need no read action
@@ -113,4 +119,5 @@ private final class HighlightingTriggerService(project: Project) extends Trigger
    */
   private def canHighlight(virtualFile: VirtualFile, psi: PsiFile, doc: Document) =
     (psi ne null) && (doc ne null) && TriggerUtil.isHighlightingEnabledFor(psi, virtualFile, project)
+}
 

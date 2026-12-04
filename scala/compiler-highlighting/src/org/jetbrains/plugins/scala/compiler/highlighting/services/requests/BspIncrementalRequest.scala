@@ -23,7 +23,7 @@ case class BspIncrementalRequest(
   override val project: Project,
   override val runDocumentCompiler: Boolean = true,
   override val closeRequest: Boolean = false
-) extends IncrementalRequest(fileCompilationScopes, requestId, project, runDocumentCompiler, closeRequest):
+) extends IncrementalRequest(fileCompilationScopes, requestId, project, runDocumentCompiler, closeRequest) {
 
   override def kind: CompilationKind = CompilationKind.BSPIncremental
 
@@ -31,7 +31,7 @@ case class BspIncrementalRequest(
     scopes: Map[VirtualFile, FileCompilationScope],
     client: CompilerEventGeneratingClient,
     scopeDocumentVersions: SerializableMap[CanonicalPath, Long]
-  ): Unit = 
+  ): Unit = {
     val context = new ProjectTaskContext()
     val modules = scopes.values.map(_.module.findRepresentativeModuleForSharedSourceModuleOrSelf).toSet.toArray
     val sourceScope = mergeSourceScope(scopes)
@@ -68,6 +68,8 @@ case class BspIncrementalRequest(
         Some(client)
       )
     }
+  }
 
   /** Returns a new instance with updated file compilation scopes. */
   override def withScopes(scopes: Map[VirtualFile, FileCompilationScope]): IncrementalRequest = copy(fileCompilationScopes = scopes)
+}

@@ -12,7 +12,7 @@ import org.jetbrains.plugins.scala.compiler.highlighting.services.core.SourceRol
 import org.jetbrains.plugins.scala.compiler.highlighting.triggers.FileTrigger
 
 private[highlighting] class CompilerHighlightingPsiChangeListener(project: Project)
-  extends PsiTreeChangeAdapter:
+  extends PsiTreeChangeAdapter {
 
   private val logic = CompilationLogicService(project)
 
@@ -39,10 +39,11 @@ private[highlighting] class CompilerHighlightingPsiChangeListener(project: Proje
     }
 
   private def recordModification(virtualFile: VirtualFile): Unit =
-    SourceRole.of(project, virtualFile) match
+    SourceRole.of(project, virtualFile) match {
       case SourceRole.Compiled => logic.fileModified(virtualFile)
       case SourceRole.BuildInput => logic.buildInputChanged()
       case SourceRole.Untracked => ()
+    }
 
   /**
    * Schedules the files in the selected editors, except `changed`, which may depend on it.
@@ -54,7 +55,7 @@ private[highlighting] class CompilerHighlightingPsiChangeListener(project: Proje
       others.foreach(selected =>
         TriggerService(project).schedule(selected, s"[${selected.getPresentableName}] ${changed.getPresentableName} changed")
       )
-
   /** Whether `vf` is a generated source of the `project`. */
   private def isGeneratedSource(project: Project, vf: VirtualFile): Boolean =
     GeneratedSourcesFilter.isGeneratedSourceByAnyFilter(vf, project)
+}

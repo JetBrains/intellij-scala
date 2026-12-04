@@ -19,7 +19,7 @@ import org.jetbrains.plugins.scala.settings.ScalaProjectSettings
 
 import scala.util.{Failure, Success, Try}
 
-object DocumentCompilationTrigger:
+object DocumentCompilationTrigger {
   /**
    * The Scala source files currently open in a visible editor that are eligible for document compilation.
    *
@@ -27,7 +27,7 @@ object DocumentCompilationTrigger:
    * the document compiler will not be called in modules which do not have Scala configured (or during
    * project import). The Scala language level of a module is derived from the configured SDK.
    */
-  private def eligibleOpenDocuments(project: Project): Seq[EligibleDocument] =
+  private def eligibleOpenDocuments(project: Project): Seq[EligibleDocument] = {
     val selectedFiles = FileEditorManager.getInstance(project).getSelectedFiles
     selectedFiles.toSeq.flatMap { vf =>
       val (document, module, psiFile) = inReadAction {
@@ -45,6 +45,7 @@ object DocumentCompilationTrigger:
         EligibleDocument(module, FileCompilationScope.sourceScopeOf(project, vf), document, vf, psiFile)
       }
     }
+  }
 
   /**
    * Compiles every Scala source file open in a visible editor.
@@ -61,7 +62,7 @@ object DocumentCompilationTrigger:
     debugReason: String,
     requestId: RequestId,
     client: Option[CompilerEventGeneratingClient] = None
-  ): Boolean =
+  ): Boolean = {
     val eligible = eligibleOpenDocuments(project)
 
     if (eligible.isEmpty) {
@@ -80,12 +81,16 @@ object DocumentCompilationTrigger:
           case None => new PostBuildDocumentRequest(scope, debugReason, fileRequestId, project, closeParent = true)
         }
 
-        Try:
+        Try {
           HighlightingService(project).compile(request)
-        match
+        }
+        match {
           case Failure(exception) => Tracing(project).endTrace(fileRequestId, "Compilation Failed")
           case Success(value) => ()
+        }
       }
       Tracing(project).endTrace(requestId, "Document compilations dispatched or executed")
       true
     }
+  }
+}

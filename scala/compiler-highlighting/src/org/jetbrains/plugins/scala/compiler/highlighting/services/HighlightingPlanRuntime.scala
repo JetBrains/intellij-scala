@@ -20,7 +20,7 @@ import org.jetbrains.plugins.scala.lang.psi.api.ScalaFile
  * planned work into something executable.
  *
  */
-private[highlighting] final class HighlightingPlanRuntime(project: Project) extends HighlightingRuntime:
+private[highlighting] final class HighlightingPlanRuntime(project: Project) extends HighlightingRuntime {
 
   private val logic = CompilationLogicService(project)
   private val highlighters = ExternalHighlightersService(project)
@@ -28,13 +28,15 @@ private[highlighting] final class HighlightingPlanRuntime(project: Project) exte
   override def state: CompilationState = logic.snapshot
 
   override def inputsFor(requests: Iterable[HighlightingRequest]): Iterable[PlanInput] =
-    inReadAction:
-      requests.map: request =>
+    inReadAction {
+      requests.map { request =>
         PlanInput(
           request = request,
           target = ModuleKey.of(project, request.file),
           isWorksheet = Option(psiOf(request.file)).exists(_.isScalaWorksheet),
         )
+      }
+    }
 
   /**
    * Judged over the files this work was asked about, never over everything it would compile.
@@ -45,12 +47,12 @@ private[highlighting] final class HighlightingPlanRuntime(project: Project) exte
    * was disabled after the work was asked for.
    */
   override def readiness(work: PlannedWork): RequestState =
-    inReadAction:
+    inReadAction {
       if !TriggerUtil.isHighlightingEnabled(project) then
         RequestState.Expired
       else if DumbService.isDumb(project) then
         RequestState.NotReady
-      else
+      else {
         val states = work.covers.toSeq.map { input =>
           Option(documentOf(input.request.file)).fold(RequestState.Expired)(RequestState.of(project, _))
         }
@@ -58,45 +60,56 @@ private[highlighting] final class HighlightingPlanRuntime(project: Project) exte
         if states.forall(_ == RequestState.Expired) then RequestState.Expired
         else if states.contains(RequestState.NotReady) then RequestState.NotReady
         else RequestState.Ready
+      }
+    }
 
   override def build(work: PlannedWork): Option[CompilationRequest] =
-    work.kind match
+    work.kind match {
       case WorkKind.Incremental(scope) =>
-        if CompilerWorkspaceConfiguration.getInstance(project).MAKE_PROJECT_ON_SAVE then
+        if CompilerWorkspaceConfiguration.getInstance(project).MAKE_PROJECT_ON_SAVE then {
           // The user asked for the IDE to build on save, so that is the build. Nothing of ours is
           // scheduled, and the files stop being asked about, or this would fire again on every pull.
-          invokeLater:
+          invokeLater {
             SaveService(project).saveDocuments(work.id)
             BuildManager.getInstance().scheduleAutoMake()
+          }
           None
+        }
         else CompilationRequest.incremental(project, scope, work.id)
 
       case WorkKind.Document =>
-        inReadAction:
-          for
+        inReadAction {
+          for {
             file <- work.covers.map(_.request.file).headOption
             module <- Option(TriggerUtil.moduleFor(project, file))
             document <- Option(documentOf(file))
             psiFile <- Option(psiOf(file))
+          }
           yield DocumentRequest(
             TriggerUtil.fileCompilationScope(project, file, module, document, psiFile), work.id, project
           )
+        }
 
       case WorkKind.Worksheet(needsModuleBuild) =>
-        inReadAction:
-          for
+        inReadAction {
+          for {
             file <- work.covers.map(_.request.file).headOption
             document <- Option(documentOf(file))
             scalaFile <- Option(psiOf(file)).collect { case file: ScalaFile => file }
+          }
           yield WorksheetRequest(
             scalaFile, file, document, needsModuleBuild, work.id, project
           )
+        }
+    }
   
   override def serveRecorded(requests: Set[HighlightingRequest]): Unit =
-      requests.foreach: request =>
+      requests.foreach { request =>
         highlighters.renderRecordedDiagnostics(Set(request.file), request.id)
+      }
       
 
   private def psiOf(file: VirtualFile): PsiFile = PsiManager.getInstance(project).findFile(file)
 
   private def documentOf(file: VirtualFile): Document = FileDocumentManager.getInstance().getDocument(file)
+}

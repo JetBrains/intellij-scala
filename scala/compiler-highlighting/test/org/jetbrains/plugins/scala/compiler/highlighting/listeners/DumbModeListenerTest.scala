@@ -14,11 +14,11 @@ import org.junit.runners.JUnit4
 import scala.compiletime.uninitialized
 
 @RunWith(classOf[JUnit4])
-final class DumbModeListenerTest extends CompilationStateWritesTestBase:
+final class DumbModeListenerTest extends CompilationStateWritesTestBase {
 
   private var spyCompilerService: SpyHighlightingService = uninitialized
 
-  override def setUp(): Unit =
+  override def setUp(): Unit = {
     super.setUp()
 
     spyCompilerService = new SpyHighlightingService(getProject)
@@ -34,9 +34,10 @@ final class DumbModeListenerTest extends CompilationStateWritesTestBase:
       spyCompilerService,
       HighlightingService(getProject)
     )
+  }
 
   @Test
-  def testExitDumbModeRequestsHighlighting(): Unit =
+  def testExitDumbModeRequestsHighlighting(): Unit = {
     // Remove unrelated events left over from project setup.
     runInEdtAndWait { () =>
       PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
@@ -56,4 +57,6 @@ final class DumbModeListenerTest extends CompilationStateWritesTestBase:
     }
 
     assertEquals(1, spyCompilerService.parameterlessRequestCount)
+  }
+}
 

@@ -20,7 +20,7 @@ import scala.collection.mutable
  * A `ModuleKey` is only ever a map key, and a `VirtualFile` only ever an identity, so a `MockModule` and a
  * `LightVirtualFile` are enough and no fixture is needed. [[targetOf]] takes the place of `ModuleKey.of`.
  */
-trait CompilationStateTestBase:
+trait CompilationStateTestBase {
 
   private val disposable: Disposable = Disposer.newDisposable("compilation state test modules")
   private val project = mutable.Map.empty[VirtualFile, ModuleKey]
@@ -32,13 +32,15 @@ trait CompilationStateTestBase:
   protected def module(name: String): ModuleKey =
     ModuleKey(new MockModule(disposable).setName(name), SourceScope.Production)
 
-  protected def file(name: String, in: ModuleKey): VirtualFile = 
+  protected def file(name: String, in: ModuleKey): VirtualFile = {
     val created = new LightVirtualFile(name)
     project(created) = in
     created
+  }
   
-  extension(module: ModuleKey)
+  extension(module: ModuleKey) {
     def / (name: String): VirtualFile = file(name, module)
+  }
   protected def fileOutsideModules(name: String): VirtualFile = new LightVirtualFile(name)
 
   protected def delete(file: VirtualFile): Unit =
@@ -57,7 +59,7 @@ trait CompilationStateTestBase:
 
   inline def file(using f: VirtualFile): VirtualFile = f
   
-  extension (state: CompilationState)
+  extension (state: CompilationState) {
 
     def edit(files: VirtualFile*): CompilationState = state.modified(files.toSet)
 
@@ -107,41 +109,49 @@ trait CompilationStateTestBase:
     def onEach(files: Iterable[VirtualFile]): AssertionType.Different = AssertionType.Different(files.toSet, state)
 
     /** Continues the chain in a block that has this state as its context, named by [[state]]. */
-    def andThen(body: CompilationState ?=> Unit): CompilationState = 
+    def andThen(body: CompilationState ?=> Unit): CompilationState = {
       body(using state)
       state
+    }
     
     def decisionFor(file: VirtualFile): CompilationDecision = state.decide(targetOf(file), file)
 
     private def assertDecision(expected: CompilationDecision, file: VirtualFile): Unit =
       assertEquals(expected, state.decisionFor(file), s"decision for ${file.getName}")
+  }
     
-  enum AssertionType(val files: Set[VirtualFile], val state: CompilationState):
+  enum AssertionType(val files: Set[VirtualFile], val state: CompilationState) {
     case Same(f: Set[VirtualFile], s: CompilationState) extends AssertionType(f, s)
     case Different(f: Set[VirtualFile], s: CompilationState) extends AssertionType(f, s)
+  }
 
-  extension (v: AssertionType)
+  extension (v: AssertionType) {
 
-    def assertUpToDate: CompilationState =
+    def assertUpToDate: CompilationState = {
       v.files.foreach(v.state.assertDecision(UpToDate, _))
       v.state
+    }
     
-    def assertDocument: CompilationState = 
+    def assertDocument: CompilationState = {
       v.files.foreach(v.state.assertDecision(Document, _))
       v.state
+    }
     
-    def assertRecorded: CompilationState = 
+    def assertRecorded: CompilationState = {
       v.files.foreach(v.state.assertDecision(Recorded, _))
       v.state
+    }
     
     def forEachFile: AssertionType.Different = AssertionType.Different(v.files, v.state)
     def forAllFiles: AssertionType.Different = AssertionType.Different(v.files, v.state)
+  }
   
-  extension (v: AssertionType.Same)
+  extension (v: AssertionType.Same) {
     def assertIncremental(scope: VirtualFile*): CompilationState = AssertionType.Different(v.files, v.state)
       .assertIncremental(scope.toSet)
+  }
 
-  extension (v: AssertionType.Different)
+  extension (v: AssertionType.Different) {
     def assertIncremental(scope: VirtualFile ?=> Iterable[VirtualFile]): CompilationState = {
       v._1.foreach(file =>
         v._2.decisionFor(file) match {
@@ -150,9 +160,10 @@ trait CompilationStateTestBase:
         })
       v._2
     }
+  }
 
   @Test
-  def testTooling(): Unit =
+  def testTooling(): Unit = {
     val m1 = module("test")
     val m2 = module("test2")
     val f1 = m1 / "f1"
@@ -177,7 +188,10 @@ trait CompilationStateTestBase:
     )
     // decision
     assertEquals(empty.modified(Set(f1)).decide(Some(m1), f1), empty.edit(f1).decisionFor(f1))
+  }
+}
 
-object CompilationStateTestBase:
+object CompilationStateTestBase {
   final val CompilerHighlightingCoreTest = "org.jetbrains.plugins.scala.CompilerHighlightingTests"
+}
 

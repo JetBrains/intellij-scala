@@ -11,7 +11,7 @@ import org.jetbrains.plugins.scala.compiler.tracing.core.events.BaseEvent
 
 import scala.language.implicitConversions
 
-final private class CompilerHighlightingService(project: Project) extends HighlightingService:
+final private class CompilerHighlightingService(project: Project) extends HighlightingService {
 
   private case class Provider() extends
     RequestProvider(new HighlightingPlanRuntime(project))
@@ -26,19 +26,23 @@ final private class CompilerHighlightingService(project: Project) extends Highli
   
   private val runner = HighlightingRunner(provider, compile)
   
-  override def request(reason: String): Unit =
+  override def request(reason: String): Unit = {
     Tracing(project).instant(BaseEvent("Waking up runner", args = Map("Reason" -> reason)).closed())
     runner.wakeUp()
+  }
   
-  override def request(request: HighlightingRequest): Unit =
+  override def request(request: HighlightingRequest): Unit = {
     provider.add(request)
     this.request(request.debugReason)
+  }
   
   def compile(request: CompilationRequest): Unit = if !project.isDisposed 
     then request.execute()
     else Log.warn(s"project disposed, skipped: $request")
 
-  override def dispose(): Unit =
+  override def dispose(): Unit = {
     Disposer.dispose(runner)
     Disposer.dispose(provider)
     progressService.cancel()
+  }
+}

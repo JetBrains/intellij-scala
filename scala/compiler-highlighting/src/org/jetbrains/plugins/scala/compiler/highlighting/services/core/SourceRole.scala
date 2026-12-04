@@ -9,7 +9,7 @@ import com.intellij.openapi.vfs.VirtualFile
 import org.jetbrains.plugins.scala.finder.ScalaLanguageDerivative
 
 /** What a changed file is to compiler-based highlighting. */
-enum SourceRole:
+enum SourceRole {
 
   /** The build compiles it into a module output, and a compilation of ours can hold it in its scope. */
   case Compiled
@@ -27,8 +27,9 @@ enum SourceRole:
    * gets its preparatory incremental when it needs one.
    */
   case Untracked
+}
 
-object SourceRole:
+object SourceRole {
 
   /**
    * What the JPS builders declare as `getCompilableFileExtensions`. These are the only files a
@@ -58,11 +59,12 @@ object SourceRole:
     if (!inSourceContent) Untracked
     else
       // Extensions are matched case-insensitively by the platform, so `Foo.Scala` is a Scala file too.
-      StringUtil.toLowerCase(FileUtilRt.getExtension(fileName)) match 
+      StringUtil.toLowerCase(FileUtilRt.getExtension(fileName)) match {
         case extension if CompiledExtensions.contains(extension) => Compiled
         case extension if OtherJvmSourceExtensions.contains(extension) => BuildInput
         case _ if generatesScala(fileName) => BuildInput
         case _ => Untracked
+      }
 
   /**
    * Template languages that generate Scala sources register themselves as [[ScalaLanguageDerivative]]s.
@@ -74,6 +76,7 @@ object SourceRole:
    * extension of `index.scala.html` is `html`.
    */
   private def generatesScala(fileName: String): Boolean =
-    FileTypeRegistry.getInstance().getFileTypeByFileName(fileName) match
+    FileTypeRegistry.getInstance().getFileTypeByFileName(fileName) match {
       case languageFileType: LanguageFileType => ScalaLanguageDerivative.existsFor(languageFileType)
-      case _ => false
+      case _ => false    }
+}

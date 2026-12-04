@@ -15,7 +15,7 @@ import org.jetbrains.plugins.scala.util.DocumentVersion
 /**
  * Contract for a compilation request handled by the scheduler.
  */
-trait CompilationRequest:
+trait CompilationRequest {
   /** The files this request compiles, each mapped to its open document. */
   def originFiles: Map[VirtualFile, Document]
   /** Identifies the request across its lifecycle (queueing, merging, tracing). */
@@ -31,8 +31,9 @@ trait CompilationRequest:
   private[services] def execute(): Unit
   /** The kind of compilation this request performs (incremental, document, worksheet, …). */
   def kind: CompilationKind
+}
 
-object CompilationRequest:
+object CompilationRequest {
   
   /**
    * A build over `scope`.
@@ -45,7 +46,7 @@ object CompilationRequest:
    * checking for cancellation per file: a write action interrupts it and it starts over, rather than waiting.
    */
   def incremental(project: Project, scope: Set[VirtualFile],
-                  requestId: RequestId): Option[CompilationRequest] = 
+                  requestId: RequestId): Option[CompilationRequest] = {
     val scopes = ReadAction.nonBlocking[Map[VirtualFile, FileCompilationScope]](() =>
       scope.iterator.flatMap { file =>
         ProgressManager.checkCanceled()
@@ -63,4 +64,5 @@ object CompilationRequest:
       .expireWhen(() => project.isDisposed)
       .executeSynchronously()
     if (scopes.isEmpty) None
-    else Some(IncrementalRequest(scopes, requestId, project))
+    else Some(IncrementalRequest(scopes, requestId, project))  }
+}

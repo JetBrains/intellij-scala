@@ -4,7 +4,7 @@ import com.intellij.openapi.project.Project
 import org.jetbrains.plugins.scala.compiler.highlighting.services.requests.{CompilationRequest, HighlightingRequest}
 
 
-trait HighlightingService extends Disposable:
+trait HighlightingService extends Disposable {
   
   /** Can be used to notify that we need to trigger highlighting */
   def request(reason: String): Unit
@@ -18,7 +18,8 @@ trait HighlightingService extends Disposable:
    * session. Failures propagate to the caller.
    */
   def compile(request: CompilationRequest): Unit
+}
 
-object HighlightingService:
+object HighlightingService {
     def apply(project: Project): HighlightingService =
-      project.getService(classOf[HighlightingService])
+      project.getService(classOf[HighlightingService])}

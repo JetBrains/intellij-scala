@@ -127,9 +127,10 @@ final class CustomTrafficLightRendererContributor extends TrafficLightRendererCo
       }
 
     /** Whether the file's highlighting level includes compiler highlighting. */
-    private def highlightsAtFileLevel: Boolean = inReadAction:
+    private def highlightsAtFileLevel: Boolean = inReadAction {
       val psiFile = PsiManager.getInstance(project).findFile(file)
       (psiFile ne null) && ScalaHighlightingMode.shouldHighlightBasedOnFileLevel(psiFile, project)
+    }
 
 
     override def createUIController(): UIController = super.createUIController(editor)

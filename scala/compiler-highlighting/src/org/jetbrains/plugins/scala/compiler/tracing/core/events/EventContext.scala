@@ -35,11 +35,12 @@ object EventContext {
     override def args: Map[String, String] = evt.args ++ moreArgs.toMap
     override def category: Option[String] = evt.category
   }
-  extension(evt: ContextTraceEvent)
+  extension(evt: ContextTraceEvent) {
     /** Marks the event so that ending its span removes the event's own `key` from the context registry.*/
     def closed(reason: String = ""): ContextTraceEvent = EventWrapper(evt, evt.closeParent, true, 
       if reason.nonEmpty then "reason" -> reason else ""-> "")
     /** Marks the event so that opening its span removes the event's `parentKey` from the context registry.*/
     def parentClosed(): ContextTraceEvent = EventWrapper(evt, true, evt.closeOnEnd)
+  }
 }
 

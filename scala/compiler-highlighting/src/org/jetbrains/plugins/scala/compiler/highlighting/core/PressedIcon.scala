@@ -16,17 +16,20 @@ import javax.swing.Icon
  * @param gapAfter empty space after the background, in unscaled pixels: a label puts its text right next to its
  *                 icon, which a background would then touch.
  */
-private[highlighting] final class PressedIcon(icon: Icon, gapAfter: Int = 0) extends Icon:
+private[highlighting] final class PressedIcon(icon: Icon, gapAfter: Int = 0) extends Icon {
   override def getIconWidth: Int = icon.getIconWidth + JBUI.scale(gapAfter)
 
   override def getIconHeight: Int = icon.getIconHeight
 
-  override def paintIcon(c: Component, g: Graphics, x: Int, y: Int): Unit =
+  override def paintIcon(c: Component, g: Graphics, x: Int, y: Int): Unit = {
     val g2 = g.create().asInstanceOf[Graphics2D]
-    try
+    try {
       GraphicsUtil.setupAAPainting(g2)
       g2.setColor(JBUI.CurrentTheme.ActionButton.pressedBackground())
       val arc = DarculaUIUtil.BUTTON_ARC.getFloat
       g2.fill(new RoundRectangle2D.Float(x.toFloat, y.toFloat, icon.getIconWidth.toFloat, icon.getIconHeight.toFloat, arc, arc))
+    }
     finally g2.dispose()
     icon.paintIcon(c, g, x, y)
+  }
+}

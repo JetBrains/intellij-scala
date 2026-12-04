@@ -6,7 +6,7 @@ import org.jetbrains.plugins.scala.compiler.highlighting.services.core.BlockedTa
  * For each target whose last failed compilation reported errors only in other targets, those targets.
  *
  */
-final case class BlockedTargets(byTarget: Map[ModuleKey, Block]):
+final case class BlockedTargets(byTarget: Map[ModuleKey, Block]) {
   /** The targets that blocked the last failed compilation of `target`; empty when it was not blocked. */
   def blockersOf(target: Option[ModuleKey]): Set[ModuleKey] =
     target.flatMap(byTarget.get).fold(Set.empty)(_.blockers)
@@ -35,10 +35,10 @@ final case class BlockedTargets(byTarget: Map[ModuleKey, Block]):
    * The single target is blocked when errors were reported, none of them against it, and none of its files was
    * reached.
    */
-  def failed(token: CompilationToken, failure: FailedCompilation): BlockedTargets =
+  def failed(token: CompilationToken, failure: FailedCompilation): BlockedTargets = {
     val requested = failure.requestedTargets
     if (requested.size != 1) BlockedTargets(byTarget -- requested)
-    else
+    else {
       val target = requested.head
       val blockers = failure.erroredTargets
       val isBlocked = blockers.nonEmpty && !blockers.contains(target) && !failure.coveredTargets.contains(target)
@@ -46,6 +46,8 @@ final case class BlockedTargets(byTarget: Map[ModuleKey, Block]):
         BlockedTargets(byTarget + (target -> Block(blockers, token.epoch)))
       else
         BlockedTargets(byTarget - target)
+    }
+  }
 
   /** `targets` were built: none of them is blocked, and none of them blocks anything any more. */
   def succeeded(targets: Set[ModuleKey]): BlockedTargets =
@@ -59,12 +61,13 @@ final case class BlockedTargets(byTarget: Map[ModuleKey, Block]):
     byTarget.map((target, block) =>
         s"${target.module.getName} <- ${block.blockers.map(_.module.getName).mkString(",")}@${block.asOf}")
       .mkString("[", "; ", "]")
+}
 
-object BlockedTargets:
+object BlockedTargets {
   val empty: BlockedTargets = BlockedTargets(Map.empty)
 
   /**
    * The targets one compilation was blocked by, and the epoch it was dispatched at: what it found holds for the
    * sources as they were then.
    */
-  final case class Block(blockers: Set[ModuleKey], asOf: Long)
+  final case class Block(blockers: Set[ModuleKey], asOf: Long)}

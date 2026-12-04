@@ -12,9 +12,9 @@ import org.jetbrains.plugins.scala.compiler.highlighting.services.BackgroundExec
 import org.jetbrains.plugins.scala.compiler.highlighting.services.{ExternalHighlightersService, TriggerService}
 import org.jetbrains.plugins.scala.extensions.{inReadAction, invokeAndWait}
 
-private[highlighting] object SettingsTrigger:
+private[highlighting] object SettingsTrigger {
   private val logger = Logger.getInstance(classOf[this.type])
-  def trigger(project: Project, root: PsiElement, setting: FileHighlightingSetting): Unit =
+  def trigger(project: Project, root: PsiElement, setting: FileHighlightingSetting): Unit = {
     if !root.getLanguage.isKindOf(ScalaLanguage.INSTANCE) then return
 
     val psiFile = root.getContainingFile
@@ -26,18 +26,23 @@ private[highlighting] object SettingsTrigger:
     val debugReason = s"FileHighlightingSetting changed for ${virtualFile.getCanonicalPath}"
     cleanHighlightings(project, virtualFile, debugReason)
     TriggerService(project).bypass(virtualFile, debugReason)
+  }
 
   /**
    * Erases the file's compiler highlighters and problems. Queued before the trigger on the same executor, so it
    * cannot erase what the trigger renders.
    */
   private def cleanHighlightings(project:Project, virtualFile:VirtualFile, debugReason: String): Unit =
-    executeOnBackgroundThreadInNotDisposed(project):
-      if virtualFile.isValid then
+    executeOnBackgroundThreadInNotDisposed(project) {
+      if virtualFile.isValid then {
         val document = inReadAction(FileDocumentManager.getInstance().getDocument(virtualFile))
-        if document ne null then
+        if document ne null then {
           val service = ExternalHighlightersService(project)
-          invokeAndWait:
+          invokeAndWait {
             EditorFactory.getInstance().getEditors(document).foreach(service.eraseEditorHighlightings)
+          }
           service.clearWolfProblems(virtualFile)
-  
+        }
+      }
+    }
+}

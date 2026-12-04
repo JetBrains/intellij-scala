@@ -20,7 +20,7 @@ import java.util.concurrent.atomic.AtomicLong
  * open editors, with the per-problem [[RegisterQuickFixes]] / [[FindUnresolvedReferenceEvent]] markers
  * nested under it.
  */
-object HighlightingPhaseEvents:
+object HighlightingPhaseEvents {
 
   /** Phase-2 span: the server-side compilation and the highlighting that follows (see
    * [[TraceCategory.Highlighting]]). */
@@ -105,10 +105,11 @@ object HighlightingPhaseEvents:
       Some(id), false,
       "Modified files" -> files.mkString(","),
       "Skipped (stale)" -> stale.mkString(","))
-  object HighlightingEvent:
+  object HighlightingEvent {
     val counter = AtomicLong()
     case class HighlightingPassId(passId: Long)
     def id(): HighlightingPassId = HighlightingPassId(counter.getAndIncrement())
+  }
 
   /** Registering the quick fixes offered for a highlighted problem. */
   case class RegisterQuickFixes(passId: HighlightingPassId, fixes: Set[String] = Set.empty)
@@ -122,3 +123,4 @@ object HighlightingPhaseEvents:
       None, false,
       "Modified file" -> file,
       "text" -> text)
+}

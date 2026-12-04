@@ -6,7 +6,7 @@ import org.jetbrains.plugins.scala.compiler.highlighting.services.requests.{Comp
 /**
  * Everything a plan needs from the platform.
  */
-private[highlighting] trait HighlightingRuntime:
+private[highlighting] trait HighlightingRuntime {
 
   /** Read the current state. */
   def state: CompilationState
@@ -22,4 +22,4 @@ private[highlighting] trait HighlightingRuntime:
   def build(work: PlannedWork): Option[CompilationRequest]
 
   /** Repaints the diagnostics already held for these files. */
-  def serveRecorded(files: Set[HighlightingRequest]): Unit
+  def serveRecorded(files: Set[HighlightingRequest]): Unit}

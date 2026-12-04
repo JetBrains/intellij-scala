@@ -12,10 +12,10 @@ import java.util.concurrent.atomic.AtomicReference
 import scala.concurrent.duration.DurationInt
 
 @Tag(CompilerHighlightingCoreTest)
-class RequestProviderTest extends CompilationStateTestBase:
+class RequestProviderTest extends CompilationStateTestBase {
 
   @Test
-  def testNext_SelectsHighestSequence_AmongMixedWorkKinds(): Unit =
+  def testNext_SelectsHighestSequence_AmongMixedWorkKinds(): Unit = {
     val app = module("app")
     val controller = app / "Controller.scala"
     val sheet = app / "Sheet.sc"
@@ -50,9 +50,10 @@ class RequestProviderTest extends CompilationStateTestBase:
     val (compilationReq, answeredReqs) = result.get
     assertEquals(25L, answeredReqs.headOption.fold(-1L)(_.sequence), "Should select request with highest sequence (25)")
     assertEquals(CompilationKind.Worksheet, compilationReq.kind, "Returned CompilationRequest should be worksheet")
+  }
 
   @Test
-  def testNext_SelectsHighestSequence_WhenIncrementalBuildHasHigherSequence(): Unit =
+  def testNext_SelectsHighestSequence_WhenIncrementalBuildHasHigherSequence(): Unit = {
     val app = module("app")
     val controller = app / "Controller.scala"
     val sheet = app / "Sheet.sc"
@@ -82,9 +83,10 @@ class RequestProviderTest extends CompilationStateTestBase:
     val (compilationReq, answeredReqs) = result.get
     assertEquals(50L, answeredReqs.headOption.fold(-1L)(_.sequence), "Should select request with highest sequence (50)")
     assertEquals(CompilationKind.JPSIncremental, compilationReq.kind, "Returned CompilationRequest should be incremental")
+  }
 
   @Test
-  def testNext_LeavesUnselectedReadyRequestsInBucket(): Unit =
+  def testNext_LeavesUnselectedReadyRequestsInBucket(): Unit = {
     val app = module("app")
     val controller = app / "Controller.scala"
     val sheet = app / "Sheet.sc"
@@ -130,9 +132,10 @@ class RequestProviderTest extends CompilationStateTestBase:
     val thirdResult = provider.next()
     assertTrue(thirdResult.isEmpty, "Third next() should be empty")
     assertProviderEmpty(provider)
+  }
 
   @Test
-  def testNext_DropsExpiredWork(): Unit =
+  def testNext_DropsExpiredWork(): Unit = {
     val app = module("app")
     val sheet = app / "Sheet.sc"
 
@@ -152,17 +155,19 @@ class RequestProviderTest extends CompilationStateTestBase:
 
     assertTrue(result.isEmpty, "Should return None for expired work")
     assertProviderEmpty(provider)
+  }
 
   private def runtimeFor(
     initialState: CompilationState,
     requestState: RequestState,
     buildFn: PlannedWork => Option[CompilationRequest]
-  ): HighlightingRuntime = new HighlightingRuntime:
+  ): HighlightingRuntime = new HighlightingRuntime {
     override def state: CompilationState = initialState
 
     override def inputsFor(reqs: Iterable[HighlightingRequest]): Iterable[PlanInput] =
-      reqs.map: req =>
+      reqs.map { req =>
         PlanInput(req, targetOf(req.file), isWorksheet = req.file.getName.endsWith(".sc"))
+      }
 
     override def readiness(work: PlannedWork): RequestState = requestState
 
@@ -170,29 +175,34 @@ class RequestProviderTest extends CompilationStateTestBase:
 
     /** Repaints the diagnostics already held for these files. */
     override def serveRecorded(files: Set[HighlightingRequest]): Unit = ()
+  }
 
   // we have to access a private field
-  private def assertProviderEmpty(provider: RequestProvider): Unit =
+  private def assertProviderEmpty(provider: RequestProvider): Unit = {
     val heldField = classOf[RequestProvider].getDeclaredField("held")
     heldField.setAccessible(true)
     val heldRef = heldField.get(provider).asInstanceOf[AtomicReference[Map[VirtualFile, HighlightingRequest]]]
     assertTrue(heldRef.get().isEmpty, "Provider held map should be empty")
+  }
 
   private def createDummyRequest(vFile: VirtualFile, seq: Long, reqId: RequestId): HighlightingRequest =
-    new HighlightingRequest:
+    new HighlightingRequest {
       override val file: VirtualFile = vFile
       override val sequence: Long = seq
       override val id: RequestId = reqId
       override val debugReason: String = ""
+    }
 
   private def createDummyCompilationRequest(reqId: RequestId, workKind: WorkKind): CompilationRequest =
-    new CompilationRequest:
+    new CompilationRequest {
       override def originFiles: Map[VirtualFile, com.intellij.openapi.editor.Document] = Map.empty
       override def id: RequestId = reqId
       override def documentVersions: Map[VirtualFile, org.jetbrains.plugins.scala.util.DocumentVersion] = Map.empty
       override def isReadyForExecution: RequestState = RequestState.Ready
       override private[services] def execute(): Unit = ()
-      override def kind: CompilationKind = workKind match
+      override def kind: CompilationKind = workKind match {
         case WorkKind.Incremental(scope) => CompilationKind.JPSIncremental
         case WorkKind.Document => CompilationKind.Document
-        case WorkKind.Worksheet(needsModuleBuild) => CompilationKind.Worksheet
+        case WorkKind.Worksheet(needsModuleBuild) => CompilationKind.Worksheet      }
+    }
+}

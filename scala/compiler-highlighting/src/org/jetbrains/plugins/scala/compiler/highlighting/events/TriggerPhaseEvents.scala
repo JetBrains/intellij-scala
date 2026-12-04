@@ -23,7 +23,7 @@ import java.util.concurrent.atomic.AtomicLong
  * [[BuildManagerSessionPhaseEvent]] that wraps their
  * per-module [[HighlightingPhaseEvents.ExternalBuildEvent]]s.
  */
-object TriggerPhaseEvents:
+object TriggerPhaseEvents {
 
   /** Phase-1 span: everything before the compile server replies (see [[TraceCategory.Trigger]]). */
   private[highlighting] class TriggerPhaseEvent(name: String, parentKey: Option[Any], key: Option[Any],
@@ -40,18 +40,22 @@ object TriggerPhaseEvents:
 
   private val idGenerator = new AtomicLong(0)
 
-  enum LockWaitKind:
+  enum LockWaitKind {
     case ProjectReady, JpsBuild
 
-    override def toString: String = this match
+    override def toString: String = this match {
       case ProjectReady => "Project Ready"
       case JpsBuild => "JPS Build"
+    }
+  }
 
-  enum QueueWaitKind:
+  enum QueueWaitKind {
     case Document, Incremental, Worksheet
+  }
 
-  enum QueueWaitOutcome:
+  enum QueueWaitOutcome {
     case Superseded, Merged, Dropped, Executed, Disposed, Expired, Cancelled, Error
+  }
 
   /**
    * The first span of the flow: an instant marker emitted whenever a highlighting trigger fires, at each
@@ -99,11 +103,13 @@ object TriggerPhaseEvents:
         (if (outcome.nonEmpty) Map("outcome" -> outcome.get.toString, "outcomeReason" -> reason.toString) else Map())
     ) 
   
-  object HighlightingRequestEvent:
+  object HighlightingRequestEvent {
     /** Transform that records the `outcome` on a [[HighlightingRequestEvent]] as its span is closed. */
-    def withOutcome(outcome: QueueWaitOutcome, reason: String = ""): ContextTraceEvent => Option[ContextTraceEvent] = 
+    def withOutcome(outcome: QueueWaitOutcome, reason: String = ""): ContextTraceEvent => Option[ContextTraceEvent] = {
       case e: HighlightingRequestEvent => Some(e.copy(outcome = Some(outcome), reason = Some(reason)))
       case other => Some(other)
+    }
+  }
     
 
   /**
@@ -182,4 +188,5 @@ object TriggerPhaseEvents:
   case class CompilationRequestEvent(fromId: RequestId, request: CompilationRequest, eventName: String)
     extends TriggerPhaseEvent(eventName, parentKey = Some(fromId), closeParent = true, key = Some(request.id),
       "kind" -> request.kind.toString )
+}
 

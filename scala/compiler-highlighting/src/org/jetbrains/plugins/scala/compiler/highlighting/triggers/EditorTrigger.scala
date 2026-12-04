@@ -12,7 +12,7 @@ import org.jetbrains.plugins.scala.compiler.tracing.core.events.BaseEvent
  * Compiles the file the user has just landed in, either because its editor was opened or because its tab was
  * selected.
  */
-private[highlighting] object EditorTrigger:
+private[highlighting] object EditorTrigger {
   def triggerOnFile(project: Project, virtualFile: VirtualFile, debugReason: String): Unit =
     TriggerService(project).bypass(virtualFile, s"[${virtualFile.getName}] $debugReason")
 
@@ -23,4 +23,4 @@ private[highlighting] object EditorTrigger:
         .fold(Tracing(project).instant(BaseEvent(name = s"dropped (no editor selected):$debugReason").closed())) { file =>
           triggerOnFile(project, file, debugReason)
         }
-    }
+    }}

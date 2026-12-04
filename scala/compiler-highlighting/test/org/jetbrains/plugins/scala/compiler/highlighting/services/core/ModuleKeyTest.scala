@@ -30,15 +30,16 @@ import scala.compiletime.uninitialized
  * through it, but it only does something for modules whose type id is `SHARED_SOURCES_MODULE` and which
  * carry a shared-sources-owners workspace entity. Here it is always identity.
  */
-class ModuleKeyTest extends ScalaFixtureTestCaseWithSourceFolder:
+class ModuleKeyTest extends ScalaFixtureTestCaseWithSourceFolder {
 
   /** Test source root of [[myModule]], created in addition to the `src` root added by the base class. */
   private var testRoot: VirtualFile = uninitialized
 
-  override protected def setUp(): Unit =
+  override protected def setUp(): Unit = {
     super.setUp()
     testRoot = inWriteAction(getBaseDir.createChildDirectory(this, "testSrc"))
     PsiTestUtil.addSourceRoot(myModule, testRoot, JavaSourceRootType.TEST_SOURCE)
+  }
 
   /** Temp directory outside the project, deleted in [[tearDown]]. */
   private var outsideTempDir: Path = uninitialized
@@ -54,7 +55,7 @@ class ModuleKeyTest extends ScalaFixtureTestCaseWithSourceFolder:
   }
 
   @Test
-  def testOfVirtualFile_productionScope(): Unit =
+  def testOfVirtualFile_productionScope(): Unit = {
     val file = addFileToProjectSources("ProductionFile.scala", "class ProductionFile")
 
     assertEquals(
@@ -62,9 +63,10 @@ class ModuleKeyTest extends ScalaFixtureTestCaseWithSourceFolder:
       Some(ModuleKey(myModule, SourceScope.Production)),
       ModuleKey.of(getProject, file)
     )
+  }
 
   @Test
-  def testOfVirtualFile_testScope(): Unit =
+  def testOfVirtualFile_testScope(): Unit = {
     val file = addFileToTestSources("TestFile.scala", "class TestFile")
 
     assertEquals(
@@ -72,9 +74,10 @@ class ModuleKeyTest extends ScalaFixtureTestCaseWithSourceFolder:
       Some(ModuleKey(myModule, SourceScope.Test)),
       ModuleKey.of(getProject, file)
     )
+  }
 
   @Test
-  def testOfVirtualFile_inContentRootButNotInSourceRoot(): Unit =
+  def testOfVirtualFile_inContentRootButNotInSourceRoot(): Unit = {
     val (otherModule, otherModuleRoot) = createJavaModule("moduleWithoutSourceRoots")
     // The content root itself is not a source root, so the file is inside the module but outside any scope.
     val file = VfsTestUtil.createFile(otherModuleRoot, "Loose.scala", "class Loose")
@@ -84,6 +87,7 @@ class ModuleKeyTest extends ScalaFixtureTestCaseWithSourceFolder:
       Some(ModuleKey(otherModule, SourceScope.Production)),
       ModuleKey.of(getProject, file)
     )
+  }
 
   @Test
   def testOfVirtualFile_directory(): Unit =
@@ -94,7 +98,7 @@ class ModuleKeyTest extends ScalaFixtureTestCaseWithSourceFolder:
     )
 
   @Test
-  def testOfVirtualFile_outsideAnyModule_returnsNone(): Unit =
+  def testOfVirtualFile_outsideAnyModule_returnsNone(): Unit = {
     // A real temp directory, not `getBaseDir.getParent`: the latter is the shared test temp root and
     // leaks files between runs.
     outsideTempDir = Files.createTempDirectory("moduleKeyTest-outside")
@@ -107,9 +111,10 @@ class ModuleKeyTest extends ScalaFixtureTestCaseWithSourceFolder:
       None,
       ModuleKey.of(getProject, file)
     )
+  }
 
   @Test
-  def testOfFileCompilationScope_production(): Unit =
+  def testOfFileCompilationScope_production(): Unit = {
     val file = addFileToProjectSources("ProductionFile.scala", "class ProductionFile")
     val scope = fileCompilationScope(file, myModule, SourceScope.Production)
 
@@ -117,9 +122,10 @@ class ModuleKeyTest extends ScalaFixtureTestCaseWithSourceFolder:
       ModuleKey(myModule, SourceScope.Production),
       ModuleKey.of(scope)
     )
+  }
 
   @Test
-  def testOfFileCompilationScope_test(): Unit =
+  def testOfFileCompilationScope_test(): Unit = {
     val file = addFileToTestSources("TestFile.scala", "class TestFile")
     val scope = fileCompilationScope(file, myModule, SourceScope.Test)
 
@@ -128,6 +134,7 @@ class ModuleKeyTest extends ScalaFixtureTestCaseWithSourceFolder:
       ModuleKey(myModule, SourceScope.Test),
       ModuleKey.of(scope)
     )
+  }
 
   /**
    * Builds a scope the way the highlighting triggers do.
@@ -136,15 +143,16 @@ class ModuleKeyTest extends ScalaFixtureTestCaseWithSourceFolder:
    * PSI file are resolved from the real file anyway so the fixture breaks if the scope shape changes.
    */
   private def fileCompilationScope(file: VirtualFile, module: Module, sourceScope: SourceScope): FileCompilationScope =
-    inReadAction:
+    inReadAction {
       val psiFile = PsiManager.getInstance(getProject).findFile(file)
       assertNotNull(s"no PSI file for ${file.getName}", psiFile)
       val document = FileDocumentManager.getInstance.getDocument(file)
       assertNotNull(s"no document for ${file.getName}", document)
       FileCompilationScope(file, module, sourceScope, document, psiFile)
+    }
 
   @Test
-  def testOfCompilationUnitId_byIntellijModuleName(): Unit =
+  def testOfCompilationUnitId_byIntellijModuleName(): Unit = {
     // Give the module a display name that differs from its IntelliJ name, otherwise this test would
     // resolve through the display-name branch and never reach `findModuleByName`.
     DisplayModuleName.getInstance(myModule).setName("some-unrelated-display-name")
@@ -155,9 +163,10 @@ class ModuleKeyTest extends ScalaFixtureTestCaseWithSourceFolder:
       Some(ModuleKey(myModule, SourceScope.Production)),
       ModuleKey.of(getProject, unitId)
     )
+  }
 
   @Test
-  def testOfCompilationUnitId_testScope(): Unit =
+  def testOfCompilationUnitId_testScope(): Unit = {
     val unitId = CompilationUnitId(moduleId = myModule.getName, testScope = true)
 
     assertEquals(
@@ -165,9 +174,10 @@ class ModuleKeyTest extends ScalaFixtureTestCaseWithSourceFolder:
       Some(ModuleKey(myModule, SourceScope.Test)),
       ModuleKey.of(getProject, unitId)
     )
+  }
 
   @Test
-  def testOfCompilationUnitId_bySbtDisplayModuleName(): Unit =
+  def testOfCompilationUnitId_bySbtDisplayModuleName(): Unit = {
     val (secondModule, _) = createJavaModule("secondModule")
     val sbtDisplayName = "sbt-display-name-for-module"
     DisplayModuleName.getInstance(secondModule).setName(sbtDisplayName)
@@ -179,9 +189,10 @@ class ModuleKeyTest extends ScalaFixtureTestCaseWithSourceFolder:
       Some(ModuleKey(secondModule, SourceScope.Production)),
       ModuleKey.of(getProject, unitId)
     )
+  }
 
   @Test
-  def testOfCompilationUnitId_displayNameWinsOverIntellijName(): Unit =
+  def testOfCompilationUnitId_displayNameWinsOverIntellijName(): Unit = {
     // `alpha` is displayed as `beta`, while a different module is actually *named* `beta`.
     val (alpha, _) = createJavaModule("alpha")
     val (beta, _) = createJavaModule("beta")
@@ -196,9 +207,10 @@ class ModuleKeyTest extends ScalaFixtureTestCaseWithSourceFolder:
       Some(ModuleKey(alpha, SourceScope.Production)),
       ModuleKey.of(getProject, unitId)
     )
+  }
 
   @Test
-  def testOfCompilationUnitId_unknownModule_returnsNone(): Unit =
+  def testOfCompilationUnitId_unknownModule_returnsNone(): Unit = {
     val unitId = CompilationUnitId(moduleId = "nonExistentModule", testScope = false)
 
     assertEquals(
@@ -206,6 +218,7 @@ class ModuleKeyTest extends ScalaFixtureTestCaseWithSourceFolder:
       None,
       ModuleKey.of(getProject, unitId)
     )
+  }
 
   @Test
   private def addFileToTestSources(relativePath: String, text: String): VirtualFile =
@@ -214,7 +227,7 @@ class ModuleKeyTest extends ScalaFixtureTestCaseWithSourceFolder:
   /**
    * Creates an additional module with `moduleRoot` as its content root.
    */
-  private def createJavaModule(name: String): (Module, VirtualFile) =
+  private def createJavaModule(name: String): (Module, VirtualFile) = {
     val moduleRoot = inWriteAction(getBaseDir.createChildDirectory(this, name))
     val module = PsiTestUtil.addModule(
       getProject,
@@ -223,3 +236,5 @@ class ModuleKeyTest extends ScalaFixtureTestCaseWithSourceFolder:
       moduleRoot
     )
     (module, moduleRoot)
+  }
+}

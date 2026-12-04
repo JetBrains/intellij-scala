@@ -12,11 +12,13 @@ import com.intellij.util.messages.Topic
  *
  * @note Listeners run on the thread that changed the state; they must not assume the UI thread.
  */
-private[highlighting] trait BlockedTargetsListener:
+private[highlighting] trait BlockedTargetsListener {
   def blockedChanged(): Unit
+}
 
-private[highlighting] object BlockedTargetsListener:
+private[highlighting] object BlockedTargetsListener {
   val topic: Topic[BlockedTargetsListener] = new Topic(
     "compiler highlighting blocked targets changed",
     classOf[BlockedTargetsListener]
   )
+}

@@ -21,7 +21,7 @@ case class DocumentRequest(
   project,
   Map(scope.virtualFile -> scope.document),
   requestId
-):
+) {
 
   override def kind: CompilationKind =
     if (DocumentCompiler.useInMemoryFile) CompilationKind.InMemoryDocument else CompilationKind.Document
@@ -29,7 +29,7 @@ case class DocumentRequest(
   /** Whether [[execute]] blocks until compilation finishes. Overridden by the fire-and-forget post-build variant. */
   protected def awaitCompletion: Boolean = true
 
-  override private[services] def execute(): Unit =
+  override private[services] def execute(): Unit = {
     val FileCompilationScope(virtualFile, module, sourceScope, document, _) = scope
     CompilationUtils.prepareCompilation(project, id, closeParent, awaitCompletion) {
       CompilationUtils.performCompilation(project, id, reportedDocumentVersions, delayIndicator = true, refreshVfs = false) { client =>
@@ -59,6 +59,7 @@ case class DocumentRequest(
         }
       }
     }
+  }
 
   /**
    * The text this compilation compiles: the document as it is in memory, which is what the document compiler reads.
@@ -66,4 +67,4 @@ case class DocumentRequest(
   private def reportedDocumentVersions: SerializableMap[CanonicalPath, Long] =
     documentVersions.map { case (_, DocumentVersion(path, version)) =>
       path -> version
-    }.to(HashMap.mapFactory[CanonicalPath, Long])
+    }.to(HashMap.mapFactory[CanonicalPath, Long])}

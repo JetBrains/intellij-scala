@@ -19,7 +19,7 @@ import org.junit.runners.JUnit4
  * highlighting is on.
  */
 @RunWith(classOf[JUnit4])
-class MillBuildFilesHighlightingModeTest extends CompilationStateWritesTestBase:
+class MillBuildFilesHighlightingModeTest extends CompilationStateWritesTestBase {
 
   override protected def supportedIn(version: ScalaVersion): Boolean = version >= LatestScalaVersions.Scala_3
 
@@ -45,7 +45,9 @@ class MillBuildFilesHighlightingModeTest extends CompilationStateWritesTestBase:
     }
 
   @Test
-  def testScalaSourcesKeepCompilerHighlighting(): Unit =
+  def testScalaSourcesKeepCompilerHighlighting(): Unit = {
     val file = inSources("Regular.scala", "class Regular")
     assertTrue(compilerHighlightingFor(file))
     assertFalse("the annotator leaves types to the compiler", annotatorChecksTypesIn(file))
+  }
+}

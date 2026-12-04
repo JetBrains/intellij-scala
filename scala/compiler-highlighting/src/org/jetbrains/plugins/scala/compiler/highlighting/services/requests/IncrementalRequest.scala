@@ -114,9 +114,10 @@ abstract class IncrementalRequest(
    */
   protected def compilationSucceeded(token: CompilationToken,
                                      scopes: Map[VirtualFile, FileCompilationScope],
-                                     covered: Set[VirtualFile]): Unit =
+                                     covered: Set[VirtualFile]): Unit = {
     if (Log.isDebugEnabled) Log.debug(s"Compilation succeeded for modules:${scopes.map(_._2.module.getName)}")
     logic.compilationSucceeded(token, scopes.values.map(ModuleKey.of).toSet, covered)
+  }
 
   /**
    * Records that the compiler reported errors, so this request's scope stops being carried into later ones.
@@ -134,7 +135,7 @@ abstract class IncrementalRequest(
   protected def compilationFailed(token: CompilationToken,
                                   scopes: Map[VirtualFile, FileCompilationScope],
                                   covered: Set[VirtualFile],
-                                  errored: Set[VirtualFile]): Unit =
+                                  errored: Set[VirtualFile]): Unit = {
     if (Log.isDebugEnabled) Log.debug(s"Compilation failed for files: ${covered.map(_.getPresentableName)}")
     val failure = ReadAction
       .nonBlocking[FailedCompilation](() =>
@@ -148,6 +149,7 @@ abstract class IncrementalRequest(
       .expireWhen(() => project.isDisposed)
       .executeSynchronously()
     logic.compilationFailed(token, failure)
+  }
 
   /**
    * The sources a compilation reported compiling, as virtual files.

@@ -22,19 +22,20 @@ import org.junit.{Before, Test}
 import scala.compiletime.uninitialized
 
 @RunWith(classOf[JUnit4])
-class HighlightingPlanRuntimeTest extends CompilationStateWritesTestBase:
+class HighlightingPlanRuntimeTest extends CompilationStateWritesTestBase {
 
   private var runtime: HighlightingPlanRuntime = uninitialized
 
-  override def setUp(): Unit =
+  override def setUp(): Unit = {
     super.setUp()
     runtime = HighlightingPlanRuntime(getProject)
+  }
 
   @Before
   def testEdt():Unit = ApplicationManager.getApplication.assertIsDispatchThread()
 
   @Test
-  def testInputsFor_IdentifiesWorksheetsAndScalaFilesCorrectly(): Unit =
+  def testInputsFor_IdentifiesWorksheetsAndScalaFilesCorrectly(): Unit = {
     val scalaFile = inSources("Code.scala", "class Code")
     val worksheetFile = inSources("Script.sc", "println(1)")
 
@@ -55,9 +56,10 @@ class HighlightingPlanRuntimeTest extends CompilationStateWritesTestBase:
     val worksheetInput = inputs.find(_.request.file == worksheetFile).get
     assertTrue("Worksheet file should be identified as a worksheet", worksheetInput.isWorksheet)
     assertEquals(ModuleKey.of(getProject, worksheetFile), worksheetInput.target)
+  }
 
   @Test
-  def testBuild_DocumentWork_CreatesDocumentRequest(): Unit =
+  def testBuild_DocumentWork_CreatesDocumentRequest(): Unit = {
     val scalaFile = inSources("Code.scala", "class Code")
     myFixture.openFileInEditor(scalaFile) // Ensures document exists
 
@@ -70,9 +72,10 @@ class HighlightingPlanRuntimeTest extends CompilationStateWritesTestBase:
     assertTrue("Should build a DocumentRequest", request.collectFirst{
       case v:DocumentRequest => v
     }.isDefined)
+  }
 
   @Test
-  def testBuild_WorksheetWork_CreatesWorksheetRequest(): Unit =
+  def testBuild_WorksheetWork_CreatesWorksheetRequest(): Unit = {
     val worksheetFile = inSources("Script.sc", "println(1)")
     myFixture.openFileInEditor(worksheetFile)
 
@@ -84,9 +87,10 @@ class HighlightingPlanRuntimeTest extends CompilationStateWritesTestBase:
 
     assertTrue("Should build a WorksheetRequest", request.exists(_.is[WorksheetRequest]))
     assertTrue(request.get.asInstanceOf[WorksheetRequest].isFirstTimeHighlighting)
+  }
 
   @Test
-  def testBuild_IncrementalWork_DelegatesToBuildManagerIfMakeOnSaveIsEnabled(): Unit =
+  def testBuild_IncrementalWork_DelegatesToBuildManagerIfMakeOnSaveIsEnabled(): Unit = {
     val scalaFile = inSources("Code.scala", "class Code")
     val req = createDummyRequest(scalaFile, RequestId(1, 123))
     val input = runtime.inputsFor(Seq(req)).toList
@@ -95,7 +99,7 @@ class HighlightingPlanRuntimeTest extends CompilationStateWritesTestBase:
     val config = CompilerWorkspaceConfiguration.getInstance(getProject)
     val originalSetting = config.MAKE_PROJECT_ON_SAVE
 
-    try
+    try {
       // MAKE_PROJECT_ON_SAVE = true -> Hands off to BuildManager, returns None
       config.MAKE_PROJECT_ON_SAVE = true
       assertTrue("Should return None when MAKE_PROJECT_ON_SAVE is active", runtime.build(work).isEmpty)
@@ -104,11 +108,13 @@ class HighlightingPlanRuntimeTest extends CompilationStateWritesTestBase:
       config.MAKE_PROJECT_ON_SAVE = false
       val request = runtime.build(work)
       assertTrue("Should return a CompilationRequest when MAKE_PROJECT_ON_SAVE is false", request.isDefined)
+    }
     finally
       config.MAKE_PROJECT_ON_SAVE = originalSetting
+  }
 
   @Test
-  def testReadiness_ReturnsNotReadyWhenInDumbMode(): Unit =
+  def testReadiness_ReturnsNotReadyWhenInDumbMode(): Unit = {
     val scalaFile = inSources("Code.scala", "class Code")
     myFixture.openFileInEditor(scalaFile)
 
@@ -122,9 +128,10 @@ class HighlightingPlanRuntimeTest extends CompilationStateWritesTestBase:
         assertEquals(RequestState.NotReady, runtime.readiness(work))
       }
     )
+  }
 
   @Test
-  def testReadiness_ReturnsNotReadyWhenTemplateIsActive(): Unit =
+  def testReadiness_ReturnsNotReadyWhenTemplateIsActive(): Unit = {
     val scalaFile = inSources("Code.scala", "class Code")
     myFixture.openFileInEditor(scalaFile)
 
@@ -143,9 +150,10 @@ class HighlightingPlanRuntimeTest extends CompilationStateWritesTestBase:
 
     assertNotNull(manager.getActiveTemplate(editor))
     assertEquals(RequestState.NotReady, runtime.readiness(work))
+  }
 
   @Test
-  def testReadiness_ReturnsNotReadyWhenLookupIsOpen(): Unit =
+  def testReadiness_ReturnsNotReadyWhenLookupIsOpen(): Unit = {
     val scalaFile = inSources("Code.scala", "class Code")
     myFixture.openFileInEditor(scalaFile)
 
@@ -164,17 +172,20 @@ class HighlightingPlanRuntimeTest extends CompilationStateWritesTestBase:
       .createLookup(editor, items.toArray, "", new LookupArranger.DefaultArranger())
       .asInstanceOf[LookupImpl]
 
-    try
+    try {
       lookup.showLookup()
 
       assertNotNull(LookupManager.getActiveLookup(editor))
       assertEquals(RequestState.NotReady, runtime.readiness(work))
+    }
     finally
       LookupManager.hideActiveLookup(getProject)
+  }
 
   private def createDummyRequest(vFile: VirtualFile, reqId: RequestId): HighlightingRequest =
-    new HighlightingRequest:
+    new HighlightingRequest {
       override val file: VirtualFile = vFile
       override val sequence: Long = 1
       override val id: RequestId = reqId
-      override val debugReason: String = "test"
+      override val debugReason: String = "test"    }
+}

@@ -17,11 +17,11 @@ import org.junit.runners.JUnit4
 import scala.compiletime.uninitialized
 
 @RunWith(classOf[JUnit4])
-final class TemplateListenerTest extends CompilationStateWritesTestBase:
+final class TemplateListenerTest extends CompilationStateWritesTestBase {
 
   private var spyTriggerService: SpyTriggerService = uninitialized
 
-  override def setUp(): Unit =
+  override def setUp(): Unit = {
     super.setUp()
 
     TemplateManagerImpl.setTemplateTesting(getTestRootDisposable)
@@ -38,6 +38,7 @@ final class TemplateListenerTest extends CompilationStateWritesTestBase:
       spyTriggerService,
       TriggerService(getProject)
     )
+  }
 
   @Test
   def testSchedulesHighlightingWhenTemplateFinishes(): Unit =
@@ -46,8 +47,9 @@ final class TemplateListenerTest extends CompilationStateWritesTestBase:
 
       WriteCommandAction.runWriteCommandAction(
         getProject,
-        new Runnable:
+        new Runnable {
           override def run(): Unit = state.gotoEnd(false)
+        }
       )
 
       assertTrue(
@@ -67,7 +69,7 @@ final class TemplateListenerTest extends CompilationStateWritesTestBase:
       )
     }
 
-  private def startTemplate(): (TemplateState, VirtualFile) =
+  private def startTemplate(): (TemplateState, VirtualFile) = {
     val file = inSources("Code.scala", "class Code")
     myFixture.openFileInEditor(file)
 
@@ -88,4 +90,6 @@ final class TemplateListenerTest extends CompilationStateWritesTestBase:
     )
 
     state -> file
+  }
+}
 

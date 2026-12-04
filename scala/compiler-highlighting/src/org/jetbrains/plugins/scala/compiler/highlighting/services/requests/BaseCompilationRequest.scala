@@ -12,17 +12,18 @@ abstract class BaseCompilationRequest(
   project: Project,
   val originFiles: Map[VirtualFile, Document],
   val id: RequestId
-) extends CompilationRequest:
+) extends CompilationRequest {
 
   protected val Log: Logger = Logger.getInstance(classOf[CompilationRequest])
   
   override final val documentVersions: Map[VirtualFile, DocumentVersion] =
     originFiles.map { case (vf, doc) => vf -> DocumentUtil.documentVersion(vf, doc) }
 
-  override def isReadyForExecution: RequestState =
+  override def isReadyForExecution: RequestState = {
     if (isExpired) return RequestState.Expired
     if (DumbService.isDumb(project)) return RequestState.NotReady
       canDocumentsBeCompiled
+  }
   
   /**
    * A scope is worth compiling as long as one of its files can show the result.
@@ -32,11 +33,12 @@ abstract class BaseCompilationRequest(
    * whole request for it would drop the compilation that was supposed to build it, leaving it unbuilt and
    * every later scope containing it — and expiring for the same reason.
    */
-  private def canDocumentsBeCompiled: RequestState = 
+  private def canDocumentsBeCompiled: RequestState = {
     val states = originFiles.valuesIterator.map(canDocumentBeCompiled(project, _)).toSet
     if (states.forall(_ == RequestState.Expired)) RequestState.Expired
     else if (states.contains(RequestState.NotReady)) RequestState.NotReady
     else RequestState.Ready
+  }
   
   private def isExpired: Boolean =
     originFiles.keys.exists(!_.isValid) ||
@@ -46,4 +48,4 @@ abstract class BaseCompilationRequest(
       }
       
   protected def canDocumentBeCompiled(project: Project, document: Document): RequestState =
-    RequestState.of(project, document)
+    RequestState.of(project, document)}

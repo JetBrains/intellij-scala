@@ -17,7 +17,7 @@ import org.jetbrains.sbt.project.settings.DisplayModuleName
  */
 final case class ModuleKey(module: Module, sourceScope: SourceScope)
 
-object ModuleKey:
+object ModuleKey {
 
   /**
    * The build target `virtualFile` belongs to, or `None` when it belongs to no module.
@@ -47,4 +47,4 @@ object ModuleKey:
       .orElse(Option(manager.findModuleByName(unitId.moduleId)))
       .map(_.findRepresentativeModuleForSharedSourceModuleOrSelf)
       .map(ModuleKey(_, if (unitId.testScope) SourceScope.Test else SourceScope.Production))
-  }
+  }}

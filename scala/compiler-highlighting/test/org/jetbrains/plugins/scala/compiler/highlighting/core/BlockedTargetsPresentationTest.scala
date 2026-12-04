@@ -7,7 +7,7 @@ import org.junit.jupiter.api.{Tag, Test}
 
 /** How [[BlockedTargetsPresentation]] names blockers, given each one's full name and sbt project name. */
 @Tag(CompilerHighlightingCoreTest)
-class BlockedTargetsPresentationTest:
+class BlockedTargetsPresentationTest {
 
   @Test
   def blockersAreShownByTheirSbtProjectName(): Unit =
@@ -43,3 +43,4 @@ class BlockedTargetsPresentationTest:
   @Test
   def manyNamesListTheFirstTwo(): Unit =
     assertEquals((Seq("A", "B"), 8), capped(Seq.tabulate(10)(i => ('A' + i).toChar.toString)))
+}

@@ -9,9 +9,10 @@ import org.jetbrains.plugins.scala.compiler.tracing.core.events.ContextTraceEven
  *
  * Tracing is project-scoped, so this object just resolves that service for a `project` and hands back
  * its [[TracingOps]]. */
-object Tracing:
-  private object NoOpTracing:
+object Tracing {
+  private object NoOpTracing {
     lazy val ops = new NoOpTracingOps[ContextTraceEvent]
+  }
 
   def apply(project: Project): TracingOps[ContextTraceEvent] =
     if TracingConfig.isTracingEnabled
@@ -20,3 +21,4 @@ object Tracing:
 
 
   private inline def tracingFor(project: Project) = project.getService(classOf[TracingService])
+}

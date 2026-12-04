@@ -20,7 +20,7 @@ private[highlighting] class ScheduledDebouncer[K](
   delay: => FiniteDuration,
   executor: ScheduledExecutorService,
   parent: Disposable
-) extends Debouncer[K] with Disposable:
+) extends Debouncer[K] with Disposable {
 
   /** The action still waiting for each key, if any. */
   private val pending = new ConcurrentHashMap[K, Task]()
@@ -39,33 +39,38 @@ private[highlighting] class ScheduledDebouncer[K](
   
   override def cancel(key: K): Unit = Option(pending.remove(key)).foreach(_.cancel())
   
-  override def dispose(): Unit = 
+  override def dispose(): Unit = {
     disposed = true
     pending.values().forEach(_.cancel())
     pending.clear()
     executor.shutdown()
+  }
   
   /**
    * One pending invocation. It drops itself from `pending` before running, so a notification arriving afterwards
    * opens a fresh window instead of cancelling a task that has already started. A task that is cancelled after it
    * started still runs.
    */
-  private final class Task(key: K, action: () => Unit) extends Runnable:
+  private final class Task(key: K, action: () => Unit) extends Runnable {
 
     @volatile private var future: ScheduledFuture[?] = uninitialized
     private val Log = Logger.getInstance(classOf[Task])
 
-    def schedule(): Task = 
+    def schedule(): Task = {
       future = executor.schedule(this, delay.toMillis, TimeUnit.MILLISECONDS)
       this
+    }
     
-    def cancel(): Unit = 
+    def cancel(): Unit = {
       val scheduled = future
       if (scheduled ne null) {
         Log.debug(s"Debouncing for $key")
         scheduled.cancel(false)
       }
+    }
 
-    override def run(): Unit = 
+    override def run(): Unit = {
       pending.remove(key, this)
-      action()
+      action()    }
+  }
+}

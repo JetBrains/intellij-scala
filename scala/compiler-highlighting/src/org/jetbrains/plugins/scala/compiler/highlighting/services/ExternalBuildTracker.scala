@@ -17,7 +17,7 @@ import java.util.concurrent.atomic.AtomicReference
  * the end.
  */
 @Service(Array(Service.Level.PROJECT))
-final class ExternalBuildTracker(project: Project):
+final class ExternalBuildTracker(project: Project) {
 
   import ExternalBuildTracker.Session
 
@@ -35,12 +35,13 @@ final class ExternalBuildTracker(project: Project):
    * The running build is a rebuild, so it began by deleting every target's output.
    * That is a change to everything the compilers read.
    */
-  def rebuildStarted(): Unit = 
+  def rebuildStarted(): Unit = {
     val before = session.getAndUpdate(_.map(_.copy(outputsWiped = true)))
     if (before.exists(!_.outputsWiped)) {
       logic.invalidateAll()
       session.updateAndGet(_.map(_.copy(token = logic.compilationStarted(Set.empty))))
     }
+  }
   
   /**
    * The build ended. Nothing is recorded unless it ended without errors: a build that failed part way still
@@ -53,17 +54,19 @@ final class ExternalBuildTracker(project: Project):
       if (successful) logic.compilationSucceeded(finished.token, finished.targets, finished.sources)
       else logic.externalBuildFailed()
     }
+}
 
-object ExternalBuildTracker:
+object ExternalBuildTracker {
 
   private final case class Session(id: UUID,
                                    token: CompilationToken,
                                    targets: Set[ModuleKey] = Set.empty,
                                    sources: Set[VirtualFile] = Set.empty,
-                                   outputsWiped: Boolean = false):
+                                   outputsWiped: Boolean = false) {
 
     def withTarget(target: ModuleKey, compiled: Set[VirtualFile]): Session =
       copy(targets = targets + target, sources = sources ++ compiled)
+  }
   
   def apply(project: Project): ExternalBuildTracker =
-    project.getService(classOf[ExternalBuildTracker])
+    project.getService(classOf[ExternalBuildTracker])}

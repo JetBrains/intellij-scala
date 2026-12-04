@@ -5,7 +5,7 @@ import org.jetbrains.plugins.scala.compiler.highlighting.events.TriggerPhaseEven
 
 import java.util.concurrent.atomic.AtomicLong
 
-trait HighlightingRequest:
+trait HighlightingRequest {
   
   val sequence: Long
   
@@ -18,15 +18,17 @@ trait HighlightingRequest:
   
   /** The file on which the highlighting has been requested */
   val file: VirtualFile
+}
 
   
-object HighlightingRequest:
+object HighlightingRequest {
 
   given Ordering[HighlightingRequest] = Ordering.by[HighlightingRequest, Long](_.sequence).reverse
   
-  private object RequestClock:
+  private object RequestClock {
     private val sequence = new AtomicLong(0L)
     def nextTick(): Long = sequence.incrementAndGet()
+  }
   
   private case class HighlightingRequestImpl(override val id: RequestId,
                                              override val file: VirtualFile,
@@ -35,9 +37,11 @@ object HighlightingRequest:
   
   def apply(id: RequestId, file: VirtualFile, debugReason: String): HighlightingRequest = 
     HighlightingRequestImpl(id, file, debugReason, RequestClock.nextTick())
-  extension (req: HighlightingRequest)
+  extension (req: HighlightingRequest) {
     def newWithDebugReason(reason:String): HighlightingRequest = 
       HighlightingRequest(req.id, req.file, 
         if !req.debugReason.contains(reason)
           then s"${req.debugReason} $reason"
           else req.debugReason)
+  }
+}

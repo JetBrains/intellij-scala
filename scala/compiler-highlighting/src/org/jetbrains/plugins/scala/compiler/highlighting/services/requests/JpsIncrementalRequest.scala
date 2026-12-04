@@ -19,15 +19,14 @@ case class JpsIncrementalRequest(
   override val project: Project,
   override val runDocumentCompiler: Boolean = true,
   override val closeRequest: Boolean = false
-) extends IncrementalRequest(fileCompilationScopes, requestId, project, runDocumentCompiler, closeRequest):
-
+) extends IncrementalRequest(fileCompilationScopes, requestId, project, runDocumentCompiler, closeRequest) {
   override val kind: CompilationKind = CompilationKind.JPSIncremental
 
   override protected def doCompile(
     scopes: Map[VirtualFile, FileCompilationScope],
     client: CompilerEventGeneratingClient,
     scopeDocumentVersions: SerializableMap[CanonicalPath, Long]
-  ): Unit =
+  ): Unit = {
     val modules = scopes.values.map(_.module.findRepresentativeModuleForSharedSourceModuleOrSelf).toSet
     val sourceScope = mergeSourceScope(scopes)
     val token = compilationStarted(scopes)
@@ -49,11 +48,13 @@ case class JpsIncrementalRequest(
     }
 
     if (runDocumentCompiler && client.successful) {
-          DocumentCompilationTrigger.triggerDocumentCompilationInAllOpenEditors(project, "After JPS compilation", id, Some(client))
+      DocumentCompilationTrigger.triggerDocumentCompilationInAllOpenEditors(project, "After JPS compilation", id, Some(client))
     }
+  }
 
   /** Returns a new instance with updated file compilation scopes. */
   override def withScopes(scopes: Map[VirtualFile, FileCompilationScope]): IncrementalRequest =
     copy(fileCompilationScopes = scopes)
+}
 
 

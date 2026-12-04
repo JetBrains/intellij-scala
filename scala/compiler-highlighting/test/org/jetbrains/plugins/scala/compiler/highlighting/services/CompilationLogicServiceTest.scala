@@ -14,7 +14,7 @@ import java.util.concurrent.{CountDownLatch, Executors, TimeUnit}
 
 @Category(Array(classOf[CompilerHighlightingTests]))
 @RunWith(classOf[JUnit4])
-class CompilationLogicServiceTest extends CompilationStateWritesTestBase:
+class CompilationLogicServiceTest extends CompilationStateWritesTestBase {
 
   /**
    * The guard in `filesModified` is load-bearing: `modified` advances the clock before it looks at the
@@ -23,32 +23,36 @@ class CompilationLogicServiceTest extends CompilationStateWritesTestBase:
    * surviving changes are creations the VFS could not resolve to a file.
    */
   @Test
-  def testModifyingNoFilesChangesNothing(): Unit = 
+  def testModifyingNoFilesChangesNothing(): Unit = {
     markTargetBuilt(inSources("A.scala"))
     assertRecordsNothing(logic.filesModified(Set.empty))
+  }
   
   @Test
-  def testModifyingFilesWhileCompilerHighlightingIsOffChangesNothing(): Unit = 
+  def testModifyingFilesWhileCompilerHighlightingIsOffChangesNothing(): Unit = {
     val a = inSources("A.scala")
     val b = inSources("B.scala")
     markTargetBuilt(a)
     ScalaHighlightingMode.compilerHighlightingEnabledInTests = false
     assertRecordsNothing(logic.filesModified(Set(a, b)))
+  }
   
   @Test
-  def testModifyingFilesAdvancesTheClockOnce(): Unit = 
+  def testModifyingFilesAdvancesTheClockOnce(): Unit = {
     val a = inSources("A.scala")
     val b = inSources("B.scala")
     val before = state.changesEpoch
     assertRecordsModified(a, b)(logic.filesModified(Set(a, b)))
     assertEquals(before + 1, state.changesEpoch)
+  }
   
   @Test
-  def testModifyingOneFileRecordsThatFileAlone(): Unit = 
+  def testModifyingOneFileRecordsThatFileAlone(): Unit = {
     val a = inSources("A.scala")
     val before = state.changesEpoch
     assertRecordsModified(a)(logic.fileModified(a))
     assertEquals(before + 1, state.changesEpoch)
+  }
   
   /**
    * `compilationStarted` only reads. Were it ever to write, a compilation would commit against the state as
@@ -56,36 +60,40 @@ class CompilationLogicServiceTest extends CompilationStateWritesTestBase:
    * absorbed by its success.
    */
   @Test
-  def testStartingACompilationOnlyReads(): Unit = 
+  def testStartingACompilationOnlyReads(): Unit = {
     val a = inSources("A.scala")
     val before = state
     val token = logic.compilationStarted(Set(a))
     assertEquals("nothing should have been recorded", before, state)
     assertEquals(before.changesEpoch, token.epoch)
     assertEquals(Set(a), token.files)
+  }
   
   @Test
-  def testASucceededCompilationMakesItsTargetCurrent(): Unit = 
+  def testASucceededCompilationMakesItsTargetCurrent(): Unit = {
     val a = inSources("A.scala")
     markTargetBuilt(a)
     assertTrue("the built target must read as current", isCurrent(a))
+  }
   
   @Test
-  def testABuildInputChangeLeavesNoTargetCurrent(): Unit = 
+  def testABuildInputChangeLeavesNoTargetCurrent(): Unit = {
     val a = inSources("A.scala")
     markTargetBuilt(a)
     assertInvalidatesEverything(logic.buildInputChanged())
     assertFalse(isCurrent(a))
+  }
   
   @Test
-  def testInvalidatingLeavesNoTargetCurrent(): Unit = 
+  def testInvalidatingLeavesNoTargetCurrent(): Unit = {
     val a = inSources("A.scala")
     markTargetBuilt(a)
     assertInvalidatesEverything(logic.invalidateAll())
     assertFalse(isCurrent(a))
+  }
   
   @Test
-  def testConcurrentModificationsAreAllRecorded(): Unit = 
+  def testConcurrentModificationsAreAllRecorded(): Unit = {
     val files = (1 to 64).map(i => inSources(s"F$i.scala"))
     val before = state.changesEpoch
     val pool = Executors.newFixedThreadPool(8)
@@ -103,6 +111,7 @@ class CompilationLogicServiceTest extends CompilationStateWritesTestBase:
 
     assertEquals("one advance per write, none lost", before + files.size, state.changesEpoch)
     assertTrue("every file must be recorded", files.forall(state.modifiedFiles.contains))
+  }
   
   private def isCurrent(file: VirtualFile): Boolean =
-    ModuleKey.of(getProject, file).exists(target => state.compiledAt.get(target).contains(state.changesEpoch))
+    ModuleKey.of(getProject, file).exists(target => state.compiledAt.get(target).contains(state.changesEpoch))}

@@ -8,17 +8,18 @@ import scala.util.control.NonFatal
 import scala.util.{Failure, Success, Try}
 
 trait ProviderRunner[T](provider: Provider[?, T],
-                        executionFunction: T => Unit) extends TaskRunner:
+                        executionFunction: T => Unit) extends TaskRunner {
 
   @tailrec
-  private def execute(): Unit = 
+  private def execute(): Unit = {
     Log.debug("Runner waking up")
-    provider.next() match
+    provider.next() match {
       case Some(x) =>
-        val executionResult = Try:
+        val executionResult = Try {
           executionFunction(x)
+        }
 
-        executionResult match
+        executionResult match {
           case Success(_) =>
             execute()
 
@@ -33,14 +34,19 @@ trait ProviderRunner[T](provider: Provider[?, T],
           case Failure(t) =>
             Log.warn(s"Execution of compilation request $x failed because: ${getMessage(t)}")
             provider.restore(x)
+        }
             
       case None =>
         Log.debug("Runner going Idle")
+    }
+  }
 
-  private def getMessage(t: Throwable) = 
+  private def getMessage(t: Throwable) = {
     val msg = if (t.getCause != null) t.getCause.getMessage else t.getMessage
     msg
+  }
 
   override protected def task(): Runnable = () =>
     Log.debug("Runner waking up")
     execute()
+}

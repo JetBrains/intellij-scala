@@ -6,7 +6,7 @@ import org.jetbrains.plugins.scala.compiler.highlighting.services.core.Compilati
 import org.jetbrains.plugins.scala.compiler.highlighting.services.core.Planner.{Plan, PlanInput}
 import org.jetbrains.plugins.scala.compiler.highlighting.services.requests.HighlightingRequest
 
-trait Planner:
+trait Planner {
   /**
    * Decides what to do about `inputs`, most preferred first.
    *
@@ -16,9 +16,10 @@ trait Planner:
    * be two compilations that were each individually wrong.
    */
   def plan(state: CompilationState, inputs: Iterable[PlanInput]): Plan
+}
 
-object Planner:
-  def apply(): Planner = (state: CompilationState, inputs: Iterable[PlanInput]) =>
+object Planner {
+  def apply(): Planner = (state: CompilationState, inputs: Iterable[PlanInput]) => {
     val decided = inputs.map(input => input -> state.decide(input.target, input.request.file))
     val (recorded, pending) = decided.partition((input, decision) => decision.servedFromStore(input.isWorksheet))
   
@@ -26,6 +27,7 @@ object Planner:
       serveRecorded = recorded.map((input, _) => input.request),
       work = buildWork(state, pending)
     )
+  }
   
   /**
    * One file somebody wants highlighted, as the planner sees it.
@@ -37,10 +39,11 @@ object Planner:
                              target: Option[ModuleKey],
                              isWorksheet: Boolean)
   /** What kind of compilation a unit of planned work needs. */
-  enum WorkKind:
+  enum WorkKind {
     case Incremental(scope: Set[VirtualFile])
     case Document
     case Worksheet(needsModuleBuild: Boolean)
+  }
   
   /**
    * A unit of work the planner settled on, and the requests it answers for.
@@ -72,25 +75,27 @@ object Planner:
    * document answer was already out of date, and the file is inside the build's scope by construction.
    * Nothing is lost either way, since a build document-compiles the open editors when it finishes.
    */
-  private def buildWork(state: CompilationState, sources: Iterable[(PlanInput, CompilationDecision)]): Iterable[PlannedWork] =
+  private def buildWork(state: CompilationState, sources: Iterable[(PlanInput, CompilationDecision)]): Iterable[PlannedWork] = {
     val generatedRequestId = newRequestId()
     val nonWorksheetsRequests = sources.filterNot(_._1.isWorksheet)
     val incrementalOrDocument = buildIncrementalOrDocument(state, nonWorksheetsRequests, generatedRequestId)
-    val (incremental, document) = incrementalOrDocument.toList.partition { _.kind match
+    val (incremental, document) = incrementalOrDocument.toList.partition { _.kind match {
         case _: WorkKind.Incremental => true
         case _                       => false
+        }
     }
 
     val worksheet = buildWorksheet(sources, generatedRequestId)
     if incremental.isEmpty && worksheet.isEmpty
     then document
     else incremental ++ worksheet
+  }
 
   /**
    * Given a `state`, the rule states that there can be at most one file that is allowed to use the compiler.
    */
   private inline def buildIncrementalOrDocument(state: CompilationState, sources: Iterable[(PlanInput, CompilationDecision)],
-                                      id: RequestId): Option[PlannedWork] =
+                                      id: RequestId): Option[PlannedWork] = {
     val incremental = sources.collect { case (input, Incremental(_)) => input }
     val document = sources.collectFirst { case (input, Document) => input }
     if incremental.nonEmpty then {
@@ -102,6 +107,7 @@ object Planner:
       ))
     } else document.map(input =>
       PlannedWork(WorkKind.Document, ::(input, Nil), id))
+  }
 
   /**
    * A worksheet is always its own request, never folded into a build.
@@ -120,4 +126,4 @@ object Planner:
         covers = ::(input, Nil),
         id = id
       )
-    }.toList
+    }.toList}

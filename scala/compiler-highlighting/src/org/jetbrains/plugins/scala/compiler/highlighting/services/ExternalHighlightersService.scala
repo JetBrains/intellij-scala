@@ -268,8 +268,9 @@ private[highlighting] object ExternalHighlightersService {
    */
   final case class AppliedHighlightings(applied: Set[VirtualFile], stale: Set[VirtualFile])
 
-  object AppliedHighlightings:
+  object AppliedHighlightings {
     val empty: AppliedHighlightings = AppliedHighlightings(Set.empty, Set.empty)
+  }
 
   /** @param textStamp the document's modification stamp `highlightInfos` were built against */
   final case class HighlightingData(editor: Editor,

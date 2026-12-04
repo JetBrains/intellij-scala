@@ -12,14 +12,14 @@ import scala.compiletime.uninitialized
 import scala.concurrent.duration.*
 
 @Tag(CompilerHighlightingCoreTest)
-class ScheduledDebouncerTest:
+class ScheduledDebouncerTest {
 
   private var parentDisposable: Disposable = uninitialized
   private var fakeExecutor: FakeScheduledExecutor = uninitialized
   private var debouncer: ScheduledDebouncer[String] = uninitialized
 
   @BeforeEach
-  def setUp(): Unit =
+  def setUp(): Unit = {
     parentDisposable = Disposer.newDisposable("ScheduledDebouncerTest")
     fakeExecutor = new FakeScheduledExecutor()
     debouncer = new ScheduledDebouncer[String](
@@ -27,12 +27,13 @@ class ScheduledDebouncerTest:
       fakeExecutor,
       parentDisposable
     )
+  }
 
   @AfterEach
   def tearDown(): Unit = Disposer.dispose(parentDisposable)
 
   @Test
-  def testQueue_SchedulesTask(): Unit =
+  def testQueue_SchedulesTask(): Unit = {
     var executed = false
     debouncer.queue("file1.scala") {
       executed = true
@@ -44,9 +45,10 @@ class ScheduledDebouncerTest:
     // Manually run the pending task to simulate time passing instantly
     fakeExecutor.runNextTask()
     assertTrue(executed, "Task should have executed")
+  }
 
   @Test
-  def testQueue_ReplacesExistingTask_ForSameKey(): Unit =
+  def testQueue_ReplacesExistingTask_ForSameKey(): Unit = {
     var executionCount = 0
     debouncer.queue("file1.scala") { executionCount += 1 }
     debouncer.queue("file1.scala") { executionCount += 1 }
@@ -57,9 +59,10 @@ class ScheduledDebouncerTest:
 
     fakeExecutor.runNextTask()
     assertEquals(1, executionCount, "Only the final queued action should execute")
+  }
 
   @Test
-  def testQueue_MaintainsSeparateTasks_ForDifferentKeys(): Unit =
+  def testQueue_MaintainsSeparateTasks_ForDifferentKeys(): Unit = {
     var file1Executed = false
     var file2Executed = false
 
@@ -71,9 +74,10 @@ class ScheduledDebouncerTest:
     fakeExecutor.runAllTasks()
     assertTrue(file1Executed)
     assertTrue(file2Executed)
+  }
 
   @Test
-  def testDispose_ShutsDownExecutorAndCancelsPending(): Unit =
+  def testDispose_ShutsDownExecutorAndCancelsPending(): Unit = {
     var executed = false
     debouncer.queue("file1.scala") { executed = true }
     assertEquals(1, fakeExecutor.pendingTasks)
@@ -84,11 +88,14 @@ class ScheduledDebouncerTest:
     assertEquals(0, fakeExecutor.pendingTasks, "Pending tasks should be cancelled on dispose")
     fakeExecutor.runAllTasks()
     assertFalse(executed, "A cancelled task must not run")
+  }
 
   @Test
-  def testQueue_AfterDispose_SchedulesNothing(): Unit =
+  def testQueue_AfterDispose_SchedulesNothing(): Unit = {
     Disposer.dispose(parentDisposable)
 
     debouncer.queue("file1.scala") { () }
 
     assertEquals(0, fakeExecutor.pendingTasks, "Nothing should be scheduled once disposed")
+  }
+}

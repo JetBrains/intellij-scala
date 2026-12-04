@@ -12,7 +12,7 @@ import java.util.concurrent.atomic.AtomicReference
  * Owns what the plugin knows about the state of the build, and answers the one question the triggers ask:
  * what has to be compiled for a file.
  */
-class CompilationLogicService(project: Project):
+class CompilationLogicService(project: Project) {
 
   private val state = new AtomicReference(CompilationState.empty)
   /**
@@ -96,7 +96,7 @@ class CompilationLogicService(project: Project):
    */
   private[highlighting] def snapshot: CompilationState = state.get()
 
-  private def update(transition: CompilationState => CompilationState): Unit =
+  private def update(transition: CompilationState => CompilationState): Unit = {
     // The pair the winning attempt saw: a retried attempt overwrites both.
     var before, after = CompilationState.empty
     state.updateAndGet { current =>
@@ -109,8 +109,11 @@ class CompilationLogicService(project: Project):
     val targetOf: VirtualFile => Option[ModuleKey] = ModuleKey.of(project, _)
     if (before.shownBlocks(targetOf) != after.shownBlocks(targetOf) && !project.isDisposed)
       project.getMessageBus.syncPublisher(BlockedTargetsListener.topic).blockedChanged()
+  }
+}
 
-object CompilationLogicService :
+object CompilationLogicService {
   def apply(project: Project): CompilationLogicService =
     project.getService(classOf[CompilationLogicService])
+}
 

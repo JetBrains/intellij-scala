@@ -6,7 +6,7 @@ import org.junit.jupiter.api.{Nested, Tag, Test}
 
 /** The rules of [[BlockedTargets]] alone, without a [[CompilationState]]. */
 @Tag(CompilerHighlightingCoreTest)
-class BlockedTargetsTest extends CompilationStateTestBase:
+class BlockedTargetsTest extends CompilationStateTestBase {
 
   private val root = module("root")
   private val lib = module("lib")
@@ -23,7 +23,7 @@ class BlockedTargetsTest extends CompilationStateTestBase:
     BlockedTargets.empty.failed(token, failure(Set(root), blockers.toSet))
 
   @Nested
-  class Failed:
+  class Failed {
 
     @Test
     def errorsOnlyInADependencyBlockTheTarget(): Unit =
@@ -38,35 +38,40 @@ class BlockedTargetsTest extends CompilationStateTestBase:
       assertTrue(blockedBy(root, lib).blockersOf(Some(root)).isEmpty)
 
     @Test
-    def aTargetTheCompilerReachedIsNotBlocked(): Unit =
+    def aTargetTheCompilerReachedIsNotBlocked(): Unit = {
       val reached = BlockedTargets.empty.failed(token, failure(Set(root), Set(lib), reached = Set(root)))
       assertTrue(reached.blockersOf(Some(root)).isEmpty)
+    }
 
     @Test
     def aFailureWithNoErrorAgainstAnyTargetBlocksNothing(): Unit =
       assertEquals(BlockedTargets.empty, blockedBy())
 
     @Test
-    def aFailureOfSeveralTargetsRecordsNothing(): Unit =
+    def aFailureOfSeveralTargetsRecordsNothing(): Unit = {
       val several = BlockedTargets.empty.failed(token, failure(Set(root, other), Set(lib)))
       assertEquals(BlockedTargets.empty, several)
+    }
 
     @Test
-    def aFailureOfSeveralTargetsForgetsWhatWasKnownAboutThem(): Unit =
+    def aFailureOfSeveralTargetsForgetsWhatWasKnownAboutThem(): Unit = {
       val several = blockedBy(lib).failed(token, failure(Set(root, other), Set(lib)))
       assertTrue(several.blockersOf(Some(root)).isEmpty)
+    }
 
     @Test
     def aFailureOfTheTargetOnItsOwnReplacesItsBlockers(): Unit =
       assertTrue(blockedBy(lib).failed(token, failure(Set(root), Set(root))).blockersOf(Some(root)).isEmpty)
 
     @Test
-    def otherTargetsAreLeftAlone(): Unit =
+    def otherTargetsAreLeftAlone(): Unit = {
       val otherBlocked = BlockedTargets.empty.failed(token, failure(Set(other), Set(lib)))
       assertEquals(Set(lib), otherBlocked.failed(token, failure(Set(root), Set(root))).blockersOf(Some(other)))
+    }
+  }
 
   @Nested
-  class Succeeded:
+  class Succeeded {
 
     @Test
     def buildingTheTargetUnblocksIt(): Unit =
@@ -83,9 +88,10 @@ class BlockedTargetsTest extends CompilationStateTestBase:
     @Test
     def buildingAnUnrelatedTargetChangesNothing(): Unit =
       assertEquals(blockedBy(lib), blockedBy(lib).succeeded(Set(other)))
+  }
 
   @Nested
-  class CurrentBlockers:
+  class CurrentBlockers {
 
     private def modifiedAfter(edited: Map[ModuleKey, Long]): Long => Set[ModuleKey] =
       epoch => edited.collect { case (target, at) if at > epoch => target }.toSet
@@ -107,16 +113,20 @@ class BlockedTargetsTest extends CompilationStateTestBase:
       assertEquals(Set(lib), blockedBy(lib).currentBlockersOf(Some(root), modifiedAfter(Map(root -> (token.epoch + 1)))))
 
     @Test
-    def onlyTheEditedBlockerIsLeftOut(): Unit =
+    def onlyTheEditedBlockerIsLeftOut(): Unit = {
       val edited = modifiedAfter(Map(lib -> (token.epoch + 1)))
       assertEquals(Set(other), blockedBy(lib, other).currentBlockersOf(Some(root), edited))
+    }
 
     @Test
-    def anEditedBlockerIsStillRecorded(): Unit =
+    def anEditedBlockerIsStillRecorded(): Unit = {
       val edited = blockedBy(lib)
       edited.currentBlockersOf(Some(root), modifiedAfter(Map(lib -> (token.epoch + 1))))
       assertEquals(Set(lib), edited.blockersOf(Some(root)))
+    }
+  }
 
   @Test
   def aTargetOutsideEveryModuleIsNeverBlocked(): Unit =
     assertTrue(blockedBy(lib).blockersOf(None).isEmpty)
+}

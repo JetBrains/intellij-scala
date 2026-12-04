@@ -5,7 +5,7 @@ import org.jetbrains.plugins.scala.compiler.highlighting.services.HighlightingSe
 import org.jetbrains.plugins.scala.compiler.highlighting.services.requests.{CompilationRequest, HighlightingRequest}
 
 class SpyHighlightingService(project: Project)
-  extends HighlightingService:
+  extends HighlightingService {
 
   var dispatchedRequests: List[HighlightingRequest] = List.empty
   var parameterlessRequestCount: Int = 0
@@ -18,4 +18,5 @@ class SpyHighlightingService(project: Project)
 
   override def compile(request: CompilationRequest): Unit = ()
   override def dispose(): Unit = ()
+}
 

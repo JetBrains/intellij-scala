@@ -19,16 +19,17 @@ import scala.concurrent.duration.*
 private[highlighting] class RequestProvider(protected val runtime: HighlightingRuntime,
                                                   planner: Planner = Planner(),
                                                   retryAfter: FiniteDuration = 250.milliseconds) 
-  extends Provider[HighlightingRequest, RequestInfo]:
+  extends Provider[HighlightingRequest, RequestInfo] {
 
   protected val held = new AtomicReference(Map.empty[VirtualFile, HighlightingRequest])
   
   /**
    * Records that `request`'s file wants an answer, overwriting older requests for the same file.
    */
-  def add(request: HighlightingRequest): Unit =
+  def add(request: HighlightingRequest): Unit = {
     held.updateAndGet(_.updated(request.file, request))
     ()
+  }
 
   // Restoring a failed request causes an infinite loop because no successful compilation drains the queue if 
   // the compiler server is failing.
@@ -47,22 +48,25 @@ private[highlighting] class RequestProvider(protected val runtime: HighlightingR
    *
    * This function has side effect.
    */
-  def next(): Option[RequestInfo] =
+  def next(): Option[RequestInfo] = {
     // we also remove invalid files' requests here
     val requests = held.updateAndGet(_.filter((file, _) => file.isValid))
     if requests.isEmpty then None
-    else
+    else {
       val state = runtime.state
       val inputs = runtime.inputsFor(requests.values)
       val plan = planner.plan(state, inputs)
       serve(plan.serveRecorded) // some file might be served
       val request = chooseRequest(plan.work)
       request.map(removeExecutedRequests)
+    }
+  }
 
   private def serve(recorded: Iterable[HighlightingRequest]): Unit =
-    if recorded.nonEmpty then
+    if recorded.nonEmpty then {
       runtime.serveRecorded(recorded.toSet)
       val _ = take(recorded, "Request served from the store")
+    }
 
   /**
    * The first piece of work that can run and can be built.
@@ -70,9 +74,9 @@ private[highlighting] class RequestProvider(protected val runtime: HighlightingR
    * Work that builds to nothing has its files dropped all the same: they cannot be compiled, so asking
    * again would mean asking for ever.
    */
-  private def chooseRequest(work: Iterable[PlannedWork]): Option[RequestInfo] =
-    val candidates = work.flatMap: item =>
-      runtime.readiness(item) match
+  private def chooseRequest(work: Iterable[PlannedWork]): Option[RequestInfo] = {
+    val candidates = work.flatMap { item =>
+      runtime.readiness(item) match {
         case RequestState.Expired =>
           // Expired items can be safely purged immediately
           val _ = take(item.covers.map(_.request), "Request expired")
@@ -82,12 +86,17 @@ private[highlighting] class RequestProvider(protected val runtime: HighlightingR
           runtime.build(item).map(req => (item, req))
         case RequestState.NotReady =>
           Option.empty
+      }
+    }
 
-    val bestCandidate = candidates.maxByOption:
+    val bestCandidate = candidates.maxByOption {
       case (item, _) => item.covers.map(_.request.sequence).max
+    }
 
-    bestCandidate.map:
+    bestCandidate.map {
       case (item, req) =>req -> item.covers.map(_.request)
+    }
+  }
 
 
   /**
@@ -96,10 +105,12 @@ private[highlighting] class RequestProvider(protected val runtime: HighlightingR
    * An entry is only removed while it still holds the identity the plan was built from, so a trigger that
    * arrived after the plan was made survives and is answered on the next pull.
    */
-  protected def take(covers: Iterable[HighlightingRequest], reason: String = ""): Seq[HighlightingRequest] =
-    val previous = held.getAndUpdate: current =>
+  protected def take(covers: Iterable[HighlightingRequest], reason: String = ""): Seq[HighlightingRequest] = {
+    val previous = held.getAndUpdate { current =>
       current -- covers.collect { case req if current.get(req.file).exists(_.id == req.id) => req.file }
+    }
     covers.flatMap(req => previous.get(req.file).filter(_.id == req.id)).toSeq
+  }
 
   /**
    *  We must remove the highlighting requests contained in this `RequestInfo`, since they will be executed by the
@@ -107,7 +118,8 @@ private[highlighting] class RequestProvider(protected val runtime: HighlightingR
    *  for that file, after the RequestInfo was created. This means that a new request for a file arrived after
    *  we took the state snapshot. This is a very short time interval; we expect this to happen very rarely.
    */
-  protected def removeExecutedRequests(requestInfo: RequestInfo): RequestInfo =
+  protected def removeExecutedRequests(requestInfo: RequestInfo): RequestInfo = {
     val (compilationRequest, highlightingRequests) = requestInfo
     val answered = take(highlightingRequests, "Highlighting request executed")
-    compilationRequest -> answered
+    compilationRequest -> answered  }
+}

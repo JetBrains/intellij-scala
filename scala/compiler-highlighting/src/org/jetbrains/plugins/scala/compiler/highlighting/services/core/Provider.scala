@@ -17,7 +17,7 @@ import com.intellij.openapi.Disposable
  * @tparam I the type of elements to be accumulated (the input)
  * @tparam O the type of elements to be provided (the output)
  */
-trait Provider[I, O] extends Disposable:
+trait Provider[I, O] extends Disposable {
 
   /**
    * Accumulates a new element into the provider.
@@ -50,4 +50,4 @@ trait Provider[I, O] extends Disposable:
    *
    * @param x the element to restore to the provider
    */
-  def restore(x: O): Unit
+  def restore(x: O): Unit}

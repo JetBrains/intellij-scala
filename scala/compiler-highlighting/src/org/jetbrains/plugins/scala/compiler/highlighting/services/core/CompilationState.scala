@@ -29,7 +29,7 @@ final case class CompilationState(
   failedTargets: Set[ModuleKey],
   coveredFiles: Set[VirtualFile],
   blocked: BlockedTargets
-):
+) {
   /** The set of modified files that have not yet been successfully built. */
   def modifiedFiles: Set[VirtualFile] = modifiedAt.keySet
 
@@ -41,14 +41,15 @@ final case class CompilationState(
     s"\n failedTargets: $failedTargets" +
     s"\n coveredFiles: ${coveredFiles.map(_.getPresentableName).mkString(",")}" +
     s"\n blocked: $blocked"
+}
 
-object CompilationState:
+object CompilationState {
 
   /** The initial state where no files are built or relied upon. */
   val empty: CompilationState = CompilationState(0L, 0L, 0L, Map.empty, Map.empty, Set.empty, Set.empty, Set.empty,
     BlockedTargets.empty)
 
-  extension (state: CompilationState)
+  extension (state: CompilationState) {
 
     /**
      * Records modifications to the specified files, advancing the change epoch and marking them as unbuilt.
@@ -56,7 +57,7 @@ object CompilationState:
      *
      * What is known about blocked targets is kept: an edit says nothing new about what blocked them.
      */
-    def modified(files: Set[VirtualFile]): CompilationState =
+    def modified(files: Set[VirtualFile]): CompilationState = {
       val epoch = state.changesEpoch + 1
       state.copy(
         changesEpoch = epoch,
@@ -64,6 +65,7 @@ object CompilationState:
         failedFiles = state.failedFiles -- files,
         failedTargets = Set.empty
       )
+    }
 
     /**
      * Invalidates all compilation outputs due to fundamental project changes (e.g., roots, libraries, or SDK).
@@ -115,7 +117,7 @@ object CompilationState:
      * Which targets were blocked by errors in others is recorded whatever changed since dispatch: it is a fact
      * about the compilation that ran, see [[BlockedTargets.failed]].
      */
-    def failed(token: CompilationToken, failure: FailedCompilation): CompilationState =
+    def failed(token: CompilationToken, failure: FailedCompilation): CompilationState = {
       val targets = failure.requestedTargets
       val unchangedSinceDispatch = token.epoch == state.changesEpoch
       val newFailedTargets =
@@ -128,6 +130,7 @@ object CompilationState:
         coveredFiles = failure.covered.filter(_.isValid),
         blocked = state.blocked.failed(token, failure)
       )
+    }
 
     /**
      * The targets that blocked the last failed compilation of `target` and may still be blocking it, which is
@@ -159,12 +162,13 @@ object CompilationState:
 
     /** Determines the required compilation strategy to obtain up-to-date diagnostics for a specific file. */
     def decide(target: Option[ModuleKey], file: VirtualFile): CompilationDecision =
-      (target, file) match
+      (target, file) match {
         case (t, _) if state.isClean(t) => UpToDate
         case (_, f) if state.isRecorded(f) => Recorded
         case (t, _) if t.exists(state.failedTargets.contains) => UpToDate
         case (t, f) if state.isDocumentCompilable(t, f) => Document
         case (_, f) => Incremental(state.incrementalScope(Set(f)))
+      }
 
     /** Checks if the target is fully up to date with no modified files in the project. */
     private def isClean(target: Option[ModuleKey]): Boolean =
@@ -195,4 +199,5 @@ object CompilationState:
 
     /** Determines if a file can be compiled via the document compiler. */
     private def isDocumentCompilable(target: Option[ModuleKey], file: VirtualFile): Boolean =
-      target.flatMap(state.compiledAt.get).contains(state.lastBuildEpoch) && state.modifiedFiles == Set(file)
+      target.flatMap(state.compiledAt.get).contains(state.lastBuildEpoch) && state.modifiedFiles == Set(file)  }
+}
