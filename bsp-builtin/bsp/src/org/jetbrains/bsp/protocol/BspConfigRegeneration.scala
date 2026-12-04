@@ -105,9 +105,10 @@ private[protocol] object BspConfigRegeneration {
     val hashChanged = beforeGenerationHash != afterGenerationHash
 
     if (showNotification && hashChanged) {
-      ctx.project.foreach: project =>
+      ctx.project.foreach { project =>
         val service = BspConnectionFileNotificationService.getInstance(project)
         service.showConfigChangedNotification(base, reason)
+      }
     }
 
     Some(afterGenerationHash)

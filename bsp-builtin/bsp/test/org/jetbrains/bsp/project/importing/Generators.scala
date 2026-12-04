@@ -24,9 +24,10 @@ object Generators {
 
   private given EelDescriptor = LocalEelDescriptor.INSTANCE
 
-  given PathConstructor[Path]:
+  given PathConstructor[Path] {
     override def construct(path: Path): InterpretablePath =
       new InterpretablePath(path.toCanonicalPath.toString)
+  }
 
   implicit val gson: Gson = new GsonBuilder().setPrettyPrinting().create()
 

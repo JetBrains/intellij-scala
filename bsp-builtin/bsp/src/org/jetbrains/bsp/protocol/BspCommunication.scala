@@ -246,9 +246,10 @@ class BspCommunication private[protocol](base: Path, initialServerConfig: BspSer
    */
   private def shouldRegenerateBeforeStartup(using ctx: SessionContext): Boolean = {
     val isSettingEnabled =
-      ctx.bspProjectSettings.exists: settings =>
+      ctx.bspProjectSettings.exists { settings =>
         settings.autoRegenerateBspConfigOnServerStartup && settings.connectionFileHash != null
 
+      }
     isSettingEnabled && isScalaCliOrMill(base)
   }
 

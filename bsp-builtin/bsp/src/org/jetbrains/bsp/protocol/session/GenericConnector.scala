@@ -42,17 +42,16 @@ class GenericConnector(base: Path, compilerOutput: Path, capabilities: BspCapabi
       .withParentEnvironmentType(GeneralCommandLine.ParentEnvironmentType.CONSOLE)
       .withWorkingDirectory(base)
 
-    if isUnitTestMode then
+    if isUnitTestMode then {
       if SystemInfo.isWindows then
         // Add coursier environment variables when starting the sbt/BSP server in tests on Windows,
         // because the same issue with hanging sbt processes has been observed during project import in sbt/BSP tests.
         commandLine.withEnvironment(SbtRunner.defaultCoursierDirectoriesAsEnvVariables().asJava)
-      end if
       // In tests, BSP servers that resolve dependencies from coursier's default repositories (`ivy2Local|central`),
       // e.g. Scala CLI when it fetches Bloop, use the JetBrains Maven Central mirror instead of Maven Central,
       // to avoid HTTP Error 429 Too Many Requests in the CI (SCL-25750)
       commandLine.withEnvironment("COURSIER_REPOSITORIES", s"ivy2Local|${Resolver.JetBrainsMavenCentralMirror.root}")
-    end if
+    } // end if
 
     val process = commandLine.createProcess()
 

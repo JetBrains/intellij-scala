@@ -79,9 +79,10 @@ private[protocol] class BloopRemoteLauncherConnector(
     given scope: CoroutineScope = childScope(appCoroutineScope, "Bloop port forwarding", EmptyCoroutineContext.INSTANCE, true)
     try {
       val bspSocketRemotePort = findAvailablePort()
-      val result = for
+      val result = for {
         bloopPorts <- resolveBloopPorts(bspSocketRemotePort)
         builder    <- establishBspConnection(bloopPorts, bspSocketRemotePort)
+      }
       yield builder
 
       result.left.foreach(_ => CoroutineScopeKt.cancel(scope, null))
@@ -108,11 +109,12 @@ private[protocol] class BloopRemoteLauncherConnector(
     }
 
     resolvedPorts.flatMap { ports =>
-      writeBloopRemotePort(bloopLauncherPortDir, ports.remote) match
+      writeBloopRemotePort(bloopLauncherPortDir, ports.remote) match {
         case Right(_) => Right(ports)
         case Left(err) =>
           exitRunningBloop(config = createBloopConfig(ports, bspSocketRemotePort))
           Left(err)
+      }
     }
   }
 
@@ -173,8 +175,9 @@ private[protocol] class BloopRemoteLauncherConnector(
 
     val connection = BloopRifle.bsp(config, localBasePath, BloopRifleLogger.nop)
 
-    awaitRemoteProcess(bspSocketLocalPort, "BSP socket").map: socket =>
+    awaitRemoteProcess(bspSocketLocalPort, "BSP socket").map { socket =>
       createBuilder(socket, connection, GenericConnector.RemoteProcessPid, base, threads = None, Some(scope))
+    }
   }
 
   /**
@@ -229,10 +232,11 @@ private[protocol] class BloopRemoteLauncherConnector(
       .left.map(exc => BspSessionCreationError(BspBundle.message("bsp.protocol.bloop.remote.cannot.start.server"), exc))
       .flatMap { _ =>
         val bloopLocalPort = EelTunnels.forwardLocalPort(scope, eelTunnels, bloopRemotePort)
-        awaitRemoteProcess(bloopLocalPort, "Bloop server").map: socket =>
+        awaitRemoteProcess(bloopLocalPort, "Bloop server").map { socket =>
           socket.close()
           reporter.log(BspBundle.message("bsp.protocol.bloop.remote.server.listening", bloopRemotePort.toString))
           BloopPorts(bloopRemotePort, bloopLocalPort)
+        }
       }
   }
 
@@ -243,8 +247,9 @@ private[protocol] class BloopRemoteLauncherConnector(
       .map { classpath =>
         // It can take like 5-10 seconds to transfer, depending on the machine.
         // It might be worth checking if it is possible to download it directly inside the remote machine instead of transferring.
-        classpath.map: path =>
+        classpath.map { path =>
           EelPathUtils.transferLocalContentToRemote(path, TransferTarget.Temporary(eelDescriptor)).asLocalPath
+        }
       }
 
   /** Finds a free port on a remote machine to start the Bloop server or open a BSP socket connection. */
@@ -294,20 +299,24 @@ private[protocol] class BloopRemoteLauncherConnector(
     def pollUntilReady(): Either[BspError, Socket] =
       if indicator.exists(_.isCanceled) then
         Left(BspTaskCancelled)
-      else if System.nanoTime() >= deadline then
+      else if System.nanoTime() >= deadline then {
         val msg = BspBundle.message("bsp.protocol.bloop.remote.not.ready", description, timeout.toString)
         Left(BspSessionCreationError(msg, Exception(msg)))
-      else
+      }
+      else {
         val socket = new Socket()
-        if isReady(socket) then
+        if isReady(socket) then {
           socket.setSoTimeout(0) // Clear timeout for normal use
           reporter.log(BspBundle.message("bsp.protocol.bloop.remote.ready", description))
           Right(socket)
-        else
+        }
+        else {
           socket.close()
           reporter.log(BspBundle.message("bsp.protocol.bloop.remote.waiting.for", description))
           Thread.sleep(500)
           pollUntilReady()
+        }
+      }
 
     pollUntilReady()
   }

@@ -37,8 +37,9 @@ import scala.util.control.NonFatal
 
 private[importing] object BspResolverLogic {
 
-  private given PathConstructor[String]:
+  private given PathConstructor[String] {
     override def construct(str: String): InterpretablePath = new InterpretablePath(str)
+  }
 
   private def interpretablePathFromUri(uriString: String)(using descriptor: EelDescriptor): InterpretablePath =
     if descriptor == LocalEelDescriptor.INSTANCE then

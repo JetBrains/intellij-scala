@@ -56,9 +56,10 @@ abstract class CommandBasedBspConfigSetup(workspace: Path) extends BspConfigSetu
   /** Returns the command to run for BSP installation. */
   protected def installCommand(workspace: Path, indicator: ProgressIndicator, target: Option[ConnectionTarget]): Try[Seq[String]]
 
-  override def run(indicator: ProgressIndicator, targetConnectionFileName: Option[String])(implicit reporter: BuildReporter): Try[BuildMessages] =
+  override def run(indicator: ProgressIndicator, targetConnectionFileName: Option[String])(implicit reporter: BuildReporter): Try[BuildMessages] = {
     val target = targetConnectionFileName.flatMap(resolveConnectionTarget)
     bspInstall(workspace, indicator, target)
+  }
 
   override def run(indicator: ProgressIndicator)(implicit reporter: BuildReporter): Try[BuildMessages] =
     run(indicator, targetConnectionFileName = None)

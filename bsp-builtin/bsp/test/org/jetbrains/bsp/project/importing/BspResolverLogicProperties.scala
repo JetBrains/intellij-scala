@@ -123,7 +123,7 @@ class BspResolverLogicProperties extends Checkers {
   @Test @Ignore
   def `test projectNode`(): Unit = check(
     forAll {
-      (root: Path, moduleDescriptions: List[ModuleDescription]) =>
+      (root: Path, moduleDescriptions: List[ModuleDescription]) => {
 
         val projectRootPath = root.toString
         val projectModules = ProjectModules(moduleDescriptions, Seq.empty)
@@ -134,6 +134,7 @@ class BspResolverLogicProperties extends Checkers {
         node.getChildren.asScala.exists { node =>
           node.getData(ProjectKeys.MODULE).getLinkedExternalProjectPath == projectRootPath
         }
+      }
     }
   )
 }

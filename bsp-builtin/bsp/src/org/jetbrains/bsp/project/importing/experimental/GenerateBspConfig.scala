@@ -113,7 +113,7 @@ private[bsp] object GenerateBspConfig {
    */
   def adjustServerConfigAfterRegeneration(settings: BspProjectSettings, changes: ConnectionFileChanges): Unit =
     changes.generatedFile.foreach { generatedFile =>
-      settings.serverConfig match
+      settings.serverConfig match {
         case BspConfigFile(path) if generatedFile == path =>
           settings.connectionFileHash = null
         case BspConfigFile(_) | AutoConfig if changes.filesAfter.size == 1 =>
@@ -123,6 +123,7 @@ private[bsp] object GenerateBspConfig {
           settings.serverConfig = BspConfigFile(generatedFile)
           settings.connectionFileHash = null
         case _ =>
+      }
     }
 
   /**

@@ -376,8 +376,9 @@ object BspImportControlFactory extends NotNullFactory[BspImportControl] {
 class BspProjectImportProvider(builder: BspProjectImportBuilder)
   extends AbstractExternalProjectImportProvider(builder, BSP.ProjectSystemId) {
 
-  def this() =
+  def this() = {
     this(ProjectImportBuilder.EXTENSIONS_POINT_NAME.findExtensionOrFail(classOf[BspProjectImportBuilder]))
+  }
 
   override def canImport(fileOrDirectory: VirtualFile, project: Project): Boolean =
     BspProjectOpenProcessor.canOpenProject(fileOrDirectory) ||

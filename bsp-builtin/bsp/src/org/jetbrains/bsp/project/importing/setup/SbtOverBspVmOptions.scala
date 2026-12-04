@@ -10,9 +10,11 @@ import com.intellij.openapi.application.ApplicationManager
  * The production implementation, [[NoopSbtOverBspVmOptions]], adds no options. Tests replace the service, e.g. to make
  * sbt resolve dependencies through the JetBrains Maven Central mirror instead of Maven Central.
  */
-trait SbtOverBspVmOptions:
+trait SbtOverBspVmOptions {
   def vmOptions: Seq[String]
+}
 
-object SbtOverBspVmOptions:
+object SbtOverBspVmOptions {
   def getInstance: SbtOverBspVmOptions =
     ApplicationManager.getApplication.getService(classOf[SbtOverBspVmOptions])
+}
