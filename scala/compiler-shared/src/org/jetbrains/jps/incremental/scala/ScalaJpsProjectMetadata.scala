@@ -7,20 +7,21 @@ import spray.json.{JsValue, JsonFormat, given}
 
 import scala.jdk.CollectionConverters.CollectionHasAsScala
 
-final case class ScalaJpsProjectMetadata(modulesWithScalaSdk: Set[String], useModuleDisplayName: Boolean):
-  def asXml: Element =
+final case class ScalaJpsProjectMetadata(modulesWithScalaSdk: Set[String], useModuleDisplayName: Boolean) {
+  def asXml: Element = {
     def createModuleElement(name: String): Element =
       new Element(ModuleElement).setAttribute(NameAttribute, name)
 
     val modulesWithScalaSdkElement =
-      modulesWithScalaSdk.foldLeft(new Element(ModulesWithScalaSdkElement)): (element, name) =>
+      modulesWithScalaSdk.foldLeft(new Element(ModulesWithScalaSdkElement)) { (element, name) =>
         element.addContent(createModuleElement(name))
+      }
 
     val useModuleDisplayNameElement =
       new Element(UseModuleDisplayNameElement).setAttribute(ValueAttribute, useModuleDisplayName.toString)
 
     new Element(RootElement).addContent(modulesWithScalaSdkElement).addContent(useModuleDisplayNameElement)
-  end asXml
+  } // end asXml
 
   def asJson: JsValue =
     summon[JsonFormat[ScalaJpsProjectMetadata]].write(this)
@@ -29,12 +30,13 @@ final case class ScalaJpsProjectMetadata(modulesWithScalaSdk: Set[String], useMo
    * To be used when serializing project metadata to be sent as arguments to the JPS build process.
    */
   def asCompactJsonString: String = asJson.compactPrint
+}
 
-object ScalaJpsProjectMetadata:
+object ScalaJpsProjectMetadata {
   def empty: ScalaJpsProjectMetadata =
     ScalaJpsProjectMetadata(modulesWithScalaSdk = Set.empty, useModuleDisplayName = false)
 
-  def parseXml(rootElement: Element): Option[ScalaJpsProjectMetadata] =
+  def parseXml(rootElement: Element): Option[ScalaJpsProjectMetadata] = {
     if (rootElement.getName != RootElement) return None
 
     val modulesWithScalaSdkElement = rootElement.getChild(ModulesWithScalaSdkElement)
@@ -52,7 +54,7 @@ object ScalaJpsProjectMetadata:
     val useModuleDisplayName = attributeValue.toBooleanOption.getOrElse(false)
 
     Some(ScalaJpsProjectMetadata(modulesWithScalaSdk, useModuleDisplayName))
-  end parseXml
+  } // end parseXml
 
   private given JsonFormat[ScalaJpsProjectMetadata] = jsonFormat2(ScalaJpsProjectMetadata.apply)
 
@@ -64,3 +66,4 @@ object ScalaJpsProjectMetadata:
    */
   def parseCompactJsonString(json: String): ScalaJpsProjectMetadata =
     parseJson(json.parseJson)
+}
