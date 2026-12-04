@@ -24,10 +24,10 @@ import scala.jdk.CollectionConverters.*
 
 @ParameterizedClass
 @ArgumentsSource(classOf[TestJdkVersionArguments])
-class PolyglotMavenCompilationTest(jdkVersion: TestJdkVersion) extends ScalaMavenImporterTestBase(None):
+class PolyglotMavenCompilationTest(jdkVersion: TestJdkVersion) extends ScalaMavenImporterTestBase(None) {
 
   @Test
-  def polyglotCompilation(): Unit =
+  def polyglotCompilation(): Unit = {
     CompileServerTestUtil.registerLongRunningThreads()
 
     withCompileServerJdk { sdk =>
@@ -56,24 +56,26 @@ class PolyglotMavenCompilationTest(jdkVersion: TestJdkVersion) extends ScalaMave
         assertClassExists(compiler, "HelloWorldGreeter", module2)
       }
     }
+  }
 
   /**
    * Sets up the JDK as the project SDK and for the Scala compile server around `test`, and removes it afterwards,
    * together with the "Kotlin SDK" registered by the Kotlin Maven import. SmartJDKLoader and the Kotlin importer
    * register them in the application-level table without a disposable, so they must be removed manually.
    */
-  private def withCompileServerJdk(test: Sdk => Unit): Unit =
-    val sdk = WriteAction.computeAndWait: () =>
+  private def withCompileServerJdk(test: Sdk => Unit): Unit = {
+    val sdk = WriteAction.computeAndWait { () =>
       val sdk = SmartJDKLoader.getOrCreateJDK(jdkVersion.toProductionVersion)
       ProjectRootManager.getInstance(getProject).setProjectSdk(sdk)
       sdk
+    }
 
     val settings = ScalaCompileServerSettings.getInstance()
     settings.COMPILE_SERVER_SDK = sdk.getName
     settings.USE_DEFAULT_SDK = false
 
     try test(sdk)
-    finally
+    finally {
       settings.USE_DEFAULT_SDK = true
       settings.COMPILE_SERVER_SDK = null
       WriteAction.runAndWait { () =>
@@ -82,8 +84,10 @@ class PolyglotMavenCompilationTest(jdkVersion: TestJdkVersion) extends ScalaMave
         val kotlinSdk = jdkTable.getAllJdks.find(_.getName.contains("Kotlin SDK"))
         kotlinSdk.foreach(jdkTable.removeJdk)
       }
+    }
+  }
 
-  private def setUpTestProject(): Unit =
+  private def setUpTestProject(): Unit = {
     MavenTestFixtureFoldersKt.createProjectSubDirs(mavenTestFixture, "module1/src/main/java", "module1/src/main/kotlin", "module2/src/main/scala")
     MavenTestFixtureProjectKt.createProjectPom(mavenTestFixture,
       """<groupId>org.example</groupId>
@@ -279,23 +283,26 @@ class PolyglotMavenCompilationTest(jdkVersion: TestJdkVersion) extends ScalaMave
     MavenTestFixtureProjectKt.createProjectSubFile(mavenTestFixture, "module2/src/main/scala/HelloWorldGreeter.scala",
       """object HelloWorldGreeter extends AbstractGreeter("Hello, world!")
         |""".stripMargin)
-  end setUpTestProject
+  } // end setUpTestProject
 
   //noinspection SSBasedInspection
-  private def assertClassExists(compiler: CompilerTester, name: String, module: Module): Unit =
+  private def assertClassExists(compiler: CompilerTester, name: String, module: Module): Unit = {
     val file = compiler.findClassFile(name, module)
     assertNotNull(file, s"Could not find class file for $name")
+  }
 
-  private def findModule(name: String): Module =
+  private def findModule(name: String): Module = {
     val modules = ModuleManager.getInstance(getProject).getModules
     val m = modules.find(_.getName == name).orNull
     assertNotNull(m, s"Could not find module with name '$name'")
     m
+  }
 
-  private def withCompiler(action: CompilerTester => Unit): Unit =
+  private def withCompiler(action: CompilerTester => Unit): Unit = {
     val project = getProject
     val modules = ModuleManager.getInstance(project).getModules
     val compiler = CompilerTester(project, java.util.Arrays.asList(modules*), null, false)
     try action(compiler)
     finally compiler.tearDown()
-end PolyglotMavenCompilationTest
+  }
+} // end PolyglotMavenCompilationTest

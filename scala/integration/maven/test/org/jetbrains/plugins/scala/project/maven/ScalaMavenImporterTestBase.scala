@@ -30,7 +30,7 @@ import kotlin.coroutines.Continuation
  *                          None means use the default JDK set up by the Maven test fixture ("Maven Test JDK")
  */
 @TestApplication
-abstract class ScalaMavenImporterTestBase(projectJdkVersion: Option[LanguageLevel]):
+abstract class ScalaMavenImporterTestBase(projectJdkVersion: Option[LanguageLevel]) {
 
   /**
    * The fixture must be defined as a class member in order to be initialized (per test method, before the test)
@@ -59,19 +59,21 @@ abstract class ScalaMavenImporterTestBase(projectJdkVersion: Option[LanguageLeve
    * so it must be removed manually.
    */
   protected def withProjectJdk(test: => Unit): Unit =
-    projectJdkVersion match
+    projectJdkVersion match {
       case Some(jdkVersion) =>
-        val jdk = WriteAction.computeAndWait: () =>
+        val jdk = WriteAction.computeAndWait { () =>
           val jdk = SmartJDKLoader.getOrCreateJDK(jdkVersion)
           ProjectRootManager.getInstance(getProject).setProjectSdk(jdk)
           jdk
+        }
 
         try test
         finally WriteAction.runAndWait(() => JavaAwareProjectJdkTableImpl.getInstanceEx.removeJdk(jdk))
       case None =>
         test
+    }
 
-  private def getTestProjectDir(using testInfo: TestInfo): Path =
+  private def getTestProjectDir(using testInfo: TestInfo): Path = {
     //Replacement for the JUnit 3 getTestName(true): no test method name here starts with "test",
     //so the old value was the method name verbatim. It maps 1:1 to the testdata directory names.
     val testMethodName = testInfo.getTestMethod.get().getName
@@ -81,6 +83,7 @@ abstract class ScalaMavenImporterTestBase(projectJdkVersion: Option[LanguageLeve
       .resolve(testMethodName)
     assert(Files.exists(testDataPath), s"testdata directory not found: $testDataPath")
     testDataPath
+  }
 
   protected def getTestProjectDirVFile(using TestInfo): VirtualFile =
     LocalFileSystem.getInstance().refreshAndFindFileByNioFile(getTestProjectDir)
@@ -89,7 +92,7 @@ abstract class ScalaMavenImporterTestBase(projectJdkVersion: Option[LanguageLeve
   private def runBlockingUnit(body: Continuation[? >: kotlin.Unit] => AnyRef): Unit =
     CoroutinesKt.runBlockingMaybeCancellable[kotlin.Unit]((_, cont) => body(cont))
 
-  protected def importProjects(files: VirtualFile*): Unit =
+  protected def importProjects(files: VirtualFile*): Unit = {
     val fixture = mavenFixture.get()
 
     //1:1 port of the deprecated MavenImportingTestCase.importProjects: doImportProjectsAsync sets the original
@@ -106,9 +109,9 @@ abstract class ScalaMavenImporterTestBase(projectJdkVersion: Option[LanguageLeve
     //...unlike the old importProjects, it does not wait for indexes and project configuration, so do it here
     IndexingTestUtil.waitUntilIndexesAreReady(getProject)
     runBlockingUnit(MavenTestFixtureImportKt.awaitConfiguration(fixture, _))
-  end importProjects
+  } // end importProjects
 
-  protected def runImportingTest(expected: project)(using TestInfo): Unit =
+  protected def runImportingTest(expected: project)(using TestInfo): Unit = {
     val pomFile = getTestProjectDir.resolve("pom.xml")
 
     val pomVFile = LocalFileSystem.getInstance().refreshAndFindFileByNioFile(pomFile)
@@ -117,4 +120,5 @@ abstract class ScalaMavenImporterTestBase(projectJdkVersion: Option[LanguageLeve
     importProjects(pomVFile)
 
     ProjectStructureAssertionsFixture(getProject).assertProjectsEqual(expected)
-end ScalaMavenImporterTestBase
+  }
+} // end ScalaMavenImporterTestBase

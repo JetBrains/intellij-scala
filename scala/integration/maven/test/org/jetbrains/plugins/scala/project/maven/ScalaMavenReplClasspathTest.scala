@@ -11,10 +11,10 @@ import org.junit.jupiter.api.{Test, TestInfo}
  * Kept out of the [[ScalaMavenImporterTest]] JDK matrix because the REPL classpath does not depend on
  * the project JDK.
  */
-class ScalaMavenReplClasspathTest extends ScalaMavenImporterTestBase(None):
+class ScalaMavenReplClasspathTest extends ScalaMavenImporterTestBase(None) {
 
   @Test
-  def resolveReplClasspath_Scala37(using TestInfo): Unit =
+  def resolveReplClasspath_Scala37(using TestInfo): Unit = {
     runImportingTest(project(getProject.getName))
 
     val scalaSdk = getProject.libraries.find(_.isScalaSdk).orNull
@@ -24,9 +24,10 @@ class ScalaMavenReplClasspathTest extends ScalaMavenImporterTestBase(None):
 
     val replClasspath = properties.replClasspath
     assertEquals(ReplClasspath.Bundled, replClasspath, "The REPL classpath was not configured correctly")
+  }
 
   @Test
-  def resolveReplClasspath_Scala38(using TestInfo): Unit =
+  def resolveReplClasspath_Scala38(using TestInfo): Unit = {
     runImportingTest(project(getProject.getName))
 
     val scalaSdk = getProject.libraries.find(_.isScalaSdk).orNull
@@ -41,3 +42,5 @@ class ScalaMavenReplClasspathTest extends ScalaMavenImporterTestBase(None):
     assertTrue(paths.nonEmpty, "The REPL classpath is empty")
     val scala3ReplJar = paths.find(_.getFileName.toString == "scala3-repl_3-3.8.0-RC1.jar")
     assertTrue(scala3ReplJar.isDefined, "Could not find the scala3-repl_3 jar on the REPL classpath")
+  }
+}

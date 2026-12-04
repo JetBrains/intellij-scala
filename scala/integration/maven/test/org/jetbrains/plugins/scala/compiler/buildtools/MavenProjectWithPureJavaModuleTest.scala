@@ -26,7 +26,7 @@ import scala.jdk.CollectionConverters.*
 
 @ParameterizedClass
 @ArgumentsSource(classOf[TestJdkVersionArguments])
-class MavenProjectWithPureJavaModuleTest(jdkVersion: TestJdkVersion) extends ScalaMavenImporterTestBase(None):
+class MavenProjectWithPureJavaModuleTest(jdkVersion: TestJdkVersion) extends ScalaMavenImporterTestBase(None) {
 
   @Test
   def importAndCompile_Zinc(): Unit =
@@ -36,7 +36,7 @@ class MavenProjectWithPureJavaModuleTest(jdkVersion: TestJdkVersion) extends Sca
   def importAndCompile_IDEA(): Unit =
     runImportAndCompileTest(IncrementalityType.IDEA)
 
-  private def runImportAndCompileTest(incrementality: IncrementalityType): Unit =
+  private def runImportAndCompileTest(incrementality: IncrementalityType): Unit = {
     CompileServerTestUtil.registerLongRunningThreads()
 
     withCompileServerJdk { sdk =>
@@ -56,9 +56,10 @@ class MavenProjectWithPureJavaModuleTest(jdkVersion: TestJdkVersion) extends Sca
           "To suppress warnings about obsolete options, use -Xlint:-options"
         )
 
-        val bootstrapClasspathWarnings = incrementality match
+        val bootstrapClasspathWarnings = incrementality match {
           case IncrementalityType.SBT => Set("bootstrap class path not set in conjunction with -source 8")
           case IncrementalityType.IDEA => Set.empty
+        }
 
         val messages = compiler.make()
         val errorsAndWarnings = messages.asScala.filter { message =>
@@ -87,30 +88,33 @@ class MavenProjectWithPureJavaModuleTest(jdkVersion: TestJdkVersion) extends Sca
         assertNotNull(helloWorldGreeterModule, "Could not find compiled class file HelloWorldGreeter$")
       }
     }
-  end runImportAndCompileTest
+  } // end runImportAndCompileTest
 
   /**
    * Sets up the JDK as the project SDK and for the Scala compile server around `test`, and removes it afterwards.
    * SmartJDKLoader registers the JDK in the application-level table without a disposable,
    * so it must be removed manually.
    */
-  private def withCompileServerJdk(test: Sdk => Unit): Unit =
-    val sdk = WriteAction.computeAndWait: () =>
+  private def withCompileServerJdk(test: Sdk => Unit): Unit = {
+    val sdk = WriteAction.computeAndWait { () =>
       val sdk = SmartJDKLoader.getOrCreateJDK(jdkVersion.toProductionVersion)
       ProjectRootManager.getInstance(getProject).setProjectSdk(sdk)
       sdk
+    }
 
     val settings = ScalaCompileServerSettings.getInstance()
     settings.COMPILE_SERVER_SDK = sdk.getName
     settings.USE_DEFAULT_SDK = false
 
     try test(sdk)
-    finally
+    finally {
       settings.USE_DEFAULT_SDK = true
       settings.COMPILE_SERVER_SDK = null
       WriteAction.runAndWait(() => ProjectJdkTable.getInstance().removeJdk(sdk))
+    }
+  }
 
-  private def setUpTestProject(): Unit =
+  private def setUpTestProject(): Unit = {
     MavenTestFixtureFoldersKt.createProjectSubDirs(mavenTestFixture, "module1/src/main/java", "module2/src/main/scala")
     MavenTestFixtureProjectKt.createProjectPom(mavenTestFixture,
       """    <groupId>org.example</groupId>
@@ -216,21 +220,24 @@ class MavenProjectWithPureJavaModuleTest(jdkVersion: TestJdkVersion) extends Sca
         |  def greeting: String = "Hello, world!"
         |}
         |""".stripMargin)
-  end setUpTestProject
+  } // end setUpTestProject
 
-  private def withCompiler(action: CompilerTester => Unit): Unit =
+  private def withCompiler(action: CompilerTester => Unit): Unit = {
     val project = getProject
     val modules = ModuleManager.getInstance(project).getModules
     val compiler = CompilerTester(project, java.util.Arrays.asList(modules*), null, false)
     try action(compiler)
     finally compiler.tearDown()
+  }
 
-  extension (compiler: CompilerTester)
+  extension (compiler: CompilerTester) {
     @Nullable
     //noinspection SSBasedInspection
     private def findClassFilePath(@NotNull className: String, @NotNull module: Module): Path =
-      compiler.findClassFile(className, module) match
+      compiler.findClassFile(className, module) match {
         case null => null
         case file => file.toPath
+      }
+  }
 
-end MavenProjectWithPureJavaModuleTest
+} // end MavenProjectWithPureJavaModuleTest

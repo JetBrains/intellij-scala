@@ -9,9 +9,9 @@ import org.jetbrains.sbt.resolvers.{SbtMavenResolver, SbtResolver}
 
 import scala.jdk.CollectionConverters.*
 
-final class SbtMavenRepositoryProvider extends MavenRepositoryProvider:
+final class SbtMavenRepositoryProvider extends MavenRepositoryProvider {
   override def getRemoteRepositories(project: Project): java.util.Set[MavenRemoteRepository] =
-    projectResolvers(project).collect:
+    projectResolvers(project).collect {
       case r: SbtMavenResolver =>
         MavenRemoteRepository(
           /*              id = */ r.name,
@@ -21,7 +21,8 @@ final class SbtMavenRepositoryProvider extends MavenRepositoryProvider:
           /*  releasesPolicy = */ null,
           /* snapshotsPolicy = */ null
         )
-    .asJava
+    }.asJava
 
   private def projectResolvers(project: Project): Set[SbtResolver] =
     ModuleManager.getInstance(project).getModules.toSet.flatMap(SbtModule.Resolvers.apply)
+}

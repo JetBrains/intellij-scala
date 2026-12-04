@@ -17,7 +17,7 @@ import org.junit.jupiter.api.{Test, TestInfo}
  * against different project JDK versions.
  */
 abstract class ScalaMavenImporterTest(projectJdkVersion: Option[LanguageLevel])
-  extends ScalaMavenImporterTestBase(projectJdkVersion):
+  extends ScalaMavenImporterTestBase(projectJdkVersion) {
 
   private def runImportingTest_Common(
     expectedModuleName: String,
@@ -40,16 +40,17 @@ abstract class ScalaMavenImporterTest(projectJdkVersion: Option[LanguageLevel])
     })
 
   @Test
-  def withScala2(using TestInfo): Unit = withProjectJdk:
+  def withScala2(using TestInfo): Unit = withProjectJdk {
     runImportingTest_Common(
       "projectWithScala2",
       Seq("src/main/scala", "src/main/java"),
       Seq("src/test/scala", "src/test/java"),
       Seq(MavenScalaLibrary(Scala_2_13_6), MavenScalaSdk(Scala_2_13_6))
     )
+  }
 
   @Test
-  def withTwoModulesWithScala2And3(using TestInfo): Unit = withProjectJdk:
+  def withTwoModulesWithScala2And3(using TestInfo): Unit = withProjectJdk {
     runImportingTest(new project(getProject.getName) {
       val mavenSdkScala2_13: library = MavenScalaSdk(Scala_2_13_6)
       val mavenLibraryScala2_13: library = MavenScalaLibrary(Scala_2_13_6)
@@ -80,9 +81,10 @@ abstract class ScalaMavenImporterTest(projectJdkVersion: Option[LanguageLevel])
         }
       )
     })
+  }
 
   @Test
-  def withScala2_WithExplicitSourceDirectoriesSet(using TestInfo): Unit = withProjectJdk:
+  def withScala2_WithExplicitSourceDirectoriesSet(using TestInfo): Unit = withProjectJdk {
     runImportingTest_Common(
       "projectWithScala2",
       //When Maven build has explicit source dirs (sourceDirectory, testSourceDirectory),
@@ -91,18 +93,20 @@ abstract class ScalaMavenImporterTest(projectJdkVersion: Option[LanguageLevel])
       Seq("src/test/scala"),
       Seq(MavenScalaLibrary(Scala_2_13_6), MavenScalaSdk(Scala_2_13_6))
     )
+  }
 
   @Test
-  def withScala2_WithoutScalaMavenPlugin(using TestInfo): Unit = withProjectJdk:
+  def withScala2_WithoutScalaMavenPlugin(using TestInfo): Unit = withProjectJdk {
     runImportingTest_Common(
       "projectWithScala2",
       Seq("src/main/java"),
       Seq("src/test/java"),
       Seq(MavenScalaLibrary(Scala_2_13_6))
     )
+  }
 
   @Test
-  def withScala3_0(using TestInfo): Unit = withProjectJdk:
+  def withScala3_0(using TestInfo): Unit = withProjectJdk {
     runImportingTest_Common(
       "projectWithScala3_0",
       Seq("src/main/scala", "src/main/java"),
@@ -113,9 +117,10 @@ abstract class ScalaMavenImporterTest(projectJdkVersion: Option[LanguageLevel])
         MavenScalaSdk(Scala_3_0_2)
       )
     )
+  }
 
   @Test
-  def withScala3_1(using TestInfo): Unit = withProjectJdk:
+  def withScala3_1(using TestInfo): Unit = withProjectJdk {
     runImportingTest_Common(
       "projectWithScala3_1",
       Seq("src/main/scala", "src/main/java"),
@@ -126,6 +131,7 @@ abstract class ScalaMavenImporterTest(projectJdkVersion: Option[LanguageLevel])
         MavenScalaSdk(Scala_3_1_0),
       )
     )
+  }
 
   private val CommonLibrariesForImplicitScalaLibraryDependencyTests = Seq(
     library("Maven: junit:junit:4.13.1"),
@@ -141,7 +147,7 @@ abstract class ScalaMavenImporterTest(projectJdkVersion: Option[LanguageLevel])
   )
 
   @Test
-  def withImplicitScalaLibraryDependency_compilerVersionLargest(using TestInfo): Unit = withProjectJdk:
+  def withImplicitScalaLibraryDependency_compilerVersionLargest(using TestInfo): Unit = withProjectJdk {
     val expectedLibraries = Seq(
       MavenScalaLibrary(Scala_2_13_6),
       MavenScalaSdk(Scala_2_13_14)
@@ -153,9 +159,10 @@ abstract class ScalaMavenImporterTest(projectJdkVersion: Option[LanguageLevel])
         libraryDependencies := expectedLibraries.map(library2libraryDependency)
       })
     })
+  }
 
   @Test
-  def withImplicitScalaLibraryDependency_compilerVersionInTheMiddle(using TestInfo): Unit = withProjectJdk:
+  def withImplicitScalaLibraryDependency_compilerVersionInTheMiddle(using TestInfo): Unit = withProjectJdk {
     val expectedLibraries = Seq(
       MavenScalaLibrary(Scala_2_13_6),
       MavenScalaSdk(Scala_2_13_5)
@@ -167,9 +174,10 @@ abstract class ScalaMavenImporterTest(projectJdkVersion: Option[LanguageLevel])
         libraryDependencies := expectedLibraries.map(library2libraryDependency)
       })
     })
+  }
 
   @Test
-  def withImplicitScalaLibraryDependency_compilerVersionSmallest(using TestInfo): Unit = withProjectJdk:
+  def withImplicitScalaLibraryDependency_compilerVersionSmallest(using TestInfo): Unit = withProjectJdk {
     val expectedLibraries = Seq(
       MavenScalaLibrary(Scala_2_13_6),
       MavenScalaSdk(Scala_2_13_0)
@@ -181,9 +189,10 @@ abstract class ScalaMavenImporterTest(projectJdkVersion: Option[LanguageLevel])
         libraryDependencies := expectedLibraries.map(library2libraryDependency)
       })
     })
+  }
 
   @Test
-  def withImplicitScalaLibraryDependency_compilerVersionSmallest_LibraryDependenciesHaveTestScope(using TestInfo): Unit = withProjectJdk:
+  def withImplicitScalaLibraryDependency_compilerVersionSmallest_LibraryDependenciesHaveTestScope(using TestInfo): Unit = withProjectJdk {
     val expectedCompileLibraries = Seq(
       MavenScalaLibrary(Scala_2_13_0),
       MavenScalaSdk(Scala_2_13_0)
@@ -200,9 +209,10 @@ abstract class ScalaMavenImporterTest(projectJdkVersion: Option[LanguageLevel])
           expectedTestLibraries.map(library2libraryDependency(_, Some(DependencyScope.TEST)))
       })
     })
+  }
 
   @Test
-  def withoutExplicitScalaVersion_LibraryDependenciesHaveTestScope(using TestInfo): Unit = withProjectJdk:
+  def withoutExplicitScalaVersion_LibraryDependenciesHaveTestScope(using TestInfo): Unit = withProjectJdk {
     val expectedTestLibraries = CommonLibrariesForImplicitScalaLibraryDependencyTests
     val scalaLibraries = Seq(MavenScalaLibrary(Scala_2_13_6), MavenScalaSdk(Scala_2_13_6))
 
@@ -213,17 +223,19 @@ abstract class ScalaMavenImporterTest(projectJdkVersion: Option[LanguageLevel])
           scalaLibraries.map(library2libraryDependency)
       })
     })
+  }
 
   @Test
-  def withCompileOrder(using TestInfo): Unit = withProjectJdk:
+  def withCompileOrder(using TestInfo): Unit = withProjectJdk {
     runImportingTest(new project(getProject.getName) {
       modules := Seq(new module("dummy-artifact-id") {
         compileOrder := CompileOrder.ScalaThenJava
       })
     })
+  }
 
   @Test
-  def resolveCompilerBridge_Scala3(using TestInfo): Unit = withProjectJdk:
+  def resolveCompilerBridge_Scala3(using TestInfo): Unit = withProjectJdk {
     runImportingTest(project(getProject.getName))
 
     // defined in the test project `resolveCompilerBridge_Scala3/pom.xml`
@@ -232,16 +244,18 @@ abstract class ScalaMavenImporterTest(projectJdkVersion: Option[LanguageLevel])
     val scalaSdk = getProject.libraries.find(_.isScalaSdk).orNull
     assertNotNull(scalaSdk, "Scala SDK not configured")
 
-    val properties = scalaSdk match
+    val properties = scalaSdk match {
       case ex: LibraryEx => ex.properties
+    }
 
     val compilerBridge = properties.compilerBridgeBinaryJar.orNull
     assertNotNull(compilerBridge, "Scala 3 compiler bridge not configured")
 
     assertEquals(s"scala3-sbt-bridge-$scalaVersion.jar", compilerBridge.getFileName.toString)
+  }
 
   @Test
-  def resolveCompilerBridge_Scala2(using TestInfo): Unit = withProjectJdk:
+  def resolveCompilerBridge_Scala2(using TestInfo): Unit = withProjectJdk {
     runImportingTest(project(getProject.getName))
 
     // defined in the test project `resolveCompilerBridge_Scala2/pom.xml`
@@ -250,11 +264,13 @@ abstract class ScalaMavenImporterTest(projectJdkVersion: Option[LanguageLevel])
     val scalaSdk = getProject.libraries.find(_.isScalaSdk).orNull
     assertNotNull(scalaSdk, "Scala SDK not configured")
 
-    val properties = scalaSdk match
+    val properties = scalaSdk match {
       case ex: LibraryEx => ex.properties
+    }
 
     val compilerBridge = properties.compilerBridgeBinaryJar.orNull
     assertNotNull(compilerBridge, "Scala 2 compiler bridge not configured")
 
     assertEquals(s"scala2-sbt-bridge-$scalaVersion.jar", compilerBridge.getFileName.toString)
-end ScalaMavenImporterTest
+  }
+} // end ScalaMavenImporterTest
