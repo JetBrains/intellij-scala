@@ -14,10 +14,11 @@ object ScalaPublicElementsFilter extends Filter {
 
   override val isReverted: Boolean = true
 
-  override def isVisible(treeNode: TreeElement): Boolean = treeNode match
+  override def isVisible(treeNode: TreeElement): Boolean = treeNode match {
     case node: AbstractAccessLevelProvider => node.isPublic
     case node: JavaClassTreeElementBase[_] => node.isPublic
     case _ => true
+  }
 
   override def getPresentation: ActionPresentation =
     ActionPresentationData(

@@ -51,11 +51,12 @@ object ScalaSuperTypesGrouper extends Grouper {
   private def getOrCreateGroup(groupClass: PsiClass, ownershipType: SuperTypeGroup.OwnershipType,
                                groups: mutable.Map[Group, SuperTypeGroup]): SuperTypeGroup = {
     val superTypeGroup = new SuperTypeGroup(groupClass, ownershipType)
-    groups.get(superTypeGroup) match
+    groups.get(superTypeGroup) match {
       case Some(existing) =>
         existing
       case _ =>
         groups.put(superTypeGroup, superTypeGroup)
         superTypeGroup
+    }
   }
 }
