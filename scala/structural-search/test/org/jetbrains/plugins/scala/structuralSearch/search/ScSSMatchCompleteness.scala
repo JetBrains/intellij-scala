@@ -204,8 +204,9 @@ class ScSSMatchCompleteness extends ScalaStructuralSearchTestCase {
   }
 
   /** The result of checking a single file, owned by the worker that produced it. */
-  private enum FileOutcome:
+  private enum FileOutcome {
     case Succeeded
     case Skipped(message: String)
     case Failed(message: String)
+  }
 }

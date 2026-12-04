@@ -158,7 +158,7 @@ final class ScalaStructuralSearchProfile extends StructuralSearchProfileBase {
           (variableNode.getParent.getParent != null &&
             variableNode.getParent.is[ScStableCodeReference] && variableNode.getParent.getParent.isInstanceOf[Typeable]))
 
-  private def isMinMaxApplicable(constraintName: String, variableNode: PsiElement, completePattern: Boolean, target: Boolean): Boolean =
+  private def isMinMaxApplicable(constraintName: String, variableNode: PsiElement, completePattern: Boolean, target: Boolean): Boolean = {
     if (completePattern || target || variableNode == null) return false
     variableNode.getParent match {
       case ref: ScReferenceExpression if ref.qualifier.nonEmpty => false
@@ -175,6 +175,7 @@ final class ScalaStructuralSearchProfile extends StructuralSearchProfileBase {
         case _ => true
       }
     }
+  }
 
   private def checkLowerUpperMaxApplicable(boundsOwner: ScTypeBoundsOwner, simpType: ScSimpleTypeElement): Boolean = {
     !(boundsOwner.lowerTypeElement.contains(simpType) || boundsOwner.upperTypeElement.contains(simpType))
