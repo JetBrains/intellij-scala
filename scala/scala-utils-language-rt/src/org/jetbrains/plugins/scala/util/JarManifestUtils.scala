@@ -9,9 +9,10 @@ import scala.util.Using
 object JarManifestUtils {
 
   def readManifest(jar: Path): java.util.jar.Manifest =
-    Using.resource(FileSystems.newFileSystem(jar, null: ClassLoader)): fileSystem =>
+    Using.resource(FileSystems.newFileSystem(jar, null: ClassLoader)) { fileSystem =>
       val manifestPath = fileSystem.getPath("META-INF", "MANIFEST.MF")
       Using.resource(BufferedInputStream(Files.newInputStream(manifestPath)))(java.util.jar.Manifest(_))
+    }
 
   def readManifestAttribute(jar: Path, attributeName: String): Option[String] =
     Option(readManifest(jar).getMainAttributes.getValue(attributeName))
@@ -21,10 +22,11 @@ object JarManifestUtils {
    *         None - if manifest or the class path attribute were not found
    */
   def readClassPath(jarFile: Path): Option[Seq[Path]] =
-    readManifestAttribute(jarFile, "Class-Path").map: classPathAttribute =>
+    readManifestAttribute(jarFile, "Class-Path").map { classPathAttribute =>
       val paths = classPathAttribute.split(" ").map(_.trim)
       val parentDirectory = jarFile.getParent
       paths.map(parentDirectory.resolve).map(_.toAbsolutePath.normalize()).toSeq
+    }
 
   /**
    * @return Some list of classpath files if it's specified in the manifest. No validation is done for the files<br>
