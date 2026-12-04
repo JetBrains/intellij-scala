@@ -1,0 +1,13 @@
+Document tests/pos/i27590.scala
+(2:7..2:9) _empty_/TC# -> 1:7
+(2:16..2:18) _empty_/TC# -> 1:7
+(4:13..4:19) scala/Predef.String#
+(4:21..4:27) scala/Predef.String#
+(4:31..4:35) scala/Unit#
+(5:21..5:23) _empty_/TC# -> 1:7
+(5:26..5:30) scala/Unit#
+(7:2..7:6) scala/main#
+(7:18..7:22) scala/Unit#
+(7:30..7:34) _empty_/Head# -> 3:7
+(7:36..7:37) _empty_/Head#m(). -> 4:7
+
