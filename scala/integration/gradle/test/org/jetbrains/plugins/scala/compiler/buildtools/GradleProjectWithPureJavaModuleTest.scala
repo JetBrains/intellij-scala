@@ -31,11 +31,12 @@ abstract class GradleProjectWithPureJavaModuleTestBase(incrementality: Increment
 
   private var sdk: Sdk = uninitialized
 
-  override lazy val getCurrentExternalProjectSettings: GradleProjectSettings =
+  override lazy val getCurrentExternalProjectSettings: GradleProjectSettings = {
     val settings = new GradleProjectSettings().withQualifiedModuleNames()
     settings.setGradleJvm(sdk.getName)
     settings.setDelegatedBuild(false)
     settings
+  }
 
   override def getExternalSystemId: ProjectSystemId = GradleConstants.SYSTEM_ID
 
@@ -120,7 +121,7 @@ abstract class GradleProjectWithPureJavaModuleTestBase(incrementality: Increment
     modules.foreach(ModuleRootModificationUtil.setModuleSdk(_, sdk))
 
     val compiler = CompilerTester(getMyProject, java.util.Arrays.asList(modules*), null, false)
-    try
+    try {
       val messages = compiler.make()
       val errorsAndWarnings = messages.asScala.filter { message =>
         val category = message.getCategory
@@ -140,14 +141,17 @@ abstract class GradleProjectWithPureJavaModuleTestBase(incrementality: Increment
       compiler.assertClassFile("Greeter", module1)
       compiler.assertClassFile("HelloWorldGreeter", module2)
       compiler.assertClassFile("HelloWorldGreeter$", module2)
+    }
     finally
       compiler.tearDown()
   }
 
-  extension (compiler: CompilerTester)
-    private def assertClassFile(name: String, module: Module): Unit =
+  extension (compiler: CompilerTester) {
+    private def assertClassFile(name: String, module: Module): Unit = {
       val file = compiler.findClassFile(name, module)
       assertNotNull(s"Could not find compiled class file $name", file)
+    }
+  }
 }
 
 class GradleProjectWithPureJavaModuleTest_Zinc extends GradleProjectWithPureJavaModuleTestBase(IncrementalityType.SBT)

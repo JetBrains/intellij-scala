@@ -33,11 +33,12 @@ class PolyglotGradleCompilationTest extends ExternalSystemImportingTestCase {
 
   private var module2: Module = uninitialized
 
-  override lazy val getCurrentExternalProjectSettings: GradleProjectSettings =
+  override lazy val getCurrentExternalProjectSettings: GradleProjectSettings = {
     val settings = new GradleProjectSettings().withQualifiedModuleNames()
     settings.setGradleJvm(sdk.getName)
     settings.setDelegatedBuild(false)
     settings
+  }
 
   override def getExternalSystemId: ProjectSystemId = GradleConstants.SYSTEM_ID
 
@@ -137,20 +138,24 @@ class PolyglotGradleCompilationTest extends ExternalSystemImportingTestCase {
   }
 
   @Test
-  def polyglotCompilation(): Unit =
+  def polyglotCompilation(): Unit = {
     assertEquals(IncrementalityType.SBT, ScalaCompilerConfiguration.instanceIn(getMyProject).incrementalityType)
     val modules = ModuleManager.getInstance(getMyProject).getModules
     val compiler = CompilerTester(getMyProject, java.util.Arrays.asList(modules*), null, false)
-    try
+    try {
       compiler.make()
       compiler.assertClassExists("Greeter", module1)
       compiler.assertClassExists("AbstractGreeter", module1)
       compiler.assertClassExists("HelloWorldGreeter", module2)
+    }
     finally
       compiler.tearDown()
+  }
 
-  extension (compiler: CompilerTester)
-    private def assertClassExists(name: String, module: Module): Unit =
+  extension (compiler: CompilerTester) {
+    private def assertClassExists(name: String, module: Module): Unit = {
       val file = compiler.findClassFile(name, module)
       assertNotNull(s"Could not find class file for $name", file)
+    }
+  }
 }

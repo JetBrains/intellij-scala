@@ -21,17 +21,18 @@ import scala.compiletime.uninitialized
 
 @Category(Array(classOf[SlowTests2]))
 @RunWith(classOf[JUnit4])
-class ResolveReplClasspathTest extends ExternalSystemImportingTestCase:
+class ResolveReplClasspathTest extends ExternalSystemImportingTestCase {
 
   private val scalaVersion: String = ScalaVersion.Latest.Scala_3_8.minor
 
   private var sdk: Sdk = uninitialized
 
-  override lazy val getCurrentExternalProjectSettings: GradleProjectSettings =
+  override lazy val getCurrentExternalProjectSettings: GradleProjectSettings = {
     val settings = new GradleProjectSettings().withQualifiedModuleNames()
     settings.setGradleJvm(sdk.getName)
     settings.setDelegatedBuild(false)
     settings
+  }
 
   override def getExternalSystemId: ProjectSystemId = GradleConstants.SYSTEM_ID
 
@@ -39,7 +40,7 @@ class ResolveReplClasspathTest extends ExternalSystemImportingTestCase:
 
   override def getExternalSystemConfigFileName: String = GradleConstants.DEFAULT_SCRIPT_NAME
 
-  override def setUp(): Unit =
+  override def setUp(): Unit = {
     super.setUp()
 
     GradleTestUtil.setupGradleHome(getMyProject)
@@ -65,14 +66,14 @@ class ResolveReplClasspathTest extends ExternalSystemImportingTestCase:
          |""".stripMargin)
 
     importProject(false)
-  end setUp
+  } // end setUp
 
   override def tearDown(): Unit =
     try inWriteAction(ProjectJdkTable.getInstance().removeJdk(sdk))
     finally super.tearDown()
 
   @Test
-  def resolveReplClasspath(): Unit =
+  def resolveReplClasspath(): Unit = {
     val project = getMyProject
     val scalaSdk = project.libraries.find(_.isScalaSdk).orNull
     assertNotNull("Scala SDK not configured", scalaSdk)
@@ -86,3 +87,5 @@ class ResolveReplClasspathTest extends ExternalSystemImportingTestCase:
     assertTrue("The REPL classpath is empty", paths.nonEmpty)
     val scala3ReplJar = paths.find(_.getFileName.toString == s"scala3-repl_3-$scalaVersion.jar")
     assertTrue("Could not find the scala3-repl_3 jar on the REPL classpath", scala3ReplJar.isDefined)
+  }
+}

@@ -40,11 +40,12 @@ class GroovyMixedGradleCompilationTest extends ExternalSystemImportingTestCase {
 
   private var mainModule: Module = uninitialized
 
-  override lazy val getCurrentExternalProjectSettings: GradleProjectSettings =
+  override lazy val getCurrentExternalProjectSettings: GradleProjectSettings = {
     val settings = new GradleProjectSettings().withQualifiedModuleNames()
     settings.setGradleJvm(sdk.getName)
     settings.setDelegatedBuild(false)
     settings
+  }
 
   override def getExternalSystemId: ProjectSystemId = GradleConstants.SYSTEM_ID
 
@@ -194,17 +195,20 @@ class GroovyMixedGradleCompilationTest extends ExternalSystemImportingTestCase {
     assertEquals(IncrementalityType.SBT, ScalaCompilerConfiguration.instanceIn(getMyProject).incrementalityType)
     val modules = ModuleManager.getInstance(getMyProject).getModules
     val compiler = CompilerTester(getMyProject, java.util.Arrays.asList(modules*), null, false)
-    try
+    try {
       val messages = compiler.make().asScala.toSeq
       assertNoErrorsOrWarnings(messages)
       for (cls <- Seq("Greeter", "GroovyGreeter", "JavaGreeter", "KotlinGreeter", "ScalaGreeter", "main$package", "main$package$")) do
         compiler.assertClassExists(cls, mainModule)
+    }
     finally
       compiler.tearDown()
   }
 
-  extension (compiler: CompilerTester)
-    private def assertClassExists(name: String, module: Module): Unit =
+  extension (compiler: CompilerTester) {
+    private def assertClassExists(name: String, module: Module): Unit = {
       val file = compiler.findClassFile(name, module)
       assertNotNull(s"Could not find class file for $name", file)
+    }
+  }
 }
