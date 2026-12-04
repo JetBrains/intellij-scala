@@ -14,21 +14,24 @@ import com.intellij.util.concurrency.annotations.RequiresReadLockAbsence
  * keeps the evaluator of a breakpoint condition for every hit of the breakpoint, and an interpreted loop evaluates its
  * body on every iteration, so a result kept any longer would be stale.
  */
-private[evaluation] final class ScalaSharedResultEvaluator(value: Evaluator)(body: Evaluator => Evaluator) extends Evaluator:
+private[evaluation] final class ScalaSharedResultEvaluator(value: Evaluator)(body: Evaluator => Evaluator) extends Evaluator {
   // Evaluators run on the debugger manager thread, one evaluation at a time. None means no evaluation is in progress;
   // Some(null) is a valid result, since JDI represents a null reference as null.
   private var current: Option[AnyRef] = None
 
-  private object CurrentValue extends Evaluator:
+  private object CurrentValue extends Evaluator {
     override def evaluate(context: EvaluationContextImpl): AnyRef =
       current.getOrElse(throw IllegalStateException("The value is read outside of the evaluation that computes it"))
+  }
 
   private val bodyEvaluator: Evaluator = body(CurrentValue)
 
   //noinspection ApiStatus,UnstableApiUsage
   @RequiresReadLockAbsence
-  override def evaluate(context: EvaluationContextImpl): AnyRef =
+  override def evaluate(context: EvaluationContextImpl): AnyRef = {
     val outer = current
     current = Some(value.evaluate(context))
     try bodyEvaluator.evaluate(context)
     finally current = outer
+  }
+}
