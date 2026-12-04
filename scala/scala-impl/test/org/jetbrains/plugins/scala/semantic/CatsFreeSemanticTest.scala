@@ -17,8 +17,8 @@ class CatsFreeSemanticTest extends SemanticTestBase("org.typelevel" %% "cats-fre
     cats.free.CofreeInstances2
     //cats.free.CofreeReducible
     cats.free.CofreeTraverse
-    //cats.free.ContravariantCoyoneda
-    //cats.free.Coyoneda
+    cats.free.ContravariantCoyoneda
+    cats.free.Coyoneda
     //cats.free.Free
     //cats.free.FreeApplicative
     //cats.free.FreeFoldStep
@@ -41,7 +41,7 @@ class CatsFreeSemanticTest extends SemanticTestBase("org.typelevel" %% "cats-fre
     cats.free.FreeTMonoidK
     //cats.free.FreeTSemigroupK
     //cats.free.FreeTraverse
-    //cats.free.InvariantCoyoneda
+    cats.free.InvariantCoyoneda
     cats.free.TrampolineFunctions
     cats.free.Yoneda
   """)

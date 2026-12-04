@@ -11,7 +11,7 @@ class ScalazCoreSemanticTest extends SemanticTestBase("org.scalaz" %% "scalaz-co
 
   @Test def test(): Unit = doTest("""
     scalaz.-\/
-    //scalaz./~\
+    scalaz./~\
     //scalaz.:+:
     //scalaz.==>>
     //scalaz.Adjunction
@@ -78,7 +78,7 @@ class ScalazCoreSemanticTest extends SemanticTestBase("org.scalaz" %% "scalaz-co
     scalaz.CofreeZipApplicative
     //scalaz.CofreeZipApply
     scalaz.CofreeZipFunctor
-    //scalaz.Cohoist
+    scalaz.Cohoist
     scalaz.Cokleisli
     //scalaz.CokleisliArrow
     scalaz.CokleisliCompose
@@ -88,7 +88,7 @@ class ScalazCoreSemanticTest extends SemanticTestBase("org.scalaz" %% "scalaz-co
     scalaz.CokleisliProfunctor
     //scalaz.Comonad
     scalaz.ComonadStore
-    //scalaz.ComonadTrans
+    scalaz.ComonadTrans
     //scalaz.Compose
     scalaz.CompositionApplicative
     scalaz.CompositionApplicativePlus
@@ -147,7 +147,7 @@ class ScalazCoreSemanticTest extends SemanticTestBase("org.scalaz" %% "scalaz-co
     scalaz.CoproductInstances0
     scalaz.CoproductInstances1
     scalaz.CoproductInstances2
-    //scalaz.CoproductInstances3
+    scalaz.CoproductInstances3
     scalaz.CoproductTraverse
     scalaz.CoproductTraverse1
     //scalaz.Cord
@@ -295,7 +295,7 @@ class ScalazCoreSemanticTest extends SemanticTestBase("org.scalaz" %% "scalaz-co
     //scalaz.Generators
     //scalaz.Heap
     //scalaz.HeapInstances
-    //scalaz.Hoist
+    scalaz.Hoist
     scalaz.ICons
     //scalaz.IList
     //scalaz.IListEqual
@@ -621,7 +621,7 @@ class ScalazCoreSemanticTest extends SemanticTestBase("org.scalaz" %% "scalaz-co
     //scalaz.MonadReader
     //scalaz.MonadState
     //scalaz.MonadTell
-    //scalaz.MonadTrans
+    scalaz.MonadTrans
     //scalaz.Monoid
     //scalaz.Name
     scalaz.NaturalTransformation
@@ -1228,13 +1228,13 @@ class ScalazCoreSemanticTest extends SemanticTestBase("org.scalaz" %% "scalaz-co
     //scalaz.syntax.MonadErrorSyntax
     //scalaz.syntax.MonadListenOps
     scalaz.syntax.MonadListenSyntax
-    //scalaz.syntax.MonadOps
+    scalaz.syntax.MonadOps
     scalaz.syntax.MonadPlusOps
     //scalaz.syntax.MonadPlusSyntax
     //scalaz.syntax.MonadSyntax
     //scalaz.syntax.MonadTellOps
     //scalaz.syntax.MonadTellSyntax
-    //scalaz.syntax.MonadTransGFGA
+    scalaz.syntax.MonadTransGFGA
     //scalaz.syntax.MonoidOps
     //scalaz.syntax.MonoidSyntax
     scalaz.syntax.NelOps
@@ -1395,7 +1395,7 @@ class ScalazCoreSemanticTest extends SemanticTestBase("org.scalaz" %% "scalaz-co
     //scalaz.syntax.ToMonadPlusOpsU
     //scalaz.syntax.ToMonadTellOps
     //scalaz.syntax.ToMonadTellOps0
-    //scalaz.syntax.ToMonadTransOps
+    scalaz.syntax.ToMonadTransOps
     scalaz.syntax.ToMonoidOps
     scalaz.syntax.ToNelOps
     //scalaz.syntax.ToNondeterminismOps

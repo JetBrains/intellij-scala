@@ -169,7 +169,7 @@ class CatsEffectSemanticTest extends SemanticTestBase("org.typelevel" %% "cats-e
     //cats.effect.tracing.Tracing
     cats.effect.tracing.TracingEvent
     //cats.effect.tracing.TracingPlatform
-    //cats.effect.unsafe.BatchingMacrotaskExecutor
+    cats.effect.unsafe.BatchingMacrotaskExecutor
     //cats.effect.unsafe.FiberMonitor
     //cats.effect.unsafe.FiberMonitorShared
     //cats.effect.unsafe.IORuntime

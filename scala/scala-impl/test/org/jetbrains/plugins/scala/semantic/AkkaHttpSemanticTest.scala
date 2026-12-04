@@ -45,7 +45,7 @@ class AkkaHttpSemanticTest extends SemanticTestBase("com.typesafe.akka" %% "akka
     //akka.http.impl.engine.http2.Http2JDKAlpnSupport
     akka.http.impl.engine.http2.Http2Multiplexer
     //akka.http.impl.engine.http2.Http2MultiplexerSupport
-    //akka.http.impl.engine.http2.Http2Protocol
+    akka.http.impl.engine.http2.Http2Protocol
     akka.http.impl.engine.http2.Http2ServerDemux
     //akka.http.impl.engine.http2.Http2StreamHandling
     //akka.http.impl.engine.http2.Http2SubStream
@@ -116,7 +116,7 @@ class AkkaHttpSemanticTest extends SemanticTestBase("com.typesafe.akka" %% "akka
     //akka.http.impl.engine.ws.Handshake
     //akka.http.impl.engine.ws.Masking
     //akka.http.impl.engine.ws.MessageToFrameRenderer
-    //akka.http.impl.engine.ws.Protocol
+    akka.http.impl.engine.ws.Protocol
     akka.http.impl.engine.ws.ProtocolException
     //akka.http.impl.engine.ws.Randoms
     akka.http.impl.engine.ws.StreamingCharsetDecoder
@@ -201,7 +201,7 @@ class AkkaHttpSemanticTest extends SemanticTestBase("com.typesafe.akka" %% "akka
     akka.http.javadsl.ConnectWithHttps
     //akka.http.javadsl.ConnectionContext
     akka.http.javadsl.HandlerProvider
-    //akka.http.javadsl.HostConnectionPool
+    akka.http.javadsl.HostConnectionPool
     //akka.http.javadsl.Http
     //akka.http.javadsl.HttpConnectionContext
     akka.http.javadsl.HttpTerminated
@@ -335,7 +335,7 @@ class AkkaHttpSemanticTest extends SemanticTestBase("com.typesafe.akka" %% "akka
     //akka.http.javadsl.settings.ConnectionPoolSettings
     //akka.http.javadsl.settings.Http2ClientSettings
     //akka.http.javadsl.settings.Http2ServerSettings
-    //akka.http.javadsl.settings.HttpsProxySettings
+    akka.http.javadsl.settings.HttpsProxySettings
     //akka.http.javadsl.settings.ParserSettings
     //akka.http.javadsl.settings.PreviewServerSettings
     //akka.http.javadsl.settings.RoutingSettings
@@ -707,7 +707,7 @@ class AkkaHttpSemanticTest extends SemanticTestBase("com.typesafe.akka" %% "akka
     akka.http.scaladsl.settings.Http2InternalClientSettings
     akka.http.scaladsl.settings.Http2InternalServerSettings
     //akka.http.scaladsl.settings.Http2ServerSettings
-    //akka.http.scaladsl.settings.HttpsProxySettings
+    akka.http.scaladsl.settings.HttpsProxySettings
     //akka.http.scaladsl.settings.ParserSettings
     //akka.http.scaladsl.settings.PreviewServerSettings
     //akka.http.scaladsl.settings.RoutingSettings

@@ -329,8 +329,8 @@ class QuillSemanticTest extends SemanticTestBase("io.getquill" %% "quill-sql" % 
     io.getquill.context.PossiblyInfixAction
     //io.getquill.context.PrepareBatchComponents
     //io.getquill.context.PrepareDynamicExecution
-    //io.getquill.context.ProtoContext
-    //io.getquill.context.ProtoContextSecundus
+    io.getquill.context.ProtoContext
+    io.getquill.context.ProtoContextSecundus
     //io.getquill.context.ProtoStreamContext
     //io.getquill.context.QueryExecution
     //io.getquill.context.QueryExecutionBatch

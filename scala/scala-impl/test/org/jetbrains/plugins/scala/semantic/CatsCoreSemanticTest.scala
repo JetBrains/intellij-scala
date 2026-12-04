@@ -139,7 +139,7 @@ class CatsCoreSemanticTest extends SemanticTestBase("org.typelevel" %% "cats-cor
     cats.arrow.CommutativeArrow
     //cats.arrow.Compose
     //cats.arrow.FunctionK
-    //cats.arrow.FunctionKLift
+    cats.arrow.FunctionKLift
     //cats.arrow.FunctionKMacroMethods
     cats.arrow.Profunctor
     cats.arrow.Strong
@@ -193,7 +193,7 @@ class CatsCoreSemanticTest extends SemanticTestBase("org.typelevel" %% "cats-cor
     cats.data.ConstInstances3
     cats.data.ConstInstances4
     //cats.data.ContT
-    //cats.data.EitherK
+    cats.data.EitherK
     //cats.data.EitherKCoflatMap
     //cats.data.EitherKComonad
     cats.data.EitherKContravariant
@@ -377,8 +377,8 @@ class CatsCoreSemanticTest extends SemanticTestBase("org.typelevel" %% "cats-cor
     cats.data.NestedSemigroupK
     //cats.data.NestedTraverse
     cats.data.NestedTraverseFilter
-    //cats.data.Newtype
-    //cats.data.Newtype2
+    cats.data.Newtype
+    cats.data.Newtype2
     //cats.data.NonEmptyChainImpl
     //cats.data.NonEmptyChainInstances
     //cats.data.NonEmptyChainInstances1
