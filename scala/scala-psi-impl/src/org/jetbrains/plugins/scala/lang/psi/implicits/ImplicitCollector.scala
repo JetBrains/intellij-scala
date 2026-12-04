@@ -192,7 +192,7 @@ class ImplicitCollector(
   forDeferredGivenInClass:    Option[ScTemplateDefinition]              = None,
   openTypeParameters:         Seq[TypeParameter]                        = Seq.empty
 ) {
-  def this(state: ImplicitState) =
+  def this(state: ImplicitState) = {
     this(
       state.place,
       state.tp,
@@ -204,6 +204,7 @@ class ImplicitCollector(
       state.fullInfo,
       state.previousDivergenceStack
     )
+  }
 
   lazy val collectorState: ImplicitState =
     ImplicitState(

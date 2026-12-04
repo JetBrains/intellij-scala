@@ -416,7 +416,7 @@ object ScalaIndentProcessor extends ScalaTokenTypes {
           Indent.getContinuationWithoutFirstIndent
         }
 
-      case _: ScNamedTuplePattern | _: ScTuplePattern | _: ScPatternArgumentList=>
+      case _: ScNamedTuplePattern | _: ScTuplePattern | _: ScPatternArgumentList=> {
         // Closing `)` should not be aligned with the pattern components (SCL-24596)
         // Examples:
         // val (           |   val (           |    val MyCaseClass(
@@ -427,6 +427,7 @@ object ScalaIndentProcessor extends ScalaTokenTypes {
         val isRight = childPsi.getNextSibling == null
         if (isRight) Indent.getNoneIndent
         else Indent.getContinuationWithoutFirstIndent
+      }
       case _: ScPattern =>
         Indent.getContinuationWithoutFirstIndent
       case _: ScParameters | _: ScParameterClause | _: ScTemplateParents |

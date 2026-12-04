@@ -222,7 +222,7 @@ object CaseClauseCompletionContributor {
     override protected def createElement(text: String, context: PsiElement, child: PsiElement): ScPattern =
       createPatternFromTextWithContext(text, context, child)
 
-    override protected def createConsumer(resultSet: CompletionResultSet, position: PsiElement): Consumer[CompletionResult] =
+    override protected def createConsumer(resultSet: CompletionResultSet, position: PsiElement): Consumer[CompletionResult] = {
       (result: CompletionResult) => {
         val lookupElement = result.getLookupElement
 
@@ -233,6 +233,7 @@ object CaseClauseCompletionContributor {
 
         if (extractorExists) resultSet.consume(lookupElement)
       }
+    }
   }
 
 

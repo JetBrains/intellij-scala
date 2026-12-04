@@ -89,7 +89,7 @@ private object HoogleFinder {
         }
       }
 
-    private def createExpensiveRenderer(lookupItem: ScalaLookupItem): LookupElementRenderer[LookupElement] =
+    private def createExpensiveRenderer(lookupItem: ScalaLookupItem): LookupElementRenderer[LookupElement] = {
       (_, presentation) => {
         lookupItem.getExpensiveRenderer.asInstanceOf[LookupElementRenderer[LookupElement]].renderElement(lookupItem, presentation)
 
@@ -103,5 +103,6 @@ private object HoogleFinder {
         }
         presentation.setTailText(newTailText)
       }
+    }
   }
 }

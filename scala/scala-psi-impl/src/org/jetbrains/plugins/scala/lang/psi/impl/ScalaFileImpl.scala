@@ -52,8 +52,9 @@ class ScalaFileImpl(
     with ScControlFlowOwner
     with FileResolveScopeProvider {
 
-  def this(viewProvider: FileViewProvider, fileType: LanguageFileType = ScalaFileType.INSTANCE) =
+  def this(viewProvider: FileViewProvider, fileType: LanguageFileType = ScalaFileType.INSTANCE) = {
     this(viewProvider, fileType, fileType.getLanguage)
+  }
 
   import ScalaFileImpl._
   import org.jetbrains.plugins.scala.settings.ScalaProjectSettings

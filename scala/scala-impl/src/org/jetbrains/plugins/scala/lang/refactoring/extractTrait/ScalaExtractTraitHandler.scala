@@ -231,9 +231,10 @@ class ScalaExtractTraitHandler extends ScalaRefactoringActionHandler {
       resolve match {
         case named: PsiNamedElement =>
           named.nameContext match {
-            case m: ScMember if m.containingClass == clazz && m.isPrivate=>
+            case m: ScMember if m.containingClass == clazz && m.isPrivate=> {
               val message = ScalaBundle.message("private.member.cannot.be.used.in.extracted.member", named.name, currentMemberName)
               conflicts.putValue(m, message)
+            }
             case m: ScMember if clazz.is[ScNewTemplateDefinition] && m.containingClass == clazz && !selected.contains(m) =>
               val message = ScalaBundle.message("member.of.anonymous.class.cannot.be.used.in.extracted.member", named.name, currentMemberName)
               conflicts.putValue(m, message)

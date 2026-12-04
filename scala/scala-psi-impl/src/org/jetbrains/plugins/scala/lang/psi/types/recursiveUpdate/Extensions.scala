@@ -38,11 +38,12 @@ class Extensions(val tp: ScType) extends AnyVal {
     found
   }
 
-  private def foreachSubtypeUpdate(fun: ScType => Unit): SimpleUpdate =
+  private def foreachSubtypeUpdate(fun: ScType => Unit): SimpleUpdate = {
     scType => {
       fun(scType)
       ProcessSubtypes
     }
+  }
 
   private def foreachSubtypeUpdate2(fun: ScType => AfterUpdate): SimpleUpdate =
     scType => fun(scType)

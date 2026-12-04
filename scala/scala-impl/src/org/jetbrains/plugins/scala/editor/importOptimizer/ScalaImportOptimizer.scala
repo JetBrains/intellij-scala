@@ -426,7 +426,7 @@ class ScalaImportOptimizer(isOnTheFly: Boolean) extends ImportOptimizer {
 
     val allUsedImportedNamesSorted = allUsedImportedNames.toSeq.sortBy(_.offset)
 
-    val addRangeAndReset: (PsiElement, PsiElement, Seq[ScImportStmt]) => Unit =
+    val addRangeAndReset: (PsiElement, PsiElement, Seq[ScImportStmt]) => Unit = {
       (firstPsi, lastPsi, importStmts) => {
         val rangeStart = firstPsi.getTextRange.getStartOffset
         val usedImportedNames = allUsedImportedNamesSorted.dropWhile(_.offset < rangeStart).map(_.name).toSet
@@ -437,6 +437,7 @@ class ScalaImportOptimizer(isOnTheFly: Boolean) extends ImportOptimizer {
         val rangeInfo = ImportRangeInfo(PsiAnchor.create(firstPsi), PsiAnchor.create(lastPsi), importStmtWithInfos.toVector, usedImportedNames, isLocalRange)
         result += rangeInfo
       }
+    }
 
     collectImportRangesCore(holder, addRangeAndReset)
 

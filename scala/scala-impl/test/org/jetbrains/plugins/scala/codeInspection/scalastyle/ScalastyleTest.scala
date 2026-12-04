@@ -11,7 +11,7 @@ import org.junit.runners.JUnit4
 @RunWith(classOf[JUnit4])
 class ScalastyleTest extends ScalaInspectionTestBase {
 
-  val config =
+  val config = {
     <scalastyle commentFilter="enabled">
       <name>Scalastyle standard configuration</name>
       <check level="warning" class="org.scalastyle.scalariform.ClassNamesChecker" enabled="true">
@@ -20,6 +20,7 @@ class ScalastyleTest extends ScalaInspectionTestBase {
         </parameters>
       </check>
     </scalastyle>
+  }
 
   val configString = config.toString()
 

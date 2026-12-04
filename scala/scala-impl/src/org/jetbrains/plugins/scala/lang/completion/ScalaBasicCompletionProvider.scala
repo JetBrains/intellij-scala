@@ -493,7 +493,7 @@ object ScalaBasicCompletionProvider {
     }
   }
 
-  private def insertHandlerDecorator(text: String): InsertHandlerDecorator[LookupElement] =
+  private def insertHandlerDecorator(text: String): InsertHandlerDecorator[LookupElement] = {
     (context: InsertionContext, decorator: LookupElementDecorator[LookupElement]) => {
       val document = context.getEditor.getDocument
       context.commitDocument()
@@ -513,6 +513,7 @@ object ScalaBasicCompletionProvider {
 
       decorator.getDelegate.handleInsert(context)
     }
+  }
 
   private def prefixedThisAndSupers(reference: ScReference): List[ScalaLookupItem] = reference match {
     case expression: ScReferenceExpression if ScalaCompletionUtil.hasNoQualifier(expression) =>

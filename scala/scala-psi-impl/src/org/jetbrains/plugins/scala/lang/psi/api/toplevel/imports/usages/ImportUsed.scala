@@ -19,8 +19,9 @@ import org.jetbrains.plugins.scala.settings.ScalaHighlightingSettings
  */
 sealed abstract class ImportUsed(private val pointer: SmartPsiElementPointer[PsiElement]) {
 
-  def this(e: PsiElement) =
+  def this(e: PsiElement) = {
    this(SmartPointerManager.createPointer(e))
+  }
 
   def element: PsiElement = pointer.getElement
 

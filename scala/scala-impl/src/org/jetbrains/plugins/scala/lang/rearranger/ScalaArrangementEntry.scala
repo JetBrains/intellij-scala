@@ -22,8 +22,9 @@ class ScalaArrangementEntry(parent: ArrangementEntry,
   val modifiers = new util.HashSet[ArrangementSettingsToken]
 
   def this( parent: ArrangementEntry, range: TextRange, entryType: ArrangementSettingsToken, name: String,
-            canBeMatched: Boolean, innerEntryType: Option[ArrangementSettingsToken] = None) =
+            canBeMatched: Boolean, innerEntryType: Option[ArrangementSettingsToken] = None) = {
     this(parent, range.getStartOffset, range.getEndOffset, entryType, name, canBeMatched, innerEntryType)
+  }
 
   override def getName: String = name
 

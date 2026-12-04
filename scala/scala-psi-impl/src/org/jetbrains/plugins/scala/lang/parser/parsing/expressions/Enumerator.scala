@@ -55,11 +55,12 @@ object Enumerator extends ParsingRule {
         Guard()
         enumeratorMarker.drop()
         true
-      case ScalaTokenTypes.kVAL | ScalaTokenTypes.kCASE=>
+      case ScalaTokenTypes.kVAL | ScalaTokenTypes.kCASE=> {
         builder.advanceLexer() //Ate val
         // we parse incorrect code like: 1)  for-binding with `case` keyword 2) generator with `val` keyword
         // error highlighting is done in annotator
         parseGeneratorOrBinding(true)
+      }
       case _ =>
         parseGeneratorOrBinding(false)
     }

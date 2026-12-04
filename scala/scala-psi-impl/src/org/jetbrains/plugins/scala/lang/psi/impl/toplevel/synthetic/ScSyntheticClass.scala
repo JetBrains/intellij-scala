@@ -273,7 +273,7 @@ sealed class ScSyntheticFunction(
   }
 
   def this(name: String, retType: ScType, paramTypes: Seq[Seq[ScType]], paramsByName: Boolean = false)
-          (implicit ctx: ProjectContext) =
+          (implicit ctx: ProjectContext) = {
     this(
       name = name,
       typeParameterNames = Nil,
@@ -282,6 +282,7 @@ sealed class ScSyntheticFunction(
         p.map(Parameter(_, isRepeated = false, isByName = paramsByName, index = index))
       },
     )
+  }
 
   override def typeParameters: Seq[ScTypeParam] = typeParams
 

@@ -13,8 +13,9 @@ class TypeParamsRenderer(
   stripContextTypeArgs: Boolean = false
 ) {
 
-  def this(typeRenderer: TypeRenderer, textEscaper: TextEscaper, stripContextTypeArgs: Boolean) =
+  def this(typeRenderer: TypeRenderer, textEscaper: TextEscaper, stripContextTypeArgs: Boolean) = {
     this(typeRenderer, new TypeBoundsRenderer(textEscaper), stripContextTypeArgs)
+  }
 
   def renderParams(buffer: StringBuilder, paramsOwner: ScTypeParametersOwner): Unit =
     renderParams(buffer, paramsOwner.typeParameters)(render)

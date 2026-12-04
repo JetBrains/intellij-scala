@@ -976,7 +976,7 @@ object ScalaFmtPreFormatProcessor {
   @NonNls private def fileLink(fileName: String): String =
     s"""<a href="$FileHrefAnchor">$fileName</a>"""
 
-  private def fileLinkListener(project: Project, file: PsiFile, offset: Int): NotificationListener =
+  private def fileLinkListener(project: Project, file: PsiFile, offset: Int): NotificationListener = {
     (notification: Notification, event: HyperlinkEvent) => {
       notification.expire()
       event.getDescription match {
@@ -986,6 +986,7 @@ object ScalaFmtPreFormatProcessor {
         case _ =>
       }
     }
+  }
 
   private def reportUnknownError(ex: Throwable, scalafmtVersion: Option[ScalafmtVersion]): Unit = {
     Log.error(s"An error occurred during scalafmt formatting (version: ${scalafmtVersion.orNull})", ex)
