@@ -479,7 +479,7 @@ object SourceCode {
         fn match {
           case Select(This(_), "<init>") | TypeApply(Select(This(_), "<init>"), _) => this += "this" // call to constructor inside a constructor
           case Select(qual, "apply") =>
-            if qual.tpe.isContextFunctionType then
+            if qual.tpe.widen.isContextFunctionType then
               argsPrefix += "using "
             if qual.tpe.isErasedFunctionType then
               argsPrefix += "erased "
