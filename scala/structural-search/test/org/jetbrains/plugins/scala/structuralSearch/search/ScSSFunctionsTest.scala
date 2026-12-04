@@ -178,10 +178,11 @@ class ScSSFunctionsTest extends ScalaStructuralSearchTestCase {
     matchAndAssert(
       "Match Only Name 1",
       contentPar, "def $test$($a$)",
-      matchOptions =>
+      matchOptions => {
         val constraints = matchOptions.addNewVariableConstraint("a")
         constraints.setMinCount(0)
         constraints.setMaxCount(10)
+      }
     )
   }
 
@@ -237,10 +238,11 @@ class ScSSFunctionsTest extends ScalaStructuralSearchTestCase {
     matchAndAssert(
       "Match Var 3",
       content, "def $test$[$A$]()",
-      matchOptions =>
+      matchOptions => {
         val constraints = matchOptions.addNewVariableConstraint("A")
         constraints.setMinCount(0)
         constraints.setMaxCount(10)
+      }
     )
   }
 
