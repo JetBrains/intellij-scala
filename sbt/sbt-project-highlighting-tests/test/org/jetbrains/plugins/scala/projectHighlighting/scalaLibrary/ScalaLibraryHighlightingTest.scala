@@ -98,8 +98,9 @@ abstract class ScalaLibraryHighlightingTest(scalaVersion: ScalaVersion) {
 
   @BeforeAll
   def setUpScalaLibrary(): Unit = {
-    ScalaSdkOwner.globalConfiguredScalaVersion.foreach: configuredVersion =>
+    ScalaSdkOwner.globalConfiguredScalaVersion.foreach { configuredVersion =>
       Assumptions.assumeTrue(configuredVersion == scalaVersion, s"Not supported in Scala version $configuredVersion")
+    }
 
     val project = getProject
     val module = getModule
@@ -107,11 +108,12 @@ abstract class ScalaLibraryHighlightingTest(scalaVersion: ScalaVersion) {
     // Neither SmartJDKLoader.createJdk nor createFilteredJdk register the JDK themselves, so it is registered here
     // with the project as the disposable parent - no manual removal needed.
     val jdk = projectJdk
-    WriteAction.runAndWait: () =>
+    WriteAction.runAndWait { () =>
       val jdkTable = ProjectJdkTable.getInstance()
       if !jdkTable.getAllJdks.contains(jdk) then jdkTable.addJdk(jdk, project)
       ProjectRootManager.getInstance(project).setProjectSdk(jdk)
       ModuleRootModificationUtil.setModuleSdk(module, jdk)
+    }
 
     // Registers the library source roots, which is what makes ProjectFileIndex.isInLibrarySource true for them,
     // and marks the module as a Scala module.
