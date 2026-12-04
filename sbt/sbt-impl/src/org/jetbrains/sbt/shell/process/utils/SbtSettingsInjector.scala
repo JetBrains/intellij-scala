@@ -92,9 +92,11 @@ private[shell] class SbtSettingsInjector(project: Project) {
     sbtBinVersion: Version,
     eelDescriptor: EelDescriptor
   ): Path = {
-    val globalPluginsDir = globalPluginsDirectory(SbtVersion(sbtBinVersion), vmParametersList, eelDescriptor)
+    val sbtVersion = SbtVersion(sbtBinVersion)
+    val globalPluginsDir = globalPluginsDirectory(sbtVersion, vmParametersList, eelDescriptor)
     // workaround: --addPluginSbtFile fails if global plugins dir does not exist. https://youtrack.jetbrains.com/issue/SCL-14415
-    if (!globalPluginsDir.exists) {
+    // sbt 2 does not need it: since sbt 1.3.4 the file is loaded into the meta-build, not into the global plugins project.
+    if (!sbtVersion.isSbt2 && !globalPluginsDir.exists) {
       Files.createDirectories(globalPluginsDir)
     }
 
