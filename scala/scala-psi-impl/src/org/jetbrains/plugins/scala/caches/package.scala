@@ -77,7 +77,7 @@ package object caches {
     }
   }
 
-  /** Computes an unique cache identifier.
+  /** Computes a unique cache identifier.
    *
    *  Return human-readable strings only if `caches.stats` are enabled to reduce CPU and RAM use:
    *  * Because the method is called frequently, it's best to avoid string transformations.
@@ -90,6 +90,7 @@ package object caches {
    *  * `caches.stats` enabled  : `org$example$Foo$$annotation$cacheKey`
    *  * `caches.stats` disabled : `org.example.Foo$$Lambda/0x000000000000001a`
    *
+   *  @see [[org.jetbrains.plugins.scala.macroAnnotations.CacheMetadataTest]]
    *  @see https://youtrack.jetbrains.com/issue/SCL-26384#focus=Comments-27-14629331.0-0
    */
   private def idFor(lambdaClass: Class[?], name: String): String =
@@ -109,6 +110,7 @@ package object caches {
    *  * `caches.stats` enabled  : `Foo.annotation`
    *  * `caches.stats` disabled : `org.example.Foo$$Lambda/0x000000000000001a`
    *
+   *  @see [[org.jetbrains.plugins.scala.macroAnnotations.CacheMetadataTest]]
    *  @see https://youtrack.jetbrains.com/issue/SCL-26384#focus=Comments-27-14629331.0-0
    */
   private def nameFor(lambdaClass: Class[?], name: String): String =
