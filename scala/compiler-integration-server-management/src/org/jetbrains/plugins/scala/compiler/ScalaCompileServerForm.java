@@ -267,6 +267,7 @@ public class ScalaCompileServerForm implements Configurable {
 
     @Override
     public void disposeUIResources() {
+        sdkModel.disposeUIResources();
     }
 
     {
