@@ -363,7 +363,7 @@ lazy val sbtKotlinIjPluginInterop =
         case PluginJars(descriptor, root, classpath) if root.getName == "Kotlin" =>
           val requiredJars = Set(
             "intellij.kotlin.base.facet.jar", // KTIJ-39613
-            "intellij.libraries.kotlinc.kotlin.compiler.common.jar",
+            "intellij.libraries.kotlinc.kotlin.analysis.api.implementation.cli.options.jar",
             "intellij.kotlin.jps.util.runtime.jar",
             "kotlin-plugin.jar"
           )
