@@ -106,7 +106,6 @@ class ZioSemanticTest extends SemanticTestBase("dev.zio" %% "zio" % "2.1.23")("z
     //zio.WirePartiallyApplied
     //zio.WireSomePartiallyApplied
     //zio.ZEnvironment
-    //zio.ZIO
     //zio.ZIOApp
     //zio.ZIOAppArgs
     //zio.ZIOAppDefault

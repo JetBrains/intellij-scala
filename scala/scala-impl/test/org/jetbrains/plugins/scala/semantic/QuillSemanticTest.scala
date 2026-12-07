@@ -118,7 +118,6 @@ class QuillSemanticTest extends SemanticTestBase("io.getquill" %% "quill-sql" % 
     io.getquill.SpliceLong
     io.getquill.SpliceShort
     io.getquill.SpliceString
-    //io.getquill.SqlInfixInterpolator
     io.getquill.SqlMirrorContext
     //io.getquill.SqlServerJdbcContext
     io.getquill.SqlServerZioJdbcContext
@@ -572,7 +571,6 @@ class QuillSemanticTest extends SemanticTestBase("io.getquill" %% "quill-sql" % 
     //io.getquill.parser.ActionParser
     //io.getquill.parser.AstPicklers
     //io.getquill.parser.BatchActionParser
-    //io.getquill.parser.BlockParser
     io.getquill.parser.BooSerializer
     //io.getquill.parser.CasePatMatchParser
     //io.getquill.parser.ComplexValueParser
@@ -586,7 +584,6 @@ class QuillSemanticTest extends SemanticTestBase("io.getquill" %% "quill-sql" % 
     //io.getquill.parser.Lifter
     //io.getquill.parser.Lifters
     //io.getquill.parser.OptionParser
-    //io.getquill.parser.OrderingParser
     //io.getquill.parser.ParserFactory
     //io.getquill.parser.ParserHelpers
     //io.getquill.parser.ParserLibrary
