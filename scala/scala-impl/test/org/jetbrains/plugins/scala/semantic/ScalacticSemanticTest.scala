@@ -44,7 +44,7 @@ class ScalacticSemanticTest extends SemanticTestBase("org.scalactic" %% "scalact
     org.scalactic.LengthSizeMacroBool
     org.scalactic.LowPriorityTypeCheckedConstraint
     //org.scalactic.Many
-    //org.scalactic.MapEqualityConstraints
+    org.scalactic.MapEqualityConstraints
     //org.scalactic.NameUtil
     org.scalactic.NormMethods
     org.scalactic.Normalization
@@ -65,8 +65,8 @@ class ScalacticSemanticTest extends SemanticTestBase("org.scalactic" %% "scalact
     //org.scalactic.RequirementsMacro
     //org.scalactic.Resources
     org.scalactic.ScalacticVersions
-    //org.scalactic.SeqEqualityConstraints
-    //org.scalactic.SetEqualityConstraints
+    org.scalactic.SeqEqualityConstraints
+    org.scalactic.SetEqualityConstraints
     //org.scalactic.SimpleBool
     org.scalactic.SimpleMacroBool
     org.scalactic.SizeLimit

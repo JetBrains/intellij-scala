@@ -13,7 +13,7 @@ class ScalacheckSemanticTest extends SemanticTestBase("org.scalacheck" %% "scala
     //org.scalacheck.ArbitraryLowPriority
     //org.scalacheck.Cogen
     //org.scalacheck.CogenArities
-    //org.scalacheck.CogenLowPriority
+    org.scalacheck.CogenLowPriority
     org.scalacheck.CogenVersionSpecific
     //org.scalacheck.Gen
     //org.scalacheck.GenArities

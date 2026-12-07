@@ -77,20 +77,20 @@ class ScalazEffectSemanticTest extends SemanticTestBase("org.scalaz" %% "scalaz-
     //scalaz.syntax.effect.ResourceSyntax
     scalaz.syntax.effect.ToAllEffectTypeClassOps
     scalaz.syntax.effect.ToIdOps
-    //scalaz.syntax.effect.ToLiftControlIOOps
+    scalaz.syntax.effect.ToLiftControlIOOps
     //scalaz.syntax.effect.ToLiftControlIOOps0
-    //scalaz.syntax.effect.ToLiftControlIOOpsU
-    //scalaz.syntax.effect.ToLiftIOOps
+    scalaz.syntax.effect.ToLiftControlIOOpsU
+    scalaz.syntax.effect.ToLiftIOOps
     //scalaz.syntax.effect.ToLiftIOOps0
-    //scalaz.syntax.effect.ToLiftIOOpsU
+    scalaz.syntax.effect.ToLiftIOOpsU
     scalaz.syntax.effect.ToMonadCatchIOOps
     scalaz.syntax.effect.ToMonadCatchIOOps0
-    //scalaz.syntax.effect.ToMonadControlIOOps
+    scalaz.syntax.effect.ToMonadControlIOOps
     //scalaz.syntax.effect.ToMonadControlIOOps0
-    //scalaz.syntax.effect.ToMonadControlIOOpsU
-    //scalaz.syntax.effect.ToMonadIOOps
+    scalaz.syntax.effect.ToMonadControlIOOpsU
+    scalaz.syntax.effect.ToMonadIOOps
     //scalaz.syntax.effect.ToMonadIOOps0
-    //scalaz.syntax.effect.ToMonadIOOpsU
+    scalaz.syntax.effect.ToMonadIOOpsU
     scalaz.syntax.effect.ToResourceOps
   """)
 }
