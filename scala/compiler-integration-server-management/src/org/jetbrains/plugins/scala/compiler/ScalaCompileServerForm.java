@@ -38,7 +38,6 @@ public class ScalaCompileServerForm implements Configurable {
     private IntegerField myCompilationServerMaximumHeapSize;
     private JCheckBox myEnableCompileServer;
     private JPanel myContentPanel;
-    private final JdkComboBox myCompilationServerSdk;
     private JPanel mySdkPanel;
     private JCheckBox myProjectHomeChb;
     private JCheckBox myShutdownServerCheckBox;
@@ -51,8 +50,12 @@ public class ScalaCompileServerForm implements Configurable {
     private JPanel myUseProjectHomePanel;
     private TitledSeparator myJvmTitle;
     private JLabel myJdkWarningLabel;
+    private final Project myProject;
     private final ScalaCompileServerSettings mySettings;
+    // Loaded in reset, see the comment there
     private final ProjectSdksModelWithDefault sdkModel;
+    // Created in createComponent, which is called on EDT, unlike the constructor
+    private JdkComboBox myCompilationServerSdk;
 
     private static final int HEAP_SIZE_NOT_SET = -1;
 
@@ -62,6 +65,7 @@ public class ScalaCompileServerForm implements Configurable {
     }
 
     public ScalaCompileServerForm(Project project) {
+        myProject = project;
         mySettings = ScalaCompileServerSettings.getInstance();
 
         // Accept only positive values.
@@ -79,9 +83,15 @@ public class ScalaCompileServerForm implements Configurable {
         myShutdownServerCheckBox.addChangeListener(e -> updateShutdownSettingsPanel());
 
         sdkModel = new ProjectSdksModelWithDefault();
-        inEventDispatchThread(() -> sdkModel.reset(project));
 
-        myCompilationServerSdk = new JdkComboBox(project, sdkModel, null, null, null, SdkUtils::addJdkIfNotExists);
+        myShutdownDelay.setModel(new SpinnerNumberModel(mySettings.COMPILE_SERVER_SHUTDOWN_DELAY, 0, 24 * 60, 1));
+        myParallelism.setModel(new SpinnerNumberModel(mySettings.COMPILE_SERVER_PARALLELISM, 1, 9999, 1));
+
+        updateJvmSettingsPanel();
+    }
+
+    private void createSdkComboBox() {
+        myCompilationServerSdk = new JdkComboBox(myProject, sdkModel, null, null, null, SdkUtils::addJdkIfNotExists);
         myCompilationServerSdk.setMinimumAndPreferredWidth(500);
         myCompilationServerSdk.addItemListener(e -> {
             if (e.getStateChange() == ItemEvent.SELECTED) {
@@ -94,7 +104,7 @@ public class ScalaCompileServerForm implements Configurable {
                                 final var text = ServerManagementBundle.message("compile.server.jdk.too.old");
                                 myJdkWarningLabel.setText("<html>" + text + "</html>");
                                 myJdkWarningLabel.setVisible(true);
-                            } else if (CompileServerJdkManager$.MODULE$.isRecommendedVersionForProject(project, version)) {
+                            } else if (CompileServerJdkManager$.MODULE$.isRecommendedVersionForProject(myProject, version)) {
                                 myJdkWarningLabel.setVisible(false);
                             } else {
                                 myJdkWarningLabel.setForeground(JBColor.RED);
@@ -108,9 +118,7 @@ public class ScalaCompileServerForm implements Configurable {
 
         mySdkPanel.add(UI.PanelFactory.panel(myCompilationServerSdk).withTooltip(ServerManagementBundle.message("compile.server.description")).createPanel(), BorderLayout.CENTER);
 
-        myShutdownDelay.setModel(new SpinnerNumberModel(mySettings.COMPILE_SERVER_SHUTDOWN_DELAY, 0, 24 * 60, 1));
-        myParallelism.setModel(new SpinnerNumberModel(mySettings.COMPILE_SERVER_PARALLELISM, 1, 9999, 1));
-
+        // Apply the current enabled state to the newly added combo box.
         updateJvmSettingsPanel();
     }
 
@@ -127,11 +135,6 @@ public class ScalaCompileServerForm implements Configurable {
 
     private void updateShutdownSettingsPanel() {
         setDescendantsEnabledIn(myShutdownSettingsPanel, myShutdownServerCheckBox.isSelected());
-    }
-
-    private static void inEventDispatchThread(Runnable runnable) {
-        if (SwingUtilities.isEventDispatchThread()) runnable.run();
-        else ApplicationManager.getApplication().invokeAndWait(runnable);
     }
 
     private static void setDescendantsEnabledIn(JComponent root, boolean b) {
@@ -168,6 +171,9 @@ public class ScalaCompileServerForm implements Configurable {
     @Override
     @Nullable
     public JComponent createComponent() {
+        if (myCompilationServerSdk == null) {
+            createSdkComboBox();
+        }
         return myContentPanel;
     }
 
@@ -236,6 +242,15 @@ public class ScalaCompileServerForm implements Configurable {
     public void reset() {
         myEnableCompileServer.setSelected(mySettings.COMPILE_SERVER_ENABLED);
 
+        // Load the SDKs here rather than in the constructor or createComponent. ProjectSdksModel#reset requires EDT and may
+        // show a modal progress (JavaAwareProjectJdkTableImpl#preconfigure). The IDE may instantiate configurables on a
+        // background thread under a read action (e.g., in split mode), and createComponent runs under a lock that forbids
+        // a modal progress; reset is called on EDT afterwards, where it is allowed
+        // (see ConfigurableCardPanel#createConfigurableComponent).
+        if (!sdkModel.isInitialized()) {
+            sdkModel.reset(myProject);
+            myCompilationServerSdk.reloadModel();
+        }
         Sdk sdk = sdkModel.sdkFrom(mySettings);
         myCompilationServerSdk.setSelectedJdk(sdk);
 
