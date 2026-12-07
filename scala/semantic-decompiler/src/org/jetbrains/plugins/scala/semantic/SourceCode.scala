@@ -925,7 +925,7 @@ object SourceCode {
         }
       }
 
-      def printLambdaParams(tree: LambdaTypeTree): this.type = {
+      def printLambdaParams(lambda: LambdaTypeTree): this.type = {
         def printName(t: TypeDef): Unit = {
           if (t.symbol.flags.is(Flags.Covariant)) {
             this += highlightDefinition("+")
@@ -954,7 +954,20 @@ object SourceCode {
             this += ", "
             printSeparated(xs)
         }
-        inSquare(printSeparated(tree.tparams))
+        inSquare(printSeparated(lambda.tparams))
+        lambda.body match {
+          case TypeBoundsTree(lo, hi) =>
+            if (lo.tpe.typeSymbol != TypeRepr.of[Nothing].typeSymbol) {
+              this += " >: "
+              printTypeTree(lo)
+            }
+            if (hi.tpe.typeSymbol != TypeRepr.of[Any].typeSymbol) {
+              this += " <: "
+              printTypeTree(hi)
+            }
+          case _ =>
+        }
+        this
       }
       this += argCons.name
       argCons.rhs match {
@@ -965,20 +978,12 @@ object SourceCode {
           printLambdaParams(rhs)
           if (isMember) {
             body match {
+              case TypeBoundsTree(lo, hi) =>
               case MatchTypeTree(Some(bound), _, _) =>
                 this +=  " <: "
                 printTypeTree(bound)
                 this += " = "
                 printTypeOrBoundsTree(body)
-              case TypeBoundsTree(lo, hi) =>
-                if (lo.tpe.typeSymbol != TypeRepr.of[Nothing].typeSymbol) {
-                  this += " >: "
-                  printTypeTree(lo)
-                }
-                if (hi.tpe.typeSymbol != TypeRepr.of[Any].typeSymbol) {
-                  this += " <: "
-                  printTypeTree(hi)
-                }
               case _ =>
                 this += " = "
                 printTypeOrBoundsTree(body)

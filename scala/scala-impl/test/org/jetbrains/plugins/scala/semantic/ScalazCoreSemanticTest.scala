@@ -1270,183 +1270,183 @@ class ScalazCoreSemanticTest extends SemanticTestBase("org.scalaz" %% "scalaz-co
     scalaz.syntax.TagOps
     scalaz.syntax.TheseOps
     scalaz.syntax.ThesePairOps
-    //scalaz.syntax.ToAlignOps
+    scalaz.syntax.ToAlignOps
     //scalaz.syntax.ToAlignOps0
-    //scalaz.syntax.ToAlignOpsU
-    //scalaz.syntax.ToAltOps
+    scalaz.syntax.ToAlignOpsU
+    scalaz.syntax.ToAltOps
     //scalaz.syntax.ToAltOps0
-    //scalaz.syntax.ToAltOpsU
-    //scalaz.syntax.ToApplicativeErrorOps
+    scalaz.syntax.ToAltOpsU
+    scalaz.syntax.ToApplicativeErrorOps
     //scalaz.syntax.ToApplicativeErrorOps0
-    //scalaz.syntax.ToApplicativeOps
+    scalaz.syntax.ToApplicativeOps
     //scalaz.syntax.ToApplicativeOps0
-    //scalaz.syntax.ToApplicativeOpsU
-    //scalaz.syntax.ToApplicativePlusOps
+    scalaz.syntax.ToApplicativeOpsU
+    scalaz.syntax.ToApplicativePlusOps
     //scalaz.syntax.ToApplicativePlusOps0
-    //scalaz.syntax.ToApplicativePlusOpsU
-    //scalaz.syntax.ToApplyOps
+    scalaz.syntax.ToApplicativePlusOpsU
+    scalaz.syntax.ToApplyOps
     //scalaz.syntax.ToApplyOps0
-    //scalaz.syntax.ToApplyOpsU
-    //scalaz.syntax.ToArrowOps
+    scalaz.syntax.ToApplyOpsU
+    scalaz.syntax.ToArrowOps
     //scalaz.syntax.ToArrowOps0
-    //scalaz.syntax.ToArrowOpsU
-    //scalaz.syntax.ToAssociativeOps
+    scalaz.syntax.ToArrowOpsU
+    scalaz.syntax.ToAssociativeOps
     //scalaz.syntax.ToAssociativeOps0
-    //scalaz.syntax.ToAssociativeOpsU
+    scalaz.syntax.ToAssociativeOpsU
     scalaz.syntax.ToBandOps
-    //scalaz.syntax.ToBifoldableOps
+    scalaz.syntax.ToBifoldableOps
     //scalaz.syntax.ToBifoldableOps0
-    //scalaz.syntax.ToBifoldableOpsU
-    //scalaz.syntax.ToBifunctorOps
+    scalaz.syntax.ToBifoldableOpsU
+    scalaz.syntax.ToBifunctorOps
     //scalaz.syntax.ToBifunctorOps0
-    //scalaz.syntax.ToBifunctorOpsU
-    //scalaz.syntax.ToBindOps
+    scalaz.syntax.ToBifunctorOpsU
+    scalaz.syntax.ToBindOps
     //scalaz.syntax.ToBindOps0
-    //scalaz.syntax.ToBindOpsU
-    //scalaz.syntax.ToBindRecOps
+    scalaz.syntax.ToBindOpsU
+    scalaz.syntax.ToBindRecOps
     //scalaz.syntax.ToBindRecOps0
-    //scalaz.syntax.ToBindRecOpsU
-    //scalaz.syntax.ToBitraverseOps
+    scalaz.syntax.ToBindRecOpsU
+    scalaz.syntax.ToBitraverseOps
     //scalaz.syntax.ToBitraverseOps0
-    //scalaz.syntax.ToBitraverseOpsU
-    //scalaz.syntax.ToCatchableOps
+    scalaz.syntax.ToBitraverseOpsU
+    scalaz.syntax.ToCatchableOps
     //scalaz.syntax.ToCatchableOps0
-    //scalaz.syntax.ToCatchableOpsU
-    //scalaz.syntax.ToCategoryOps
+    scalaz.syntax.ToCatchableOpsU
+    scalaz.syntax.ToCategoryOps
     //scalaz.syntax.ToCategoryOps0
-    //scalaz.syntax.ToCategoryOpsU
-    //scalaz.syntax.ToChoiceOps
+    scalaz.syntax.ToCategoryOpsU
+    scalaz.syntax.ToChoiceOps
     //scalaz.syntax.ToChoiceOps0
-    //scalaz.syntax.ToChoiceOpsU
-    //scalaz.syntax.ToCobindOps
+    scalaz.syntax.ToChoiceOpsU
+    scalaz.syntax.ToCobindOps
     //scalaz.syntax.ToCobindOps0
-    //scalaz.syntax.ToCobindOpsU
-    //scalaz.syntax.ToComonadOps
+    scalaz.syntax.ToCobindOpsU
+    scalaz.syntax.ToComonadOps
     //scalaz.syntax.ToComonadOps0
-    //scalaz.syntax.ToComonadOpsU
-    //scalaz.syntax.ToComposeOps
+    scalaz.syntax.ToComonadOpsU
+    scalaz.syntax.ToComposeOps
     //scalaz.syntax.ToComposeOps0
-    //scalaz.syntax.ToComposeOpsU
+    scalaz.syntax.ToComposeOpsU
     scalaz.syntax.ToConstOps
     scalaz.syntax.ToContTOps
-    //scalaz.syntax.ToContravariantOps
+    scalaz.syntax.ToContravariantOps
     //scalaz.syntax.ToContravariantOps0
-    //scalaz.syntax.ToContravariantOpsU
-    //scalaz.syntax.ToCozipOps
+    scalaz.syntax.ToContravariantOpsU
+    scalaz.syntax.ToCozipOps
     //scalaz.syntax.ToCozipOps0
-    //scalaz.syntax.ToCozipOpsU
+    scalaz.syntax.ToCozipOpsU
     scalaz.syntax.ToDataOps
-    //scalaz.syntax.ToDecidableOps
+    scalaz.syntax.ToDecidableOps
     //scalaz.syntax.ToDecidableOps0
-    //scalaz.syntax.ToDecidableOpsU
-    //scalaz.syntax.ToDistributiveOps
+    scalaz.syntax.ToDecidableOpsU
+    scalaz.syntax.ToDistributiveOps
     //scalaz.syntax.ToDistributiveOps0
-    //scalaz.syntax.ToDistributiveOpsU
-    //scalaz.syntax.ToDivideOps
+    scalaz.syntax.ToDistributiveOpsU
+    scalaz.syntax.ToDivideOps
     //scalaz.syntax.ToDivideOps0
-    //scalaz.syntax.ToDivideOpsU
-    //scalaz.syntax.ToDivisibleOps
+    scalaz.syntax.ToDivideOpsU
+    scalaz.syntax.ToDivisibleOps
     //scalaz.syntax.ToDivisibleOps0
-    //scalaz.syntax.ToDivisibleOpsU
+    scalaz.syntax.ToDivisibleOpsU
     scalaz.syntax.ToEitherOps
     scalaz.syntax.ToEitherTOps
     scalaz.syntax.ToEnumOps
     scalaz.syntax.ToEqualOps
-    //scalaz.syntax.ToFoldable1Ops
+    scalaz.syntax.ToFoldable1Ops
     //scalaz.syntax.ToFoldable1Ops0
-    //scalaz.syntax.ToFoldable1OpsU
-    //scalaz.syntax.ToFoldableOps
+    scalaz.syntax.ToFoldable1OpsU
+    scalaz.syntax.ToFoldableOps
     //scalaz.syntax.ToFoldableOps0
-    //scalaz.syntax.ToFoldableOpsU
-    //scalaz.syntax.ToFunctorOps
+    scalaz.syntax.ToFoldableOpsU
+    scalaz.syntax.ToFunctorOps
     //scalaz.syntax.ToFunctorOps0
-    //scalaz.syntax.ToFunctorOpsU
+    scalaz.syntax.ToFunctorOpsU
     scalaz.syntax.ToIdOps
-    //scalaz.syntax.ToInvariantAltOps
+    scalaz.syntax.ToInvariantAltOps
     //scalaz.syntax.ToInvariantAltOps0
-    //scalaz.syntax.ToInvariantAltOpsU
-    //scalaz.syntax.ToInvariantApplicativeOps
+    scalaz.syntax.ToInvariantAltOpsU
+    scalaz.syntax.ToInvariantApplicativeOps
     //scalaz.syntax.ToInvariantApplicativeOps0
-    //scalaz.syntax.ToInvariantApplicativeOpsU
-    //scalaz.syntax.ToInvariantFunctorOps
+    scalaz.syntax.ToInvariantApplicativeOpsU
+    scalaz.syntax.ToInvariantFunctorOps
     //scalaz.syntax.ToInvariantFunctorOps0
-    //scalaz.syntax.ToInvariantFunctorOpsU
-    //scalaz.syntax.ToIsContravariantOps
+    scalaz.syntax.ToInvariantFunctorOpsU
+    scalaz.syntax.ToIsContravariantOps
     //scalaz.syntax.ToIsContravariantOps0
-    //scalaz.syntax.ToIsContravariantOpsU
-    //scalaz.syntax.ToIsCovariantOps
+    scalaz.syntax.ToIsContravariantOpsU
+    scalaz.syntax.ToIsCovariantOps
     //scalaz.syntax.ToIsCovariantOps0
-    //scalaz.syntax.ToIsCovariantOpsU
-    //scalaz.syntax.ToIsEmptyOps
+    scalaz.syntax.ToIsCovariantOpsU
+    scalaz.syntax.ToIsEmptyOps
     //scalaz.syntax.ToIsEmptyOps0
-    //scalaz.syntax.ToIsEmptyOpsU
+    scalaz.syntax.ToIsEmptyOpsU
     scalaz.syntax.ToKleisliOps
     scalaz.syntax.ToKleisliOps0
     scalaz.syntax.ToMaybeOps
-    //scalaz.syntax.ToMonadErrorOps
+    scalaz.syntax.ToMonadErrorOps
     //scalaz.syntax.ToMonadErrorOps0
-    //scalaz.syntax.ToMonadListenOps
-    //scalaz.syntax.ToMonadListenOps0
-    //scalaz.syntax.ToMonadOps
+    scalaz.syntax.ToMonadListenOps
+    scalaz.syntax.ToMonadListenOps0
+    scalaz.syntax.ToMonadOps
     //scalaz.syntax.ToMonadOps0
-    //scalaz.syntax.ToMonadOpsU
-    //scalaz.syntax.ToMonadPlusOps
+    scalaz.syntax.ToMonadOpsU
+    scalaz.syntax.ToMonadPlusOps
     //scalaz.syntax.ToMonadPlusOps0
-    //scalaz.syntax.ToMonadPlusOpsU
-    //scalaz.syntax.ToMonadTellOps
+    scalaz.syntax.ToMonadPlusOpsU
+    scalaz.syntax.ToMonadTellOps
     //scalaz.syntax.ToMonadTellOps0
     scalaz.syntax.ToMonadTransOps
     scalaz.syntax.ToMonoidOps
     scalaz.syntax.ToNelOps
-    //scalaz.syntax.ToNondeterminismOps
+    scalaz.syntax.ToNondeterminismOps
     //scalaz.syntax.ToNondeterminismOps0
-    //scalaz.syntax.ToNondeterminismOpsU
-    //scalaz.syntax.ToOptionalOps
+    scalaz.syntax.ToNondeterminismOpsU
+    scalaz.syntax.ToOptionalOps
     //scalaz.syntax.ToOptionalOps0
-    //scalaz.syntax.ToOptionalOpsU
+    scalaz.syntax.ToOptionalOpsU
     scalaz.syntax.ToOrderOps
-    //scalaz.syntax.ToPlusEmptyOps
+    scalaz.syntax.ToPlusEmptyOps
     //scalaz.syntax.ToPlusEmptyOps0
-    //scalaz.syntax.ToPlusEmptyOpsU
-    //scalaz.syntax.ToPlusOps
+    scalaz.syntax.ToPlusEmptyOpsU
+    scalaz.syntax.ToPlusOps
     //scalaz.syntax.ToPlusOps0
-    //scalaz.syntax.ToPlusOpsU
-    //scalaz.syntax.ToProChoiceOps
+    scalaz.syntax.ToPlusOpsU
+    scalaz.syntax.ToProChoiceOps
     //scalaz.syntax.ToProChoiceOps0
-    //scalaz.syntax.ToProChoiceOpsU
-    //scalaz.syntax.ToProfunctorOps
+    scalaz.syntax.ToProChoiceOpsU
+    scalaz.syntax.ToProfunctorOps
     //scalaz.syntax.ToProfunctorOps0
-    //scalaz.syntax.ToProfunctorOpsU
+    scalaz.syntax.ToProfunctorOpsU
     scalaz.syntax.ToReducerOps
     scalaz.syntax.ToSemiLatticeOps
     scalaz.syntax.ToSemigroupOps
     scalaz.syntax.ToShowOps
-    //scalaz.syntax.ToSplitOps
+    scalaz.syntax.ToSplitOps
     //scalaz.syntax.ToSplitOps0
-    //scalaz.syntax.ToSplitOpsU
+    scalaz.syntax.ToSplitOpsU
     scalaz.syntax.ToStateOps
     scalaz.syntax.ToStrictTreeOps
-    //scalaz.syntax.ToStrongOps
+    scalaz.syntax.ToStrongOps
     //scalaz.syntax.ToStrongOps0
-    //scalaz.syntax.ToStrongOpsU
+    scalaz.syntax.ToStrongOpsU
     scalaz.syntax.ToTagOps
     scalaz.syntax.ToTheseOps
-    //scalaz.syntax.ToTraverse1Ops
+    scalaz.syntax.ToTraverse1Ops
     //scalaz.syntax.ToTraverse1Ops0
-    //scalaz.syntax.ToTraverse1OpsU
-    //scalaz.syntax.ToTraverseOps
+    scalaz.syntax.ToTraverse1OpsU
+    scalaz.syntax.ToTraverseOps
     //scalaz.syntax.ToTraverseOps0
-    //scalaz.syntax.ToTraverseOpsU
+    scalaz.syntax.ToTraverseOpsU
     scalaz.syntax.ToTreeOps
     scalaz.syntax.ToTypeClassOps
-    //scalaz.syntax.ToUnzipOps
+    scalaz.syntax.ToUnzipOps
     //scalaz.syntax.ToUnzipOps0
-    //scalaz.syntax.ToUnzipOpsU
+    scalaz.syntax.ToUnzipOpsU
     scalaz.syntax.ToValidationOps
     scalaz.syntax.ToWriterOps
-    //scalaz.syntax.ToZipOps
+    scalaz.syntax.ToZipOps
     //scalaz.syntax.ToZipOps0
-    //scalaz.syntax.ToZipOpsU
+    scalaz.syntax.ToZipOpsU
     scalaz.syntax.Traverse1Ops
     //scalaz.syntax.Traverse1Syntax
     //scalaz.syntax.TraverseOps

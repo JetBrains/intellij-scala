@@ -138,7 +138,7 @@ class CatsCoreSemanticTest extends SemanticTestBase("org.typelevel" %% "cats-cor
     cats.arrow.Choice
     cats.arrow.CommutativeArrow
     //cats.arrow.Compose
-    //cats.arrow.FunctionK
+    cats.arrow.FunctionK
     cats.arrow.FunctionKLift
     //cats.arrow.FunctionKMacroMethods
     cats.arrow.Profunctor
