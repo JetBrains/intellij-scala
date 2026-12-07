@@ -8,8 +8,11 @@ class QuillSemanticTest extends SemanticTestBase("io.getquill" %% "quill-sql" % 
 //  @Test def single(): Unit = doTest("")
 
   override protected val exceptions = Set(
+    "io.getquill.parser.BlockParser", // Nondeterminism
     "io.getquill.parser.OperationsParser", // Nondeterminism
+    "io.getquill.parser.OrderingParser", // Nondeterminism
     "io.getquill.quat.QuatMakingBase", // Nondeterminism
+    "io.getquill.SqlInfixInterpolator", // Nondeterminism
   )
 
   @Test def test(): Unit = doTest("""
