@@ -34,6 +34,25 @@ final class SbtShellCommunication(project: Project) extends SbtShellCommandSubmi
   private[shell] def currentState: ShellState = stateRef.get()
 
   /**
+   * Guards every change of the shell state, see [[emitShellStateEvent]].
+   *
+   * Several threads emit state events: the callers of [[run]], the reader of the shell output,
+   * and the threads that start or destroy the process. Some events depend on other data:
+   * the content of [[commands]] or the current state. Read that data and change the state under this lock.
+   *
+   * Do not call [[SbtProcessManager]] under this lock. The process manager emits state events
+   * while it holds its own locks, so the two locks can block each other.
+   */
+  private val stateLock = new Object
+
+  /**
+   * Test functions that get every new shell state, in order. Each one runs while [[stateLock]] is held.
+   *
+   * A listener must not wait for a result from another thread, for example a command result. If it waits,
+   * the test hangs: the listener keeps [[stateLock]] while it waits. To finish the command, another thread must
+   * handle the next shell prompt and change the state, so it needs [[stateLock]] too. Each thread then waits
+   * for the other.
+   *
    * @see [[org.jetbrains.sbt.shell.SbtShellStateIntegrationTest.StateSequenceChecker]]
    */
   @TestOnly
@@ -169,10 +188,9 @@ final class SbtShellCommunication(project: Project) extends SbtShellCommandSubmi
       Log.debug(s"command: enqueue to commands: requestId=$requestId...")
       recordDiagnosticEvent(SbtShellDiagnosticEvent.EnqueueCommands(requestId, shellWasReadyForImmediateSubmission, currentState))
 
-      commands.put(qc)
+      enqueueCommand(qc)
       notifyQueuedWhileShellBusyIfNeeded(request, shellWasReadyForImmediateSubmission)
       process.acquireShellProcessHandler(request.activateSbtShellToolWindowOnStartup)
-      emitShellStateEvent(ShellStateEvent.EnqueueCommand)
     }
 
     Log.debug(s"### command finish: requestId=$requestId, commandsSize=${commands.size()}, afterRestartSize=${afterRestartCommands.size()}, state=$currentState")
@@ -203,11 +221,16 @@ final class SbtShellCommunication(project: Project) extends SbtShellCommandSubmi
       // Gate closed — route to standard commands queue
       Log.debug(s"command: gate closed, enqueue to commands: requestId=$requestId...")
       recordDiagnosticEvent(SbtShellDiagnosticEvent.EnqueueCommandsAfterGateClosed(requestId, shellWasReadyForImmediateSubmission, currentState))
-      commands.put(qc)
+      enqueueCommand(qc)
       notifyQueuedWhileShellBusyIfNeeded(request, shellWasReadyForImmediateSubmission)
       process.acquireShellProcessHandler(request.activateSbtShellToolWindowOnStartup)
-      emitShellStateEvent(ShellStateEvent.EnqueueCommand)
     }
+
+  /** Adds the command to the standard [[commands]] queue and emits [[ShellStateEvent.EnqueueCommand]] as one step. */
+  private def enqueueCommand(qc: QueuedCommand): Unit = stateLock.synchronized {
+    commands.put(qc)
+    emitShellStateEvent(ShellStateEvent.EnqueueCommand)
+  }
 
   private def notifyQueuedWhileShellBusyIfNeeded(request: SbtShellCommandRequest[?], shellWasReadyForImmediateSubmission: Boolean): Unit =
     if (!shellWasReadyForImmediateSubmission) {
@@ -436,8 +459,9 @@ final class SbtShellCommunication(project: Project) extends SbtShellCommandSubmi
     }
   }
 
-  private def readyPromptEvent(): ShellStateEvent =
-    ShellStateEvent.ReadyPromptObserved(queuePending = !commands.isEmpty)
+  private def emitReadyPromptObserved(): Unit = stateLock.synchronized {
+    emitShellStateEvent(ShellStateEvent.ReadyPromptObserved(queuePending = !commands.isEmpty))
+  }
 
   /**
    * Queue an sbt command for execution in the sbt shell to be performed after a "soft" restart of the shell.
@@ -488,7 +512,7 @@ final class SbtShellCommunication(project: Project) extends SbtShellCommandSubmi
    *
    * @return `true` if the soft restart was initiated, `false` if the shell is already starting/shutdown/restart/off.
    */
-  private def initiateSoftRestart(): Boolean = {
+  private def initiateSoftRestart(): Boolean = stateLock.synchronized {
     val state = currentState
     if state.isStarting || state.isSoftRestarting || state.isShuttingDown || state.isOff then
       false
@@ -588,7 +612,7 @@ final class SbtShellCommunication(project: Project) extends SbtShellCommandSubmi
             shellWorkingSinceLastReadyPrompt.set(false)
             // Emit the event before releasing the permit. Releasing first lets the queue-processing loop poll the next command,
             // so the queue could look empty causing the shell to enter the Idle state instead of Queued.
-            emitShellStateEvent(readyPromptEvent())
+            emitReadyPromptObserved()
             shellQueueReady.release()
           }
           recordDiagnosticEvent(SbtShellDiagnosticEvent.Trace(
@@ -630,12 +654,14 @@ final class SbtShellCommunication(project: Project) extends SbtShellCommandSubmi
   private def onShellStartedWorking(): Unit = {
     shellWorkingSinceLastReadyPrompt.set(true)
     shellQueueReady.drainPermits()
-    if (currentState.isIdle) {
-      emitShellStateEvent(ShellStateEvent.ShellBecameBusy)
+    stateLock.synchronized {
+      if (currentState.isIdle) {
+        emitShellStateEvent(ShellStateEvent.ShellBecameBusy)
+      }
     }
   }
 
-  def emitShellStateEvent(event: ShellStateEvent): Unit = {
+  def emitShellStateEvent(event: ShellStateEvent): Unit = stateLock.synchronized {
     val previous = currentState
     val next = SbtShellLifecycle.getInstance(project).transition(currentState, event)
     stateRef.set(next)
