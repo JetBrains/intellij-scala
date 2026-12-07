@@ -1344,6 +1344,7 @@ lazy val languageInjectionTests =
         "com.intellij.navbar".toPlugin,
         "com.intellij.grid".toPlugin,
         "com.intellij.database".toPlugin,
+        "com.intellij.database.basic".toPlugin,
       ),
     )
 
