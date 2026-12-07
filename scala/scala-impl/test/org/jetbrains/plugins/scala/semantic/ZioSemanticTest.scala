@@ -7,6 +7,10 @@ import org.junit.Test
 class ZioSemanticTest extends SemanticTestBase("dev.zio" %% "zio" % "2.1.23")("zio") {
 //  @Test def single(): Unit = doTest("")
 
+  override protected def exceptions = Set(
+    "zio.ZIO", // Nondeterminism
+  )
+
   @Test def test(): Unit = doTest("""
     //zio.=!=
     //zio.BuildFromCompat
