@@ -339,7 +339,7 @@ class ClassPrinterTest extends ScalaLightCodeInsightFixtureTestCase {
       |
       |class Test {
       |  def lists(boxes: scala.List[example.Box[scala.Predef.String]]): scala.collection.immutable.List[scala.collection.immutable.List[java.lang.String]] =
-      |    boxes.map[scala.collection.immutable.List[java.lang.String]](example.Box.BoxOps[java.lang.String](_).toList)
+      |    boxes.map[scala.collection.immutable.List[java.lang.String]](example.Box.BoxOps[java.lang.String](_: example.Box[java.lang.String]).toList)
       |}
       |"""
   )
@@ -368,7 +368,7 @@ class ClassPrinterTest extends ScalaLightCodeInsightFixtureTestCase {
       |
       |class Test {
       |  def asList(inv: example.Inv[Int]): scala.collection.immutable.List[java.lang.String] =
-      |    example.Inv.InvOps[java.lang.String](example.Inv.InvOps[example.Inv[Int]](example.Inv.of[example.Inv[Int]](inv)).andThen[java.lang.String](_.toString())).asList
+      |    example.Inv.InvOps[java.lang.String](example.Inv.InvOps[example.Inv[Int]](example.Inv.of[example.Inv[Int]](inv)).andThen[java.lang.String]((_: example.Inv[Int]).toString())).asList
       |}
       |"""
   )
@@ -383,7 +383,7 @@ class ClassPrinterTest extends ScalaLightCodeInsightFixtureTestCase {
       |
       |class Test {
       |  def chained(inv: example.Inv[Int]): example.Inv[Int] =
-      |    example.Inv.InvOps[java.lang.String](example.Inv.InvOps[Int](inv).andThen[java.lang.String](_.toString())).andThen[Int](_.length())
+      |    example.Inv.InvOps[java.lang.String](example.Inv.InvOps[Int](inv).andThen[java.lang.String]((_: Int).toString())).andThen[Int]((_: java.lang.String).length())
       |}
       |"""
   )

@@ -418,10 +418,12 @@ object SourceCode {
           }
         } else {
           splicedName(tree.symbol) match {
-            case Some(name) => this += (name match {
-              case WildcardName() => "_"
-              case s => quoted(s)
-            })
+            case Some(name) => name match {
+              case WildcardName() =>
+                this += "_: "
+                printType(tree.tpe.widen.dealiasDeep)
+              case s => this += quoted(s)
+            }
             case _ => printType(tree.tpe)
           }
         }
@@ -536,7 +538,10 @@ object SourceCode {
               printTree(term)
             case _ =>
               inParens {
-                printTree(term)
+                term match {
+                  case Ident(WildcardName()) => this += "_"
+                  case _ => printTree(term)
+                }
                 this += (if (dotty.tools.dotc.util.Chars.isOperatorPart(sb.last)) " : " else ": ")
                 def printTypeOrAnnots(tpe: TypeRepr): Unit = tpe match {
                   case AnnotatedType(tp, annot) if tp == term.tpe =>
@@ -673,7 +678,7 @@ object SourceCode {
     }
 
     private def printQualTree(tree: Tree): this.type = tree match {
-      case _: If | _: Match | _: While | _: Try | _: Return =>
+      case _: If | _: Match | _: While | _: Try | _: Return | Ident(WildcardName()) =>
         this += "("
         printTree(tree)
         this += ")"

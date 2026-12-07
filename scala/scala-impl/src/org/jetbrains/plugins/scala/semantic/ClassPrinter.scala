@@ -13,7 +13,7 @@ import org.jetbrains.plugins.scala.lang.psi.api.base.{ScAnnotation, ScConstructo
 import org.jetbrains.plugins.scala.lang.psi.api.expr._
 import org.jetbrains.plugins.scala.lang.psi.api.statements.ScSignatureClause.{TermClause, TypeClause}
 import org.jetbrains.plugins.scala.lang.psi.api.statements.params.{ScClassParameter, ScParameter, ScParameterClause, ScTypeParam, ScTypeParamClause}
-import org.jetbrains.plugins.scala.lang.psi.api.statements.{ScEnumCase, ScExtension, ScFunction, ScFunctionDefinition, ScSignatureClause, ScTypeAlias, ScTypeAliasDefinition, ScValue, ScValueOrVariable, ScValueOrVariableDefinition}
+import org.jetbrains.plugins.scala.lang.psi.api.statements.{ScEnumCase, ScExtension, ScFunction, ScFunctionDefinition, ScSignatureClause, ScTypeAlias, ScTypeAliasDefinition, ScValue, ScValueOrVariable, ScValueOrVariableDefinition, ScVariableDefinition}
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.imports.ScImportStmt
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.templates.ScExtendsBlock
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.{ScClass, ScEnum, ScGiven, ScGivenDefinition, ScMember, ScObject, ScTemplateDefinition, ScTrait, ScTypeDefinition}
@@ -236,7 +236,19 @@ private class ClassPrinter(isScala3: Boolean, extendsSeparator: String = " ", wi
           case Left(error) => error.toString
         }
       }
-      case u: ScUnderscoreSection if u.bindingExpr.isEmpty => "_"
+      case u: ScUnderscoreSection if u.bindingExpr.isEmpty => u.getParent match {
+        case _: ScTypedExpression | _: ScVariableDefinition => "_"
+        case p =>
+          val s = "_" + ": " + textOf(u.`type`().map(_.removeAliasDefinitionsIn(u)), isElement = false)
+          val isQualifier = p match {
+            case r: ScReferenceExpression if r.qualifier.contains(u) => true
+            case c: ScMethodCall if c.getEffectiveInvokedExpr == u => true // .apply
+            case i: MethodInvocation if i.thisExpr.contains(u) => true
+            case _ => false
+          }
+          if (isQualifier && u.implicitConversion(fromUnderscore = true).isEmpty) "(" + s + ")" else s
+        case _ => "_"
+      }
       case e: ScIf =>
         "if (" + e.condition.map(e => textOfExpression(normalized(e), indent)).getOrElse("") + ") " + e.thenExpression.map(e => textOfExpression(normalized(e), indent)).getOrElse("") + (e.elseExpression match {
           case Some(e) if !isUnitConstant(e) => " else " + textOfExpression(normalized(e), indent)
