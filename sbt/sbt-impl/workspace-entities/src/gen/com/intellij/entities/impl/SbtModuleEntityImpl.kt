@@ -8,13 +8,10 @@ import com.intellij.entities.SbtModuleEntityBuilder
 import com.intellij.platform.workspace.jps.entities.ModuleEntity
 import com.intellij.platform.workspace.jps.entities.ModuleEntityBuilder
 import com.intellij.platform.workspace.storage.*
-import com.intellij.platform.workspace.storage.impl.EntityLink
 import com.intellij.platform.workspace.storage.impl.ModifiableWorkspaceEntityBase
 import com.intellij.platform.workspace.storage.impl.WorkspaceEntityBase
 import com.intellij.platform.workspace.storage.impl.WorkspaceEntityData
 import com.intellij.platform.workspace.storage.instrumentation.EntityStorageInstrumentationApi
-import com.intellij.platform.workspace.storage.instrumentation.MutableEntityStorageInstrumentation
-import com.intellij.platform.workspace.storage.instrumentation.instrumentation
 import com.intellij.platform.workspace.storage.metadata.model.EntityMetadata
 import com.intellij.platform.workspace.storage.url.VirtualFileUrl
 
@@ -28,8 +25,7 @@ internal class SbtModuleEntityImpl(private val dataSource: SbtModuleEntityData) 
   }
 
   override val module: ModuleEntity
-    get() = snapshot.instrumentation.getParent(MODULE_CONNECTION_ID, this) as? ModuleEntity
-      ?: error("Parent module not found for ModuleExtensionWorkspaceEntity")
+    get() = getParent(MODULE_CONNECTION_ID) ?: error("Parent module not found for ModuleExtensionWorkspaceEntity")
   override val sbtModuleId: String
     get() {
       readField("sbtModuleId")
@@ -59,18 +55,11 @@ internal class SbtModuleEntityImpl(private val dataSource: SbtModuleEntityData) 
     internal constructor() : this(SbtModuleEntityData())
 
     override fun checkInitialization() {
-      val _diff = diff
       if (!getEntityData().isEntitySourceInitialized()) {
         error("Field WorkspaceEntity#entitySource should be initialized")
       }
-      if (_diff != null) {
-        if (_diff.instrumentation.getParentBuilder(MODULE_CONNECTION_ID, this) == null) {
-          error("Field ModuleExtensionWorkspaceEntity#module should be initialized")
-        }
-      } else {
-        if (this.entityLinks[EntityLink(false, MODULE_CONNECTION_ID)] == null) {
-          error("Field ModuleExtensionWorkspaceEntity#module should be initialized")
-        }
+      if (getParent(MODULE_CONNECTION_ID) == null) {
+        error("Field ModuleExtensionWorkspaceEntity#module should be initialized")
       }
       if (!getEntityData().isSbtModuleIdInitialized()) {
         error("Field SbtModuleEntity#sbtModuleId should be initialized")
@@ -87,7 +76,6 @@ internal class SbtModuleEntityImpl(private val dataSource: SbtModuleEntityData) 
       return connections
     }
 
-    // Relabeling code, move information from dataSource to this builder
     override fun relabel(dataSource: WorkspaceEntity, parents: Set<WorkspaceEntity>?) {
       dataSource as SbtModuleEntity
       if (this.entitySource != dataSource.entitySource) this.entitySource = dataSource.entitySource
@@ -97,69 +85,32 @@ internal class SbtModuleEntityImpl(private val dataSource: SbtModuleEntityData) 
       updateChildToParentReferences(parents)
     }
 
-    override fun index() {
-      index(this, "baseDirectory", this.baseDirectory)
-    }
-
-    override var entitySource: EntitySource
-      get() = getEntityData().entitySource
-      set(value) {
-        checkModificationAllowed()
-        getEntityData(true).entitySource = value
-        changedProperty.add("entitySource")
-      }
     override var module: ModuleEntityBuilder
-      get() {
-        val _diff = diff
-        return if (_diff != null) {
-          ((_diff as MutableEntityStorageInstrumentation).getParentBuilder(MODULE_CONNECTION_ID, this) as? ModuleEntityBuilder)
-            ?: (this.entityLinks[EntityLink(false, MODULE_CONNECTION_ID)] as? ModuleEntityBuilder)
-            ?: error("module is null for ModuleExtensionWorkspaceEntity")
-        } else {
-          (this.entityLinks[EntityLink(false, MODULE_CONNECTION_ID)] as? ModuleEntityBuilder)
-            ?: error("module is null for ModuleExtensionWorkspaceEntity")
-        }
-      }
+      get() = getParent(MODULE_CONNECTION_ID) as? ModuleEntityBuilder ?: error("module is null for ModuleExtensionWorkspaceEntity")
       set(value) {
-        checkModificationAllowed()
-        val _diff = diff
-        if (_diff != null && value is ModifiableWorkspaceEntityBase<*, *> && value.diff == null) {
-          value.entityLinks[EntityLink(true, MODULE_CONNECTION_ID)] = this
-          @Suppress("UNCHECKED_CAST")
-          _diff.addEntity(value as ModifiableWorkspaceEntityBase<WorkspaceEntity, *>)
-        }
-        if (_diff != null && (value !is ModifiableWorkspaceEntityBase<*, *> || value.diff != null)) {
-          _diff.instrumentation.addChild(MODULE_CONNECTION_ID, value, this)
-        } else {
-          if (value is ModifiableWorkspaceEntityBase<*, *>) {
-            value.entityLinks[EntityLink(true, MODULE_CONNECTION_ID)] = this
-          }
-          this.entityLinks[EntityLink(false, MODULE_CONNECTION_ID)] = value
-        }
-        changedProperty.add("module")
+        changeParent(value, MODULE_CONNECTION_ID)
+        addChangedProperty("module")
       }
     override var sbtModuleId: String
       get() = getEntityData().sbtModuleId
       set(value) {
         checkModificationAllowed()
         getEntityData(true).sbtModuleId = value
-        changedProperty.add("sbtModuleId")
+        addChangedProperty("sbtModuleId")
       }
     override var buildURI: String
       get() = getEntityData().buildURI
       set(value) {
         checkModificationAllowed()
         getEntityData(true).buildURI = value
-        changedProperty.add("buildURI")
+        addChangedProperty("buildURI")
       }
     override var baseDirectory: VirtualFileUrl
       get() = getEntityData().baseDirectory
       set(value) {
         checkModificationAllowed()
         getEntityData(true).baseDirectory = value
-        changedProperty.add("baseDirectory")
-        val _diff = diff
-        if (_diff != null) index(this, "baseDirectory", value)
+        addChangedProperty("baseDirectory")
       }
 
     override fun getEntityClass(): Class<SbtModuleEntity> = SbtModuleEntity::class.java

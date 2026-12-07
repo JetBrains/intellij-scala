@@ -9,7 +9,6 @@ import com.intellij.platform.workspace.storage.impl.containers.toMutableWorkspac
 
 @GeneratedCodeApiVersion(3)
 interface SharedSourcesOwnersEntityBuilder : WorkspaceEntityBuilder<SharedSourcesOwnersEntity>, ModuleExtensionWorkspaceEntityBuilder<SharedSourcesOwnersEntity> {
-  override var entitySource: EntitySource
   override var module: ModuleEntityBuilder
   var ownerModuleIds: MutableList<String>
 }

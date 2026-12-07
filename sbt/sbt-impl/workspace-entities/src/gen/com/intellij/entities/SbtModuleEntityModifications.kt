@@ -9,7 +9,6 @@ import com.intellij.platform.workspace.storage.url.VirtualFileUrl
 
 @GeneratedCodeApiVersion(3)
 interface SbtModuleEntityBuilder : WorkspaceEntityBuilder<SbtModuleEntity>, ModuleExtensionWorkspaceEntityBuilder<SbtModuleEntity> {
-  override var entitySource: EntitySource
   override var module: ModuleEntityBuilder
   var sbtModuleId: String
   var buildURI: String
