@@ -40,6 +40,9 @@ trait ScalaFeatures extends Any {
 
   def hasPreviewFlag: Boolean
 
+  // SIP-75
+  def relaxedLambdaSyntaxEnabled: Boolean
+
   def `& instead of with`: Boolean
   def `Scala 3 vararg splice syntax`: Boolean
 //   wildcards import are bugged in 2.12.14 and 2.13.6
@@ -99,6 +102,12 @@ object ScalaFeatures {
     def hasPreviewFlag: Boolean = Bits.previewFlag.read(bits)
 
     def hasCaptureCheckingEnabled: Boolean = Bits.hasCaptureCheckingEnabled.read(bits)
+    private def hasRelaxedLambdaSyntaxFlag: Boolean = Bits.hasRelaxedLambdaSyntaxFlag.read(bits)
+
+    override def relaxedLambdaSyntaxEnabled: Boolean =
+      languageLevel >= ScalaLanguageLevel.Scala_3_11 ||
+        (languageLevel >= ScalaLanguageLevel.Scala_3_10 && hasPreviewFlag) ||
+        (languageLevel >= ScalaLanguageLevel.Scala_3_8 && hasRelaxedLambdaSyntaxFlag)
 
     def `& instead of with`: Boolean = `in >= 2.12.14 or 2.13.6 with -XSource:3 or 3`
     def `Scala 3 vararg splice syntax`: Boolean = `in >= 2.12.14 or 2.13.6 with -XSource:3 or 3`
@@ -163,6 +172,7 @@ object ScalaFeatures {
         hasUnderscoreWildcardsDisabled = hasUnderscoreWildcardsDisabled,
         hasPreviewFlag = hasPreviewFlag,
         hasCaptureCheckingEnabled = hasCaptureCheckingEnabled,
+        hasRelaxedLambdaSyntaxFlag = hasRelaxedLambdaSyntaxFlag,
       )
 
     def serializeToInt: Int = bits
@@ -180,6 +190,7 @@ object ScalaFeatures {
     override def indentationBasedSyntaxEnabled: Boolean          = delegate.indentationBasedSyntaxEnabled
     override def warnAboutDeprecatedInfixCallsEnabled: Boolean   = delegate.warnAboutDeprecatedInfixCallsEnabled
     override def hasPreviewFlag: Boolean                         = delegate.hasPreviewFlag
+    override def relaxedLambdaSyntaxEnabled: Boolean             = delegate.relaxedLambdaSyntaxEnabled
     override def `& instead of with`: Boolean                    = delegate.`& instead of with`
     override def `Scala 3 vararg splice syntax`: Boolean         = delegate.`Scala 3 vararg splice syntax`
     override def `Scala 3 wildcard imports`: Boolean             = delegate.`Scala 3 wildcard imports`
@@ -226,7 +237,8 @@ object ScalaFeatures {
       hasMetaEnabled = hasMetaEnabled,
       hasUnderscoreWildcardsDisabled = compilerOptions.hasUnderscoreWildcardsDisabled,
       hasPreviewFlag = compilerOptions.Scala3.hasPreviewFlag,
-      hasCaptureCheckingEnabled = compilerOptions.Scala3.hasCaptureCheckingEnabled
+      hasCaptureCheckingEnabled = compilerOptions.Scala3.hasCaptureCheckingEnabled,
+      hasRelaxedLambdaSyntaxFlag = compilerOptions.Scala3.hasRelaxedLambdaSyntaxFlag,
     )
 
   def apply(
@@ -241,6 +253,7 @@ object ScalaFeatures {
     hasUnderscoreWildcardsDisabled: Boolean,
     hasPreviewFlag: Boolean,
     hasCaptureCheckingEnabled: Boolean,
+    hasRelaxedLambdaSyntaxFlag: Boolean = false,
   ): SerializableScalaFeatures = {
 
     val languageLevel = version.languageLevel
@@ -292,6 +305,7 @@ object ScalaFeatures {
       usingInArgumentsEnabled = usingInArgumentsEnabled,
       noUnicodeEscapesInRawStrings = noUnicodeEscapesInRawStrings,
       hasCaptureCheckingEnabled = hasCaptureCheckingEnabled,
+      hasRelaxedLambdaSyntaxFlag = hasRelaxedLambdaSyntaxFlag,
     )
   }
 
@@ -408,6 +422,7 @@ object ScalaFeatures {
     usingInArgumentsEnabled:                        Boolean,
     noUnicodeEscapesInRawStrings:                   Boolean,
     hasCaptureCheckingEnabled:                      Boolean,
+    hasRelaxedLambdaSyntaxFlag:                     Boolean,
   ): SerializableScalaFeatures = {
     val bits = Ref.create[Int]
 
@@ -430,6 +445,7 @@ object ScalaFeatures {
     Bits.usingInArgumentsEnabled.write(bits, usingInArgumentsEnabled)
     Bits.noUnicodeEscapesInRawStrings.write(bits, noUnicodeEscapesInRawStrings)
     Bits.hasCaptureCheckingEnabled.write(bits, hasCaptureCheckingEnabled)
+    Bits.hasRelaxedLambdaSyntaxFlag.write(bits, hasRelaxedLambdaSyntaxFlag)
 
     new SerializableScalaFeatures(bits.get())
   }
@@ -460,6 +476,7 @@ object ScalaFeatures {
     val usingInArgumentsEnabled = bool("usingInArgumentsEnabled")
     val noUnicodeEscapesInRawStrings = bool("noUnicodeEscapesInRawStrings")
     val hasCaptureCheckingEnabled = bool("hasCaptureCheckingEnabled")
+    val hasRelaxedLambdaSyntaxFlag = bool("hasRelaxedLambdaSyntaxFlag")
 
     override val version: Int = finishAndMakeVersion()
   }

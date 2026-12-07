@@ -1,0 +1,410 @@
+//> using options -preview
+
+val z = List(1).map: + => // ok
+  ???
+
+val xs = List(1)
+val b: Int = xs
+  .map: x => x * x
+  .filter: y => y > 0
+  (0)
+
+val d2: String = xs
+  .map: x => x.toString + xs.dropWhile { y => y > 0 }
+  .filter: z => !z.isEmpty
+  (0)
+
+val d3: String = xs
+  .map: x => x.toString + xs.collect: case y if y > 0 => y
+  .filter: z => !z.isEmpty
+  (0)
+
+-----
+ScalaFile
+  PsiElement(SCALA_DIRECTIVE)
+    ScDirectiveToken(tDIRECTIVE_PREFIX)('//>')
+    PsiWhiteSpace(' ')
+    ScDirectiveToken(tDIRECTIVE_COMMAND)('using')
+    PsiWhiteSpace(' ')
+    ScDirectiveToken(tDIRECTIVE_KEY)('options')
+    PsiWhiteSpace(' ')
+    ScDirectiveToken(tDIRECTIVE_VALUE)('-preview')
+  PsiWhiteSpace('\n\n')
+  ScPatternDefinition: z
+    AnnotationsList
+      <empty list>
+    Modifiers
+      <empty list>
+    PsiElement(val)('val')
+    PsiWhiteSpace(' ')
+    ListOfPatterns
+      ReferencePattern: z
+        PsiElement(identifier)('z')
+    PsiWhiteSpace(' ')
+    PsiElement(=)('=')
+    PsiWhiteSpace(' ')
+    MethodCall
+      ReferenceExpression: List(1).map
+        MethodCall
+          ReferenceExpression: List
+            PsiElement(identifier)('List')
+          ArgumentList
+            PsiElement(()('(')
+            IntegerLiteral
+              PsiElement(integer)('1')
+            PsiElement())(')')
+        PsiElement(.)('.')
+        PsiElement(identifier)('map')
+      ArgumentList
+        BlockExpression
+          PsiElement(:)(':')
+          PsiWhiteSpace(' ')
+          FunctionExpression
+            Parameters
+              ParametersClause
+                Parameter: +
+                  PsiElement(identifier)('+')
+            PsiWhiteSpace(' ')
+            PsiElement(=>)('=>')
+            PsiWhiteSpace(' ')
+            PsiComment(comment)('// ok')
+            PsiWhiteSpace('\n  ')
+            BlockOfExpressions
+              ReferenceExpression: ???
+                PsiElement(identifier)('???')
+  PsiWhiteSpace('\n\n')
+  ScPatternDefinition: xs
+    AnnotationsList
+      <empty list>
+    Modifiers
+      <empty list>
+    PsiElement(val)('val')
+    PsiWhiteSpace(' ')
+    ListOfPatterns
+      ReferencePattern: xs
+        PsiElement(identifier)('xs')
+    PsiWhiteSpace(' ')
+    PsiElement(=)('=')
+    PsiWhiteSpace(' ')
+    MethodCall
+      ReferenceExpression: List
+        PsiElement(identifier)('List')
+      ArgumentList
+        PsiElement(()('(')
+        IntegerLiteral
+          PsiElement(integer)('1')
+        PsiElement())(')')
+  PsiWhiteSpace('\n')
+  ScPatternDefinition: b
+    AnnotationsList
+      <empty list>
+    Modifiers
+      <empty list>
+    PsiElement(val)('val')
+    PsiWhiteSpace(' ')
+    ListOfPatterns
+      ReferencePattern: b
+        PsiElement(identifier)('b')
+    PsiElement(:)(':')
+    PsiWhiteSpace(' ')
+    SimpleType: Int
+      CodeReferenceElement: Int
+        PsiElement(identifier)('Int')
+    PsiWhiteSpace(' ')
+    PsiElement(=)('=')
+    PsiWhiteSpace(' ')
+    MethodCall
+      MethodCall
+        ReferenceExpression: xs
+  .map: x => x * x
+  .filter
+          MethodCall
+            ReferenceExpression: xs
+  .map
+              ReferenceExpression: xs
+                PsiElement(identifier)('xs')
+              PsiWhiteSpace('\n  ')
+              PsiElement(.)('.')
+              PsiElement(identifier)('map')
+            ArgumentList
+              BlockExpression
+                PsiElement(:)(':')
+                PsiWhiteSpace(' ')
+                FunctionExpression
+                  Parameters
+                    ParametersClause
+                      Parameter: x
+                        PsiElement(identifier)('x')
+                  PsiWhiteSpace(' ')
+                  PsiElement(=>)('=>')
+                  PsiWhiteSpace(' ')
+                  InfixExpression
+                    ReferenceExpression: x
+                      PsiElement(identifier)('x')
+                    PsiWhiteSpace(' ')
+                    ReferenceExpression: *
+                      PsiElement(identifier)('*')
+                    PsiWhiteSpace(' ')
+                    ReferenceExpression: x
+                      PsiElement(identifier)('x')
+          PsiWhiteSpace('\n  ')
+          PsiElement(.)('.')
+          PsiElement(identifier)('filter')
+        ArgumentList
+          BlockExpression
+            PsiElement(:)(':')
+            PsiWhiteSpace(' ')
+            FunctionExpression
+              Parameters
+                ParametersClause
+                  Parameter: y
+                    PsiElement(identifier)('y')
+              PsiWhiteSpace(' ')
+              PsiElement(=>)('=>')
+              PsiWhiteSpace(' ')
+              InfixExpression
+                ReferenceExpression: y
+                  PsiElement(identifier)('y')
+                PsiWhiteSpace(' ')
+                ReferenceExpression: >
+                  PsiElement(identifier)('>')
+                PsiWhiteSpace(' ')
+                IntegerLiteral
+                  PsiElement(integer)('0')
+      PsiWhiteSpace('\n  ')
+      ArgumentList
+        PsiElement(()('(')
+        IntegerLiteral
+          PsiElement(integer)('0')
+        PsiElement())(')')
+  PsiWhiteSpace('\n\n')
+  ScPatternDefinition: d2
+    AnnotationsList
+      <empty list>
+    Modifiers
+      <empty list>
+    PsiElement(val)('val')
+    PsiWhiteSpace(' ')
+    ListOfPatterns
+      ReferencePattern: d2
+        PsiElement(identifier)('d2')
+    PsiElement(:)(':')
+    PsiWhiteSpace(' ')
+    SimpleType: String
+      CodeReferenceElement: String
+        PsiElement(identifier)('String')
+    PsiWhiteSpace(' ')
+    PsiElement(=)('=')
+    PsiWhiteSpace(' ')
+    MethodCall
+      MethodCall
+        ReferenceExpression: xs
+  .map: x => x.toString + xs.dropWhile { y => y > 0 }
+  .filter
+          MethodCall
+            ReferenceExpression: xs
+  .map
+              ReferenceExpression: xs
+                PsiElement(identifier)('xs')
+              PsiWhiteSpace('\n  ')
+              PsiElement(.)('.')
+              PsiElement(identifier)('map')
+            ArgumentList
+              BlockExpression
+                PsiElement(:)(':')
+                PsiWhiteSpace(' ')
+                FunctionExpression
+                  Parameters
+                    ParametersClause
+                      Parameter: x
+                        PsiElement(identifier)('x')
+                  PsiWhiteSpace(' ')
+                  PsiElement(=>)('=>')
+                  PsiWhiteSpace(' ')
+                  InfixExpression
+                    ReferenceExpression: x.toString
+                      ReferenceExpression: x
+                        PsiElement(identifier)('x')
+                      PsiElement(.)('.')
+                      PsiElement(identifier)('toString')
+                    PsiWhiteSpace(' ')
+                    ReferenceExpression: +
+                      PsiElement(identifier)('+')
+                    PsiWhiteSpace(' ')
+                    MethodCall
+                      ReferenceExpression: xs.dropWhile
+                        ReferenceExpression: xs
+                          PsiElement(identifier)('xs')
+                        PsiElement(.)('.')
+                        PsiElement(identifier)('dropWhile')
+                      PsiWhiteSpace(' ')
+                      ArgumentList
+                        BlockExpression
+                          PsiElement({)('{')
+                          PsiWhiteSpace(' ')
+                          FunctionExpression
+                            Parameters
+                              ParametersClause
+                                Parameter: y
+                                  PsiElement(identifier)('y')
+                            PsiWhiteSpace(' ')
+                            PsiElement(=>)('=>')
+                            PsiWhiteSpace(' ')
+                            BlockOfExpressions
+                              InfixExpression
+                                ReferenceExpression: y
+                                  PsiElement(identifier)('y')
+                                PsiWhiteSpace(' ')
+                                ReferenceExpression: >
+                                  PsiElement(identifier)('>')
+                                PsiWhiteSpace(' ')
+                                IntegerLiteral
+                                  PsiElement(integer)('0')
+                          PsiWhiteSpace(' ')
+                          PsiElement(})('}')
+          PsiWhiteSpace('\n  ')
+          PsiElement(.)('.')
+          PsiElement(identifier)('filter')
+        ArgumentList
+          BlockExpression
+            PsiElement(:)(':')
+            PsiWhiteSpace(' ')
+            FunctionExpression
+              Parameters
+                ParametersClause
+                  Parameter: z
+                    PsiElement(identifier)('z')
+              PsiWhiteSpace(' ')
+              PsiElement(=>)('=>')
+              PsiWhiteSpace(' ')
+              PrefixExpression
+                ReferenceExpression: !
+                  PsiElement(identifier)('!')
+                ReferenceExpression: z.isEmpty
+                  ReferenceExpression: z
+                    PsiElement(identifier)('z')
+                  PsiElement(.)('.')
+                  PsiElement(identifier)('isEmpty')
+      PsiWhiteSpace('\n  ')
+      ArgumentList
+        PsiElement(()('(')
+        IntegerLiteral
+          PsiElement(integer)('0')
+        PsiElement())(')')
+  PsiWhiteSpace('\n\n')
+  ScPatternDefinition: d3
+    AnnotationsList
+      <empty list>
+    Modifiers
+      <empty list>
+    PsiElement(val)('val')
+    PsiWhiteSpace(' ')
+    ListOfPatterns
+      ReferencePattern: d3
+        PsiElement(identifier)('d3')
+    PsiElement(:)(':')
+    PsiWhiteSpace(' ')
+    SimpleType: String
+      CodeReferenceElement: String
+        PsiElement(identifier)('String')
+    PsiWhiteSpace(' ')
+    PsiElement(=)('=')
+    PsiWhiteSpace(' ')
+    MethodCall
+      MethodCall
+        ReferenceExpression: xs
+  .map: x => x.toString + xs.collect: case y if y > 0 => y
+  .filter
+          MethodCall
+            ReferenceExpression: xs
+  .map
+              ReferenceExpression: xs
+                PsiElement(identifier)('xs')
+              PsiWhiteSpace('\n  ')
+              PsiElement(.)('.')
+              PsiElement(identifier)('map')
+            ArgumentList
+              BlockExpression
+                PsiElement(:)(':')
+                PsiWhiteSpace(' ')
+                FunctionExpression
+                  Parameters
+                    ParametersClause
+                      Parameter: x
+                        PsiElement(identifier)('x')
+                  PsiWhiteSpace(' ')
+                  PsiElement(=>)('=>')
+                  PsiWhiteSpace(' ')
+                  InfixExpression
+                    ReferenceExpression: x.toString
+                      ReferenceExpression: x
+                        PsiElement(identifier)('x')
+                      PsiElement(.)('.')
+                      PsiElement(identifier)('toString')
+                    PsiWhiteSpace(' ')
+                    ReferenceExpression: +
+                      PsiElement(identifier)('+')
+                    PsiWhiteSpace(' ')
+                    MethodCall
+                      ReferenceExpression: xs.collect
+                        ReferenceExpression: xs
+                          PsiElement(identifier)('xs')
+                        PsiElement(.)('.')
+                        PsiElement(identifier)('collect')
+                      ArgumentList
+                        BlockExpression
+                          PsiElement(:)(':')
+                          PsiWhiteSpace(' ')
+                          CaseClauses
+                            CaseClause
+                              PsiElement(case)('case')
+                              PsiWhiteSpace(' ')
+                              ReferencePattern: y
+                                PsiElement(identifier)('y')
+                              PsiWhiteSpace(' ')
+                              Guard
+                                PsiElement(if)('if')
+                                PsiWhiteSpace(' ')
+                                InfixExpression
+                                  ReferenceExpression: y
+                                    PsiElement(identifier)('y')
+                                  PsiWhiteSpace(' ')
+                                  ReferenceExpression: >
+                                    PsiElement(identifier)('>')
+                                  PsiWhiteSpace(' ')
+                                  IntegerLiteral
+                                    PsiElement(integer)('0')
+                              PsiWhiteSpace(' ')
+                              PsiElement(=>)('=>')
+                              PsiWhiteSpace(' ')
+                              ReferenceExpression: y
+                                PsiElement(identifier)('y')
+          PsiWhiteSpace('\n  ')
+          PsiElement(.)('.')
+          PsiElement(identifier)('filter')
+        ArgumentList
+          BlockExpression
+            PsiElement(:)(':')
+            PsiWhiteSpace(' ')
+            FunctionExpression
+              Parameters
+                ParametersClause
+                  Parameter: z
+                    PsiElement(identifier)('z')
+              PsiWhiteSpace(' ')
+              PsiElement(=>)('=>')
+              PsiWhiteSpace(' ')
+              PrefixExpression
+                ReferenceExpression: !
+                  PsiElement(identifier)('!')
+                ReferenceExpression: z.isEmpty
+                  ReferenceExpression: z
+                    PsiElement(identifier)('z')
+                  PsiElement(.)('.')
+                  PsiElement(identifier)('isEmpty')
+      PsiWhiteSpace('\n  ')
+      ArgumentList
+        PsiElement(()('(')
+        IntegerLiteral
+          PsiElement(integer)('0')
+        PsiElement())(')')
