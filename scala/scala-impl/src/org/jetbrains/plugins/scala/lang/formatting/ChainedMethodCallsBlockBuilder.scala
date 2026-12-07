@@ -282,7 +282,7 @@ private final class ChainedMethodCallsBlockBuilder(
   ): ScalaBlock = {
     val isInMatchExpr = lastNode.exists { _.getTreeParent.getElementType == ScalaElementType.MATCH_STMT }
     val endsWithColonArgs = lastNode.map(_.getPsi).exists {
-      case args: ScArgumentExprList => args.isColonArgs
+      case args: ScArgumentExprList => ScalaBlockBuilder.hasIndentedColonArgs(args)
       case _: ScCaseClauses => isInMatchExpr //if case clauses is the last node it means that there are no braces in the match statement
       case _ => false
     }

@@ -647,7 +647,7 @@ final class ScalaBlockBuilder(
     }
     last != null && (last.getPsi match {
       case args: ScArgumentExprList =>
-        args.isColonArgs
+        hasIndentedColonArgs(args)
       case methodCall: ScMethodCall =>
         endsWithIndentationBlock(methodCall.getNode)
       case matchExpr: ScMatch =>
@@ -743,6 +743,23 @@ final class ScalaBlockBuilder(
 }
 
 object ScalaBlockBuilder {
+
+  private[formatting] def hasIndentedColonArgs(args: ScArgumentExprList): Boolean = {
+    // Only a line break after the colon or a lambda arrow opens the argument's indentation block.
+    @tailrec
+    def startsIndentedBody(element: PsiElement): Boolean = element match {
+      case null => false
+      case e if Option(e.getPrevSiblingNotWhitespaceComment).exists(_.followedByNewLine()) => true
+      case f: ScFunctionExpr => startsIndentedBody(f.result.orNull)
+      case f: ScPolyFunctionExpr => startsIndentedBody(f.result.orNull)
+      case clauses: ScCaseClauses => startsIndentedBody(clauses.caseClauses.headOption.flatMap(_.expr).orNull)
+      case _ => false
+    }
+
+    args.children.findByType[ScBlockExpr].flatMap(_.getColon).exists { colon =>
+      startsIndentedBody(colon.getNextSiblingNotWhitespaceComment)
+    }
+  }
 
   private case class InterpolatedStringAlignments(quotes: Alignment, marginChar: Alignment)
   private val interpolatedStringAlignmentsKey: Key[InterpolatedStringAlignments] = Key.create("interpolated.string.alignment")

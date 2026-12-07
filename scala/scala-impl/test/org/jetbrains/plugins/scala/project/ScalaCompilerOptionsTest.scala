@@ -54,6 +54,20 @@ class ScalaCompilerOptionsTest extends TestCase {
     assertTrue(features(ScalaVersion.Latest.Scala_3_9, "-Yexplicit-nulls").`parses capture checking`)
   }
 
+  def testRelaxedLambdaActivation(): Unit = {
+    val option = "-language:strictEquality,experimental.relaxedLambdaSyntax"
+    assertFalse(features(ScalaVersion.Latest.Scala_3_7, option).relaxedLambdaSyntaxEnabled)
+    assertTrue(features(ScalaVersion.Latest.Scala_3_8, option).relaxedLambdaSyntaxEnabled)
+    assertFalse(features(ScalaVersion.Latest.Scala_3_9, "-preview").relaxedLambdaSyntaxEnabled)
+    assertFalse(features(ScalaVersion.Latest.Scala_3_10).relaxedLambdaSyntaxEnabled)
+    assertTrue(features(ScalaVersion.Latest.Scala_3_10, "-preview").relaxedLambdaSyntaxEnabled)
+    val optedIn = features(ScalaVersion.Latest.Scala_3_10, option)
+    assertTrue(optedIn.relaxedLambdaSyntaxEnabled)
+    assertFalse(optedIn.hasPreviewFlag)
+    assertEquals(optedIn, features(ScalaVersion.Latest.Scala_3_10, "-language", "strictEquality,experimental.relaxedLambdaSyntax"))
+    assertTrue(features(ScalaVersion.fromString("3.11.0").get).relaxedLambdaSyntaxEnabled)
+  }
+
   def testUnknownAndIncompleteOptionsDoNotFailProduction(): Unit = {
     val actual = features(ScalaVersion.Latest.Scala_3_9, "-unknown-option", "-source", "-preview")
     assertTrue(actual.hasPreviewFlag)

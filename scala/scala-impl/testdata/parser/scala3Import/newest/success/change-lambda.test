@@ -84,24 +84,26 @@ ScalaFile
     PsiElement(=)('=')
     BlockExpression
       PsiWhiteSpace('\n  ')
-      TypedExpression
+      MethodCall
         ReferenceExpression: xs.map
           ReferenceExpression: xs
             PsiElement(identifier)('xs')
           PsiElement(.)('.')
           PsiElement(identifier)('map')
-        PsiElement(:)(':')
-        PsiWhiteSpace(' ')
-        FunctionalType: x => x
-          SimpleType: x
-            CodeReferenceElement: x
-              PsiElement(identifier)('x')
-          PsiWhiteSpace(' ')
-          PsiElement(=>)('=>')
-          PsiWhiteSpace(' ')
-          SimpleType: x
-            CodeReferenceElement: x
-              PsiElement(identifier)('x')
+        ArgumentList
+          BlockExpression
+            PsiElement(:)(':')
+            PsiWhiteSpace(' ')
+            FunctionExpression
+              Parameters
+                ParametersClause
+                  Parameter: x
+                    PsiElement(identifier)('x')
+              PsiWhiteSpace(' ')
+              PsiElement(=>)('=>')
+              PsiWhiteSpace(' ')
+              ReferenceExpression: x
+                PsiElement(identifier)('x')
       PsiWhiteSpace('\n  ')
       MethodCall
         ReferenceExpression: foo
@@ -110,29 +112,30 @@ ScalaFile
           BlockExpression
             PsiElement(:)(':')
             PsiWhiteSpace('\n    ')
-            TypedExpression
+            MethodCall
               ReferenceExpression: xs.map
                 ReferenceExpression: xs
                   PsiElement(identifier)('xs')
                 PsiElement(.)('.')
                 PsiElement(identifier)('map')
-              PsiElement(:)(':')
-              PsiWhiteSpace(' ')
-              FunctionalType: x => x + 1
-                SimpleType: x
-                  CodeReferenceElement: x
-                    PsiElement(identifier)('x')
-                PsiWhiteSpace(' ')
-                PsiElement(=>)('=>')
-                PsiWhiteSpace(' ')
-                InfixType: x + 1
-                  SimpleType: x
-                    CodeReferenceElement: x
-                      PsiElement(identifier)('x')
+              ArgumentList
+                BlockExpression
+                  PsiElement(:)(':')
                   PsiWhiteSpace(' ')
-                  CodeReferenceElement: +
-                    PsiElement(identifier)('+')
-                  PsiWhiteSpace(' ')
-                  LiteralType: 1
-                    IntegerLiteral
-                      PsiElement(integer)('1')
+                  FunctionExpression
+                    Parameters
+                      ParametersClause
+                        Parameter: x
+                          PsiElement(identifier)('x')
+                    PsiWhiteSpace(' ')
+                    PsiElement(=>)('=>')
+                    PsiWhiteSpace(' ')
+                    InfixExpression
+                      ReferenceExpression: x
+                        PsiElement(identifier)('x')
+                      PsiWhiteSpace(' ')
+                      ReferenceExpression: +
+                        PsiElement(identifier)('+')
+                      PsiWhiteSpace(' ')
+                      IntegerLiteral
+                        PsiElement(integer)('1')

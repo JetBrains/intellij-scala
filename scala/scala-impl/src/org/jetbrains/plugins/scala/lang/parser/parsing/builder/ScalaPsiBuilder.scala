@@ -14,6 +14,13 @@ trait ScalaPsiBuilder extends PsiBuilder {
 
   def enableNewlines(): Unit
 
+  def isNewlinesEnabled: Boolean
+
+  def isInSingleLineLambda: Boolean
+
+  /** Parse a colon lambda up to the next line, allowing nested delimited expressions. */
+  def withSingleLineLambda[T](body: => T): T
+
   def isInsideBracedRegion: Boolean
 
   def enterQuotedPattern(): Unit

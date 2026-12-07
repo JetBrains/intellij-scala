@@ -36,7 +36,7 @@ private[scala] object ImportedScalaTestOptions {
   )
   private val knownLanguageFeatures = Set(
     "dynamics", "experimental.captureChecking", "experimental.erasedDefinitions", "experimental.inlineTraits",
-    "experimental.modularity", "experimental.specializedTraits"
+    "experimental.modularity", "experimental.relaxedLambdaSyntax", "experimental.specializedTraits"
   )
 
   def featuresFromSource(fileText: String, version: ScalaVersion): ScalaFeatures = {
@@ -54,7 +54,7 @@ private[scala] object ImportedScalaTestOptions {
 
   private def validatedOptions(options: Seq[String]): Seq[String] = {
     val normalized = ScalaCompilerOptions.normalize(options)
-    val missingArguments = normalized.filter(option => option == "-source" || option == "--source")
+    val missingArguments = normalized.filter(Set("-source", "--source", "-language", "--language"))
     assert(missingArguments.isEmpty, s"Missing argument for compiler option ${missingArguments.mkString(", ")}")
 
     val unknown = normalized.filterNot { option =>
@@ -62,6 +62,7 @@ private[scala] object ImportedScalaTestOptions {
         (option.startsWith("-source:") && sourceModes.contains(option.stripPrefix("-source:"))) ||
         (option.startsWith("--source:") && sourceModes.contains(option.stripPrefix("--source:"))) ||
         (option.startsWith("-language:") && option.stripPrefix("-language:").split(",", -1).forall(knownLanguageFeatures.contains)) ||
+        (option.startsWith("--language:") && option.stripPrefix("--language:").split(",", -1).forall(knownLanguageFeatures.contains)) ||
         // Arguments here are warning filters, import paths, and inlining patterns, not language feature names.
         Seq("-Wconf:", "-Yimports:", "-opt-inline:").exists(prefix => option.startsWith(prefix) && option.length > prefix.length)
     }

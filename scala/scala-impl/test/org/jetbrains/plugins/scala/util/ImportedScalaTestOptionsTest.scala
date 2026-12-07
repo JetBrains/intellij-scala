@@ -64,6 +64,9 @@ class ImportedScalaTestOptionsTest extends TestCase {
     assertFalse(features("//> using options -Werror").`parses capture checking`)
   }
 
+  def testRelaxedLambdaLanguageOption(): Unit =
+    assertTrue(features("//> using options -language:experimental.relaxedLambdaSyntax").relaxedLambdaSyntaxEnabled)
+
   def testKindProjectorOptionDependsOnVersion(): Unit = {
     val oldVersion = ScalaVersion.Latest.Scala_3_3
     assertTrue(ImportedScalaTestOptions.featuresFromSource("//> using options -Ykind-projector:underscores", oldVersion).hasUnderscoreWildcardsDisabled)
