@@ -18,6 +18,7 @@ final class ScalaCompilerOptions(options: Seq[String], languageLevel: ScalaLangu
     val hasNoIndentFlag: Boolean = flags.contains("-no-indent")
     val hasOldSyntaxFlag: Boolean = flags.contains("-old-syntax")
     val hasPreviewFlag: Boolean = flags.contains("-preview")
+    val hasRelaxedLambdaSyntaxFlag: Boolean = languageFeatures.contains("experimental.relaxedLambdaSyntax")
     val hasCaptureCheckingEnabled: Boolean = languageFeatures.contains("experimental.captureChecking") || flags.contains("-Yexplicit-nulls")
     val hasStrictEquality: Boolean = languageFeatures.contains("strictEquality")
     val hasNamedTypeArguments: Boolean = languageFeatures.contains("experimental.namedTypeArguments")
@@ -48,7 +49,7 @@ private[scala] object ScalaCompilerOptions {
   def normalize(options: Seq[String]): Seq[String] = {
     val iterator = options.iterator.buffered
     iterator.map {
-      case option @ ("-source" | "--source") if iterator.hasNext && !iterator.head.startsWith("-") =>
+      case option @ ("-source" | "--source" | "-language" | "--language") if iterator.hasNext && !iterator.head.startsWith("-") =>
         s"$option:${iterator.next()}"
       case option => option
     }.toSeq
