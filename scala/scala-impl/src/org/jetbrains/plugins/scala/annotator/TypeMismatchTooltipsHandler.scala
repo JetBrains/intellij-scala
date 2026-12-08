@@ -2,13 +2,14 @@ package org.jetbrains.plugins.scala.annotator
 
 import com.intellij.codeInsight.daemon.DaemonCodeAnalyzer
 import com.intellij.codeInsight.daemon.impl.{DaemonCodeAnalyzerImpl, HighlightInfo}
+import com.intellij.openapi.application.{ModalityState, ReadAction}
 import com.intellij.openapi.editor.event.{EditorMouseEvent, EditorMouseMotionListener}
 import com.intellij.openapi.editor.impl.EditorMouseHoverPopupControl
 import com.intellij.openapi.editor.{Editor, EditorFactory}
 import com.intellij.openapi.project.DumbService.isDumb
 import com.intellij.openapi.project.Project
+import com.intellij.util.concurrency.AppExecutorUtil
 import org.jetbrains.plugins.scala.annotator.TypeMismatchError.TypeMismatchErrorProblemGroup
-import org.jetbrains.plugins.scala.extensions.inReadAction
 import org.jetbrains.plugins.scala.project.ProjectExt
 import org.jetbrains.plugins.scala.settings.ScalaProjectSettings
 import org.jetbrains.plugins.scala.startup.ProjectActivity
@@ -75,12 +76,15 @@ private object TypeMismatchTooltipsHandler {
           val position = editor.xyToLogicalPosition(point)
           val offset = editor.logicalPositionToOffset(position)
 
-          val highlightInfo = inReadAction {
+          val highlightInfoReadAction = ReadAction.nonBlocking { () =>
             Option(DaemonCodeAnalyzer.getInstance(project).asInstanceOf[DaemonCodeAnalyzerImpl]
               .findHighlightByOffset(editor.getDocument, offset, false))
           }
-
-          disableTooltipOnMouseHoverForTypeMismatchErrors(editor, highlightInfo)
+          highlightInfoReadAction
+            .coalesceBy(highlightInfoReadAction.getClass, editor)
+            .expireWhen(() => project.isDisposed)
+            .finishOnUiThread(ModalityState.nonModal, disableTooltipOnMouseHoverForTypeMismatchErrors(editor, _))
+            .submit(AppExecutorUtil.getAppExecutorService)
         } else {
           if (popupsWereDisabled) {
             EditorMouseHoverPopupControl.enablePopups(editor);
