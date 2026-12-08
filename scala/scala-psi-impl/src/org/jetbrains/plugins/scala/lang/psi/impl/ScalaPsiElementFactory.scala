@@ -1481,6 +1481,12 @@ object ScalaPsiElementFactory {
       fileViewProviderFactory.createFileViewProvider(lightVirtualFile, language, PsiManager.getInstance(ctx.getProject), eventSystemEnabled)
 
     val scalaFile = new ScalaFileImpl(viewProvider)
+    // Otherwise the view provider creates and parses a file of its own when asked for its PSI,
+    // for example by a LocalSearchScope, and that file would not have these features.
+    viewProvider match {
+      case provider: SingleRootFileViewProvider => provider.forceCachedPsi(scalaFile)
+      case _ =>
+    }
     scalaFile.putUserData(SyntheticFileKey, true)
 
     val project = ctx.getProject

@@ -2,6 +2,7 @@ package org.jetbrains.plugins.scala.structuralSearch
 
 import com.intellij.codeInsight.template.{TemplateContextType, TemplateManager}
 import com.intellij.lang.Language
+import com.intellij.openapi.fileTypes.LanguageFileType
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.Key
 import com.intellij.openapi.util.text.StringUtil
@@ -11,14 +12,14 @@ import com.intellij.psi.{PsiElement, PsiElementVisitor, PsiFile}
 import com.intellij.structuralsearch.impl.matcher.compiler.GlobalCompilingVisitor
 import com.intellij.structuralsearch.impl.matcher.handlers.SubstitutionHandler
 import com.intellij.structuralsearch.impl.matcher.predicates.MatchPredicate
-import com.intellij.structuralsearch.impl.matcher.{CompiledPattern, GlobalMatchingVisitor, MatchContext}
+import com.intellij.structuralsearch.impl.matcher.{CompiledPattern, GlobalMatchingVisitor, MatchContext, PatternTreeContext}
 import com.intellij.structuralsearch.inspection.SSBasedInspection
 import com.intellij.structuralsearch.plugin.replace.impl.{ParameterInfo, ReplacementBuilder}
 import com.intellij.structuralsearch.plugin.replace.{ReplaceOptions, ReplacementInfo}
 import com.intellij.structuralsearch.plugin.ui.{Configuration, UIUtil}
 import com.intellij.structuralsearch.{MatchOptions, MatchResult, MatchVariableConstraint, StructuralSearchProfile, StructuralSearchProfileBase}
 import com.intellij.util.SmartList
-import org.jetbrains.annotations.{NotNull, Nullable}
+import org.jetbrains.annotations.{NotNull, Nullable, TestOnly}
 import org.jetbrains.plugins.scala.codeInsight.template.impl.{Scala3FileTemplateContextType, ScalaFileTemplateContextType}
 import org.jetbrains.plugins.scala.extensions.{ObjectExt, PsiElementExt}
 import org.jetbrains.plugins.scala.incremental.Highlighting.builtInHighlightingDisabledIn
@@ -31,7 +32,9 @@ import org.jetbrains.plugins.scala.lang.psi.api.statements.{ScFunction, ScTypeAl
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.imports.{ScExportStmt, ScImportExpr}
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.{ScGiven, ScTypeDefinition}
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.{ScNamedElement, ScTypeBoundsOwner}
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
 import org.jetbrains.plugins.scala.lang.psi.types.result.Typeable
+import org.jetbrains.plugins.scala.project.{ModuleExt, ProjectExt, ScalaFeatures}
 import org.jetbrains.plugins.scala.structuralSearch.ScalaStructuralSearchProfile.REPLACEMENT_CONTEXT
 import org.jetbrains.plugins.scala.structuralSearch.predicates.ScExprTypePredicate
 import org.jetbrains.plugins.scala.structuralSearch.replace.ScalaReplacementBuilder
@@ -71,6 +74,42 @@ final class ScalaStructuralSearchProfile extends StructuralSearchProfileBase {
 
   override def getContext(pattern: String, @Nullable language: Language, contextId: String): String =
     StructuralSearchProfile.PATTERN_PLACEHOLDER
+
+  /**
+   * Parses the pattern with the features of the project, so that it can use syntax that depends on the Scala version
+   * or on compiler options. The platform would parse it as an in-memory file without a module, with fixed features.
+   */
+  override def createPatternTree(
+    text: String,
+    context: PatternTreeContext,
+    fileType: LanguageFileType,
+    language: Language,
+    @Nullable contextId: String,
+    project: Project,
+    physical: Boolean
+  ): Array[PsiElement] = {
+    // The factory creates only in-memory files.
+    val features = if (physical) None else patternFeatures(language, project)
+    features match {
+      case Some(features) =>
+        // The context is only the placeholder (see getContext), so the pattern is the whole file.
+        val file = ScalaPsiElementFactory.createScalaFileFromText(text, features, shouldTrimText = false)(using project)
+        if (context == PatternTreeContext.File) Array(file) else file.getChildren
+      case None =>
+        super.createPatternTree(text, context, fileType, language, contextId, project, physical)
+    }
+  }
+
+  /** The features of the newest Scala module with the language of the pattern. */
+  private def patternFeatures(language: Language, project: Project): Option[ScalaFeatures] = {
+    val isScala3 = language.isKindOf(Scala3Language.INSTANCE)
+    Option(ScalaStructuralSearchProfile.patternFeaturesInTests.get).filter(_.isScala3 == isScala3).orElse {
+      project.modulesWithScala
+        .filter(_.hasScala3 == isScala3)
+        .maxByOption(_.scalaMinorVersionOrDefault)
+        .map(_.features)
+    }
+  }
 
   override def getTemplateContextTypeClass(language: Language): Class[? <: TemplateContextType] =
     if language == Scala3Language.INSTANCE then classOf[Scala3FileTemplateContextType] else classOf[ScalaFileTemplateContextType]
@@ -276,4 +315,18 @@ object ScalaStructuralSearchProfile {
   val PATTERN_CONTEXT = "__pattern__context"
   val SCOPE_ID = "__scopematch__id"
   val REPLACEMENT_CONTEXT: Key[(String, String)] = Key("PARAMETER_CONTEXT")
+
+  private val patternFeaturesInTests = new ThreadLocal[ScalaFeatures]
+
+  /**
+   * Parses the patterns and test sources that `body` creates on this thread with `features` instead of those of the
+   * project. Light tests have no Scala module to take features from.
+   */
+  @TestOnly
+  def withPatternFeatures[T](features: ScalaFeatures)(body: => T): T = {
+    val before = patternFeaturesInTests.get
+    patternFeaturesInTests.set(features)
+    try body
+    finally patternFeaturesInTests.set(before)
+  }
 }
