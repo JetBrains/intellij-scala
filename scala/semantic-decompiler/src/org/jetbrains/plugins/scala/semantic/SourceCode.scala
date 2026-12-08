@@ -1624,7 +1624,10 @@ object SourceCode {
       def rec(tp: TypeRepr): Unit = tp match {
         case Refinement(parent, name, info) =>
           rec(parent)
-          this += "; "
+          parent match {
+            case Refinement(_, _, _) => this += "; "
+            case _ =>
+          }
           info match {
             case info: TypeBounds =>
               this += highlightKeyword("type ") += highlightType(name)
