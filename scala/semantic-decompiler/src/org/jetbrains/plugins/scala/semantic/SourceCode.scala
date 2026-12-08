@@ -1273,8 +1273,12 @@ object SourceCode {
         }
 
       case Refined(tpt, refinements) =>
-        printTypeTree(tpt)
-        this += " { "
+        if (tpt.symbol == TypeRepr.of[AnyRef].typeSymbol) {
+          this += "{ "
+        } else {
+          printTypeTree(tpt)
+          this += " { "
+        }
         printTrees(refinements, "; ")
         this += " }"
 
@@ -1633,8 +1637,12 @@ object SourceCode {
               printMethodicType(info)
           }
         case tp =>
-          printType(tp)
-          this += " { "
+          if (tpe.typeSymbol == Symbol.requiredClass("java.lang.Object")) {
+            this += "{ "
+          } else {
+            printType(tp)
+            this += " { "
+          }
       }
       rec(tpe)
       this += " }"
