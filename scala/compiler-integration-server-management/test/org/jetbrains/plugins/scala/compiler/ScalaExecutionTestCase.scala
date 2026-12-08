@@ -128,6 +128,24 @@ trait ScalaExecutionTestCase extends ExecutionTestCase with ScalaSdkOwner {
     }
   }
 
+  /**
+   * Refreshes the module roots in the VFS before `ExecutionTestCase` looks them up.
+   *
+   * `ExecutionTestCase.setupModuleRoots` finds the roots with `findFileByPath`. If the VFS has cached the parent
+   * directory's children, that lookup doesn't check the disk, so it returns `null` for a directory the cache doesn't
+   * list. `setUp` regenerates these directories (the test data is ignored by Git), and on some CI agents the test
+   * system directory with the persistent VFS cache is kept between builds. The cached listing can then miss the
+   * regenerated directories, and every test in the class fails with
+   * "Argument for @NotNull parameter 'vDir' of PsiTestUtil.addContentRoot must not be null".
+   *
+   * Refreshing the source root also refreshes the module root, its parent. `DebuggerTestCase.setupModuleRoots` does the
+   * same, so only the tests that don't extend it, such as the testing support tests, need this.
+   */
+  override protected def setupModuleRoots(): Unit = {
+    LocalFileSystem.getInstance.refreshAndFindFileByNioFile(srcPath)
+    super.setupModuleRoots()
+  }
+
   override protected def setUp(): Unit = {
     if (usesManagedSourcesAndCompilation) {
       // Make sure that the src dir is clean before run, to avoid collisions with stale files from a previous
