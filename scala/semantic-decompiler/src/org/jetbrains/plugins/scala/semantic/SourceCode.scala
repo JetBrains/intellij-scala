@@ -1686,10 +1686,15 @@ object SourceCode {
     }
 
     private def printBounds(bounds: TypeBounds)(using elideThis: Option[Symbol]): this.type = {
-      this += " >: "
-      printType(bounds.low)
-      this += " <: "
-      printType(bounds.hi)
+      if (bounds.low.typeSymbol != TypeRepr.of[Nothing].typeSymbol) {
+        this += " >: "
+        printType(bounds.low)
+      }
+      if (bounds.hi.typeSymbol != TypeRepr.of[Any].typeSymbol) {
+        this += " <: "
+        printType(bounds.hi)
+      }
+      this
     }
 
     private def printProtectedOrPrivate(definition: Definition): Boolean = {
