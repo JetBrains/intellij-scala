@@ -1,18 +1,21 @@
 package org.jetbrains.sbt.project
 
 import com.intellij.openapi.util.io.{IoTestUtil, NioFiles}
+import com.intellij.util.system.OS
 import org.jetbrains.plugins.scala.SlowTests2
 import org.jetbrains.plugins.scala.extensions.PathExt
 import org.junit.Assert.{assertEquals, assertNotEquals}
 import org.junit.experimental.categories.Category
 
+import java.net.URI
 import java.nio.file.{Files, Path}
 import scala.compiletime.uninitialized
 
 /**
  * Imports an sbt project that is opened through a symbolic link.
  *
- * sbt reports every project path under the real directory. The import must map these paths back to the link path,
+ * sbt reports the project paths under the canonical form of the project directory. Where canonicalization resolves
+ * symbolic links, these paths are under the real directory, and the import must map them back to the link path,
  * so that the project has one root and not two.
  */
 @Category(Array(classOf[SlowTests2]))
@@ -26,7 +29,10 @@ final class SbtSymlinkProjectImportingTest extends SbtProjectStructureImportingT
   override protected def getTestDataProjectPath: String =
     generateTestProjectPath("simple")
 
-  /** Skips the test on a machine that cannot create symbolic links e.g., Windows. */
+  /**
+   * Skips the test on a machine that cannot create symbolic links,
+   * e.g., on Windows without the permission to create them.
+   */
   override protected def shouldRunTest(): Boolean =
     super.shouldRunTest() && IoTestUtil.isSymLinkCreationSupported
 
@@ -59,15 +65,13 @@ final class SbtSymlinkProjectImportingTest extends SbtProjectStructureImportingT
    * The `.iml` files are expected in `.idea/modules/simple` under the link path.
    */
   private def expectedProject(linkPath: String): project =
-    // The build URI is the name by which sbt knows the build. The IDE sends it back to sbt in commands,
-    // so it must stay exactly as sbt reported it: on the real path.
-    val realBuildUri = getTestProjectPath.toCanonicalPath.toUri
+    val buildUri = expectedBuildUri(linkPath)
     val scalaLibraries = ProjectStructureTestUtils.expectedScalaLibraryWithScalaSdkForSbt(useEnv = true)("2.13.14")
 
     val root = new module("simple"):
       contentRoots := Seq(linkPath)
       excluded := Seq("target")
-      sbtBuildURI := realBuildUri
+      sbtBuildURI := buildUri
       moduleFileDirectoryPath := "simple"
 
     val main = new module("simple.main"):
@@ -79,7 +83,7 @@ final class SbtSymlinkProjectImportingTest extends SbtProjectStructureImportingT
       sources := Seq("scala", "java")
       resources := Seq("resources")
       libraryDependencies := scalaLibraries
-      sbtBuildURI := realBuildUri
+      sbtBuildURI := buildUri
       moduleFileDirectoryPath := "simple"
 
     val test = new module("simple.test"):
@@ -91,7 +95,7 @@ final class SbtSymlinkProjectImportingTest extends SbtProjectStructureImportingT
       testSources := Seq("scala", "java")
       testResources := Seq("resources")
       libraryDependencies := scalaLibraries
-      sbtBuildURI := realBuildUri
+      sbtBuildURI := buildUri
       moduleFileDirectoryPath := "simple"
 
     val build = new module("simple.simple-build"):
@@ -103,6 +107,19 @@ final class SbtSymlinkProjectImportingTest extends SbtProjectStructureImportingT
     new project("simple"):
       libraries := scalaLibraries
       modules := Seq(root, main, test, build)
+
+  /**
+   * The build URI is the name by which sbt knows the build. The IDE sends it back to sbt in commands,
+   * so it must stay exactly as sbt reported it.
+   *
+   * sbt names the build after the canonical file of its base directory (`baseDirectory.getCanonicalFile` in
+   * `sbt.internal.Load`). `java.io.File` resolves symbolic links in a canonical path on macOS and Linux, but on Windows
+   * only since JDK 24 (JDK-8003887). On Windows with an older JDK, sbt reports the build URI on the link path.
+   */
+  private def expectedBuildUri(linkPath: String): URI =
+    val sbtResolvesLinks = OS.CURRENT != OS.Windows || projectJdkLanguageLevel.feature() >= 24
+    if sbtResolvesLinks then getTestProjectPath.toCanonicalPath.toUri
+    else Path.of(linkPath).toUri
 
   private def assertProjectIsOpenedThroughLink(projectPath: Path): Unit =
     val realPath = getTestProjectPath
