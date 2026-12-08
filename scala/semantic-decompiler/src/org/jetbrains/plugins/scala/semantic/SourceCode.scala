@@ -1629,9 +1629,14 @@ object SourceCode {
             case _ =>
           }
           info match {
-            case info: TypeBounds =>
+            case info @ TypeBounds(low, hi) =>
               this += highlightKeyword("type ") += highlightType(name)
-              printBounds(info)
+              if (low.typeSymbol == hi.typeSymbol) {
+                this += " = "
+                printType(low)
+              } else {
+                printBounds(info)
+              }
             case ByNameType(_) | MethodType(_, _, _) | TypeLambda(_, _, _) =>
               this += highlightKeyword("def ") += highlightType(name)
               printMethodicType(info)
