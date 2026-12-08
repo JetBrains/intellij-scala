@@ -1,5 +1,5 @@
 class Main {
-  "It is <GRAMMAR_ERROR descr="EN_A_VS_AN">an</GRAMMAR_ERROR> friend of human";
+  "It is <GRAMMAR_ERROR descr="Grazie.RuleEngine.En.Grammar.ARTICLE_FORM">an </GRAMMAR_ERROR>friend of human";
   "It is <TYPO descr="Typo: In word 'frend'">frend</TYPO> of human";
   "It <GRAMMAR_ERROR descr="IT_VBZ">are</GRAMMAR_ERROR> working for <GRAMMAR_ERROR descr="MUCH_COUNTABLE">much</GRAMMAR_ERROR> warnings";
   "It is ${1} friend";
@@ -10,7 +10,7 @@ class Main {
     |<TYPO descr="Typo: In word 'onsectetur'">onsectetur</TYPO>...
     |""".stripMargin;
 
-  System.out.println("It is <GRAMMAR_ERROR descr="EN_A_VS_AN">an</GRAMMAR_ERROR> friend of human");
+  System.out.println("It is <GRAMMAR_ERROR descr="Grazie.RuleEngine.En.Grammar.ARTICLE_FORM">an </GRAMMAR_ERROR>friend of human");
   System.out.println("It is <TYPO descr="Typo: In word 'frend'">frend</TYPO> of human");
   System.out.println("It <GRAMMAR_ERROR descr="IT_VBZ">are</GRAMMAR_ERROR> working for <GRAMMAR_ERROR descr="MUCH_COUNTABLE">much</GRAMMAR_ERROR> warnings");
   System.out.println("It is ${1} friend");
