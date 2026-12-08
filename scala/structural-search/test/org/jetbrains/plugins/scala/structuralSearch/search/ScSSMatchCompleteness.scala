@@ -5,8 +5,8 @@ import org.jetbrains.plugins.scala.Scala3Language
 import org.jetbrains.plugins.scala.extensions.executionContext.appExecutionContext
 import org.jetbrains.plugins.scala.extensions.{ObjectExt, PathExt, StringExt, inReadAction}
 import org.jetbrains.plugins.scala.lang.parser.scala3.imported.Scala3ImportedParserTestConfig
-import org.jetbrains.plugins.scala.structuralSearch.{Scala3FileType, ScalaStructuralSearchTestCase}
-import org.jetbrains.plugins.scala.util.TestUtils
+import org.jetbrains.plugins.scala.structuralSearch.{Scala3FileType, ScalaStructuralSearchProfile, ScalaStructuralSearchTestCase}
+import org.jetbrains.plugins.scala.util.{ImportedScalaTestOptions, TestUtils}
 import org.jetbrains.plugins.scala.util.assertions.ExceptionAssertions.assertException
 
 import java.nio.file.Path
@@ -128,13 +128,16 @@ class ScSSMatchCompleteness extends ScalaStructuralSearchTestCase {
    * can run concurrently without any synchronization.
    */
   private def checkFile(index: Int, file: Path): FileOutcome = {
-    val text = patternTextOf(file)
+    val source = sourceTextOf(file)
+    val text = patternTextOf(source)
+    // Stripping the comments drops the `//> using options` from the pattern, so they are applied as features instead.
+    val features = ImportedScalaTestOptions.featuresFromSource(source, Scala3ImportedParserTestConfig.Newest.scalaTargetVersion)
 
     try {
       // The pattern and the source are parsed into PSI and traversed here. On the EDT the sequential predecessor had
       // read access implicitly; on the worker threads it must be explicit. Per file rather than per batch, so that no
       // thread holds a read action for the whole run.
-      inReadAction {
+      inReadAction { ScalaStructuralSearchProfile.withPatternFeatures(features) {
         if (text.isEmpty) {
           // Empty files cannot form a search pattern.
           assertException[MalformedPatternException] {
@@ -152,7 +155,7 @@ class ScSSMatchCompleteness extends ScalaStructuralSearchTestCase {
         } else {
           FileOutcome.Skipped(s"Skipped file $index - $file")
         }
-      }
+      }}
     } catch {
       case throwable: Throwable =>
         FileOutcome.Failed(s"Failed file $index - $file: $throwable")
@@ -170,11 +173,15 @@ class ScSSMatchCompleteness extends ScalaStructuralSearchTestCase {
     s"""<match="$marker">""" + text + s"""</match="$marker">"""
   }
 
-  /** Drops the expected-output section and all comments, leaving the source text the search pattern is built from. */
-  private def patternTextOf(file: Path): String = {
+  /** Drops the expected-output section. */
+  private def sourceTextOf(file: Path): String = {
     val text = file.readAllBytesToString().withNormalizedSeparator
-    val strippedLineComments = separatorRegex.findFirstMatchIn(text)
-      .fold(text)(m => text.substring(0, m.start))
+    separatorRegex.findFirstMatchIn(text).fold(text)(m => text.substring(0, m.start))
+  }
+
+  /** Drops all comments, leaving the source text the search pattern is built from. */
+  private def patternTextOf(source: String): String = {
+    val strippedLineComments = source
       // get rid of all the comments
       .split("\n").filterNot(_.strip().startsWith("//"))
       .map(line => if line.contains("//") then line.substring(0, line.indexOf("//")) else line)
