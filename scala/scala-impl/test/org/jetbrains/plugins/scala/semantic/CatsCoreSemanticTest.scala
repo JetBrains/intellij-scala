@@ -355,7 +355,7 @@ class CatsCoreSemanticTest extends SemanticTestBase("org.typelevel" %% "cats-cor
     cats.data.NestedFunctor
     cats.data.NestedFunctorFilter
     cats.data.NestedInstances
-    //cats.data.NestedInstances0
+    cats.data.NestedInstances0
     cats.data.NestedInstances1
     cats.data.NestedInstances10
     cats.data.NestedInstances11

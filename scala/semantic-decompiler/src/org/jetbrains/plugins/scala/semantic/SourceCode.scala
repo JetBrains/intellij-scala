@@ -1273,8 +1273,12 @@ object SourceCode {
         }
 
       case Refined(tpt, refinements) =>
-        printTypeTree(tpt)
-        this += " { "
+        if (tpt.symbol == TypeRepr.of[AnyRef].typeSymbol) {
+          this += "{ "
+        } else {
+          printTypeTree(tpt)
+          this += " { "
+        }
         printTrees(refinements, "; ")
         this += " }"
 
@@ -1620,11 +1624,19 @@ object SourceCode {
       def rec(tp: TypeRepr): Unit = tp match {
         case Refinement(parent, name, info) =>
           rec(parent)
-          this += "; "
+          parent match {
+            case Refinement(_, _, _) => this += "; "
+            case _ =>
+          }
           info match {
-            case info: TypeBounds =>
+            case info @ TypeBounds(low, hi) =>
               this += highlightKeyword("type ") += highlightType(name)
-              printBounds(info)
+              if (low.typeSymbol == hi.typeSymbol) {
+                this += " = "
+                printType(low)
+              } else {
+                printBounds(info)
+              }
             case ByNameType(_) | MethodType(_, _, _) | TypeLambda(_, _, _) =>
               this += highlightKeyword("def ") += highlightType(name)
               printMethodicType(info)
@@ -1633,8 +1645,12 @@ object SourceCode {
               printMethodicType(info)
           }
         case tp =>
-          printType(tp)
-          this += " { "
+          if (tpe.typeSymbol == Symbol.requiredClass("java.lang.Object")) {
+            this += "{ "
+          } else {
+            printType(tp)
+            this += " { "
+          }
       }
       rec(tpe)
       this += " }"
@@ -1675,10 +1691,15 @@ object SourceCode {
     }
 
     private def printBounds(bounds: TypeBounds)(using elideThis: Option[Symbol]): this.type = {
-      this += " >: "
-      printType(bounds.low)
-      this += " <: "
-      printType(bounds.hi)
+      if (bounds.low.typeSymbol != TypeRepr.of[Nothing].typeSymbol) {
+        this += " >: "
+        printType(bounds.low)
+      }
+      if (bounds.hi.typeSymbol != TypeRepr.of[Any].typeSymbol) {
+        this += " <: "
+        printType(bounds.hi)
+      }
+      this
     }
 
     private def printProtectedOrPrivate(definition: Definition): Boolean = {
