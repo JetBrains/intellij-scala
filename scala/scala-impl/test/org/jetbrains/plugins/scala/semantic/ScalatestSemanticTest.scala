@@ -264,7 +264,7 @@ class ScalatestSemanticTest extends SemanticTestBase("org.scalatest" %% "scalate
     //org.scalatest.exceptions.DuplicateTestNameException
     //org.scalatest.exceptions.GeneratorDrivenPropertyCheckFailedException
     org.scalatest.exceptions.ModifiableMessage
-    //org.scalatest.exceptions.ModifiablePayload
+    org.scalatest.exceptions.ModifiablePayload
     //org.scalatest.exceptions.NotAllowedException
     //org.scalatest.exceptions.NotSerializableWrapperException
     org.scalatest.exceptions.PayloadField

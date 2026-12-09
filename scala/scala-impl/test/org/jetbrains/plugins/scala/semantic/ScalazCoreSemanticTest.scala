@@ -82,7 +82,7 @@ class ScalazCoreSemanticTest extends SemanticTestBase("org.scalaz" %% "scalaz-co
     scalaz.Cokleisli
     //scalaz.CokleisliArrow
     scalaz.CokleisliCompose
-    //scalaz.CokleisliInstances
+    scalaz.CokleisliInstances
     scalaz.CokleisliInstances0
     //scalaz.CokleisliMonad
     scalaz.CokleisliProfunctor
@@ -117,8 +117,8 @@ class ScalazCoreSemanticTest extends SemanticTestBase("org.scalaz" %% "scalaz-co
     scalaz.ConstApplyDivide
     scalaz.ConstContravariant
     scalaz.ConstEqual
-    //scalaz.ConstInstances
-    //scalaz.ConstInstances0
+    scalaz.ConstInstances
+    scalaz.ConstInstances0
     scalaz.ConstInstances1
     scalaz.ConstMonoid
     scalaz.ConstOrder
@@ -198,7 +198,7 @@ class ScalazCoreSemanticTest extends SemanticTestBase("org.scalaz" %% "scalaz-co
     scalaz.DievInstances
     //scalaz.DievInterval
     //scalaz.Digit
-    //scalaz.DigitInstances
+    scalaz.DigitInstances
     scalaz.DisjunctionInstances
     scalaz.DisjunctionInstances0
     //scalaz.DisjunctionInstances1
@@ -267,7 +267,7 @@ class ScalazCoreSemanticTest extends SemanticTestBase("org.scalaz" %% "scalaz-co
     //scalaz.FreeFoldable
     //scalaz.FreeFoldable1
     //scalaz.FreeFunctions
-    //scalaz.FreeInstances
+    scalaz.FreeInstances
     scalaz.FreeInstances0
     scalaz.FreeInstances1
     scalaz.FreeInstances2
@@ -333,7 +333,7 @@ class ScalazCoreSemanticTest extends SemanticTestBase("org.scalaz" %% "scalaz-co
     //scalaz.IndexedContsTFunctions
     scalaz.IndexedContsTFunctorLeft
     scalaz.IndexedContsTFunctorRight
-    //scalaz.IndexedContsTInstances
+    scalaz.IndexedContsTInstances
     scalaz.IndexedContsTInstances0
     scalaz.IndexedContsTInstances1
     scalaz.IndexedContsTInstances2
@@ -520,7 +520,7 @@ class ScalazCoreSemanticTest extends SemanticTestBase("org.scalaz" %% "scalaz-co
     //scalaz.LazyOptionTFunctor
     scalaz.LazyOptionTHoist
     scalaz.LazyOptionTInstances
-    //scalaz.LazyOptionTInstances0
+    scalaz.LazyOptionTInstances0
     scalaz.LazyOptionTInstances1
     //scalaz.LazyOptionTMonad
     scalaz.LazyRight
@@ -577,7 +577,7 @@ class ScalazCoreSemanticTest extends SemanticTestBase("org.scalaz" %% "scalaz-co
     //scalaz.ListTDecidable
     scalaz.ListTFunctor
     scalaz.ListTHoist
-    //scalaz.ListTInstances
+    scalaz.ListTInstances
     scalaz.ListTInstances1
     scalaz.ListTInstances2
     //scalaz.ListTMonadPlus
@@ -707,7 +707,7 @@ class ScalazCoreSemanticTest extends SemanticTestBase("org.scalaz" %% "scalaz-co
     scalaz.OrdSeq
     //scalaz.Order
     scalaz.Ordering
-    //scalaz.OrderingInstances
+    scalaz.OrderingInstances
     //scalaz.PLens
     //scalaz.PLensCategory
     //scalaz.PLensFamily
@@ -754,7 +754,7 @@ class ScalazCoreSemanticTest extends SemanticTestBase("org.scalaz" %% "scalaz-co
     scalaz.ReaderWriterStateTFunctions
     //scalaz.ReaderWriterStateTHoist
     //scalaz.ReaderWriterStateTInstances
-    //scalaz.ReaderWriterStateTInstances0
+    scalaz.ReaderWriterStateTInstances0
     //scalaz.ReaderWriterStateTMonad
     //scalaz.ReaderWriterStateTMonadError
     scalaz.ReaderWriterStateTMonadPlus
@@ -822,7 +822,7 @@ class ScalazCoreSemanticTest extends SemanticTestBase("org.scalaz" %% "scalaz-co
     //scalaz.StreamTHoist
     scalaz.StreamTInstance1
     scalaz.StreamTInstances
-    //scalaz.StreamTInstances0
+    scalaz.StreamTInstances0
     //scalaz.StreamTMonadPlus
     scalaz.StreamTMonoid
     scalaz.StreamTSemigroup
@@ -903,7 +903,7 @@ class ScalazCoreSemanticTest extends SemanticTestBase("org.scalaz" %% "scalaz-co
     scalaz.ValidationInstances0
     //scalaz.ValidationInstances1
     //scalaz.ValidationInstances2
-    //scalaz.ValidationInstances3
+    scalaz.ValidationInstances3
     //scalaz.Value
     scalaz.Writer
     //scalaz.WriterComonad
@@ -975,7 +975,7 @@ class ScalazCoreSemanticTest extends SemanticTestBase("org.scalaz" %% "scalaz-co
     scalaz.std.FunctionInstances1
     //scalaz.std.FutureInstance
     scalaz.std.FutureInstances
-    //scalaz.std.FutureInstances1
+    scalaz.std.FutureInstances1
     scalaz.std.IntFunctions
     //scalaz.std.IterableBindRec
     //scalaz.std.IterableInstances
@@ -999,7 +999,7 @@ class ScalazCoreSemanticTest extends SemanticTestBase("org.scalaz" %% "scalaz-co
     scalaz.std.OptionInstances1
     scalaz.std.OptionOrder
     scalaz.std.OptionSemigroup
-    //scalaz.std.PartialFunctionInstances
+    scalaz.std.PartialFunctionInstances
     scalaz.std.SetFunctions
     //scalaz.std.SetInstances
     scalaz.std.ShortFunctions
@@ -1106,10 +1106,10 @@ class ScalazCoreSemanticTest extends SemanticTestBase("org.scalaz" %% "scalaz-co
     scalaz.std.iterable
     //scalaz.std.java.EnumInstances
     scalaz.std.java.ThrowableInstances
-    //scalaz.std.java.TimeInstances
+    scalaz.std.java.TimeInstances
     //scalaz.std.java.`enum`
-    //scalaz.std.java.math.BigDecimalInstances
-    //scalaz.std.java.math.BigIntegerInstances
+    scalaz.std.java.math.BigDecimalInstances
+    scalaz.std.java.math.BigIntegerInstances
     scalaz.std.java.math.bigDecimal
     scalaz.std.java.math.bigInteger
     scalaz.std.java.throwable

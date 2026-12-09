@@ -18,7 +18,7 @@ class ScalazEffectSemanticTest extends SemanticTestBase("org.scalaz" %% "scalaz-
     //scalaz.effect.IO
     scalaz.effect.IOInstances
     scalaz.effect.IOInstances0
-    //scalaz.effect.IOInstances1
+    scalaz.effect.IOInstances1
     scalaz.effect.IOLiftIO
     scalaz.effect.IOMonad
     scalaz.effect.IOMonadCatchIO

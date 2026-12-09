@@ -31,7 +31,7 @@ class ZioSemanticTest extends SemanticTestBase("dev.zio" %% "zio" % "2.1.23")("z
     //zio.Config
     //zio.ConfigProvider
     //zio.Console
-    //zio.DefaultServices
+    zio.DefaultServices
     //zio.Dequeue
     //zio.Differ
     zio.Duration
@@ -52,7 +52,7 @@ class ZioSemanticTest extends SemanticTestBase("dev.zio" %% "zio" % "2.1.23")("z
     //zio.FiberPlatformSpecific
     //zio.FiberRef
     //zio.FiberRefs
-    //zio.FunctionConstructor
+    zio.FunctionConstructor
     //zio.FutureTransformCompat
     zio.HasNoScope
     //zio.HasNoScopeCompanionVersionSpecific
@@ -115,7 +115,7 @@ class ZioSemanticTest extends SemanticTestBase("dev.zio" %% "zio" % "2.1.23")("z
     //zio.ZIOAspect
     //zio.ZIOCompanionPlatformSpecific
     //zio.ZIOCompanionVersionSpecific
-    //zio.ZIOFunctionConstructor
+    zio.ZIOFunctionConstructor
     //zio.ZIOPlatformSpecific
     zio.ZIOPlatformSpecificJVM
     //zio.ZIOVersionSpecific
@@ -154,7 +154,7 @@ class ZioSemanticTest extends SemanticTestBase("dev.zio" %% "zio" % "2.1.23")("z
     //zio.internal.MutableSetCompat
     zio.internal.NamedThreadFactory
     //zio.internal.OneElementConcurrentQueue
-    //zio.internal.OneShot
+    zio.internal.OneShot
     //zio.internal.PartitionedLinkedQueue
     //zio.internal.PartitionedRingBuffer
     //zio.internal.PinchableArray

@@ -42,7 +42,7 @@ class AkkaActorSemanticTest extends SemanticTestBase("com.typesafe.akka" %% "akk
     //akka.actor.ActorPath
     //akka.actor.ActorPathExtractor
     akka.actor.ActorPaths
-    //akka.actor.ActorRef
+    akka.actor.ActorRef
     akka.actor.ActorRefFactory
     akka.actor.ActorRefProvider
     akka.actor.ActorRefScope
@@ -125,7 +125,7 @@ class AkkaActorSemanticTest extends SemanticTestBase("com.typesafe.akka" %% "akk
     //akka.actor.RepointableActorRef
     akka.actor.RepointableRef
     //akka.actor.RootActorPath
-    //akka.actor.ScalaActorRef
+    akka.actor.ScalaActorRef
     akka.actor.ScalaActorSelection
     akka.actor.Scheduler
     akka.actor.SchedulerException

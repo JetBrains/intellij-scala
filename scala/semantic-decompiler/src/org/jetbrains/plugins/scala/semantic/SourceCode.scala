@@ -1252,7 +1252,11 @@ object SourceCode {
             this += ".type"
           case tpe => printType(tpe)
         }
-        printTypeAndAnnots(tree.tpe.dealiasDeep)
+        val tpe = tree.tpe match {
+          case tr: TypeRef if tr.qualifier.typeSymbol.companionModule == Symbol.requiredModule("scala") && (tr.name.startsWith("&") || tr.name.startsWith("|")) => tr
+          case tpe => tpe.dealiasDeep
+        }
+        printTypeAndAnnots(tpe)
 
       case TypeIdent(name) => name match {
         case WildcardName() => this += "*"

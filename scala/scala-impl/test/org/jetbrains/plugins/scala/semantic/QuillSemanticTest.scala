@@ -20,7 +20,7 @@ class QuillSemanticTest extends SemanticTestBase("io.getquill" %% "quill-sql" % 
     io.getquill.Action
     io.getquill.ActionReturning
     //io.getquill.AstPrinter
-    //io.getquill.BatchAction
+    io.getquill.BatchAction
     //io.getquill.CamelCase
     io.getquill.CaseClassLift
     io.getquill.CompositeNamingStrategy
@@ -98,7 +98,7 @@ class QuillSemanticTest extends SemanticTestBase("io.getquill" %% "quill-sql" % 
     io.getquill.PostgresZioJdbcContext
     io.getquill.PseudoAst
     io.getquill.QAC
-    //io.getquill.Query
+    io.getquill.Query
     io.getquill.QueryMeta
     io.getquill.QueryProbing
     //io.getquill.QuotationLot

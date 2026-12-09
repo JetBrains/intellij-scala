@@ -127,7 +127,7 @@ class AkkaStreamSemanticTest extends SemanticTestBase("com.typesafe.akka" %% "ak
     akka.stream.SubscriptionWithCancelException
     akka.stream.SubstreamCancelStrategies
     akka.stream.SubstreamCancelStrategy
-    //akka.stream.Supervision
+    akka.stream.Supervision
     //akka.stream.SystemMaterializer
     akka.stream.TLSClientAuth
     akka.stream.TLSClosing
@@ -282,7 +282,7 @@ class AkkaStreamSemanticTest extends SemanticTestBase("com.typesafe.akka" %% "ak
     //akka.stream.impl.Unfold
     //akka.stream.impl.UnfoldAsync
     //akka.stream.impl.UnfoldAsyncJava
-    //akka.stream.impl.UnfoldResourceSource
+    akka.stream.impl.UnfoldResourceSource
     //akka.stream.impl.UnfoldResourceSourceAsync
     //akka.stream.impl.Unzip
     //akka.stream.impl.VirtualProcessor
