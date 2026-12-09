@@ -6,6 +6,7 @@ import com.intellij.execution.process.OSProcessUtil
 import com.intellij.notification.NotificationType
 import com.intellij.openapi.application.{ApplicationManager, PathManager}
 import com.intellij.openapi.diagnostic.Logger
+import com.intellij.openapi.progress.ProgressIndicator
 import com.intellij.openapi.util.SystemInfo
 import com.intellij.util.concurrency.AppExecutorUtil
 import org.eclipse.lsp4j.jsonrpc.{Launcher, ResponseErrorException}
@@ -14,6 +15,7 @@ import org.jetbrains.bsp.*
 import org.jetbrains.bsp.protocol.BspJob
 import org.jetbrains.bsp.protocol.BspNotifications.*
 import org.jetbrains.bsp.protocol.session.BspSession.*
+import org.jetbrains.bsp.protocol.session.BspServerConnector.ProcessBsp
 import org.jetbrains.bsp.protocol.session.GenericConnector.RemoteProcessPid
 import org.jetbrains.bsp.protocol.session.jobs.BspSessionJob
 import org.jetbrains.plugins.scala.extensions.PathExt
@@ -41,7 +43,9 @@ class BspSession private(bspPID: Long,
                          cleanup: ()=>Unit,
                          notificationCallbacks: List[NotificationCallback],
                          initialJob: BspSessionJob[?, ?],
-                         traceLogPredicate: () => Boolean
+                         traceLogPredicate: () => Boolean,
+                         launchedWith: Option[ProcessBsp],
+                         serverProcess: Option[Process]
                         ) {
 
   private val logger = Logger.getInstance(classOf[BspSession])
@@ -60,15 +64,25 @@ class BspSession private(bspPID: Long,
 
   private var currentJob: BspSessionJob[?,?] = initialJob
 
-  private var lastProcessOutput: Long = System.currentTimeMillis()
+  @volatile private var lastProcessOutput: Long = System.currentTimeMillis()
   private var lastActivity: Long = lastProcessOutput
+
+  /** How long to wait for process termination after a startup transport failure. */
+  private val processExitTimeout = 500.millis
+  /** Gives stderr time to deliver the last error lines after stdout closes. */
+  private val exitedServerOutputTimeout = 1.second
 
   private val serverConnection: ServerConnection = startServerConnection
   private val sessionInitialized: CompletableFuture[InitializeBuildResult] = initializeSession
   private val sessionShutdown: Promise[Unit] = Promise[Unit]()
 
+  /** Wakes startup callers when the server answers, initialization fails, or the session shuts down. */
+  private val initialization: Promise[Either[BspError, InitializeBuildResult]] = Promise()
+
   private val queuePause = 10.millis
   private val queueTimeout = 1.second
+  /** Time between checks for a closed connection or a cancelled caller. */
+  private val initializationCheckInterval = 100.millis
   private val sessionTimeout: FiniteDuration =
     if (ApplicationManager.getApplication.isUnitTestMode && SystemInfo.isWindows) 5.minutes
     else 20.seconds
@@ -84,20 +98,23 @@ class BspSession private(bspPID: Long,
     val initialisationResult = waitForSessionInitialization(sessionTimeout)
     initialisationResult match {
       case Success(initResult) =>
-        runCurrentJobAndPollNext(initResult)
+        initialization.trySuccess(Right(initResult))
+        // The server can disconnect after initialization and leave jobs waiting for replies.
+        if (serverConnection.listening.isDone) {
+          shutdown(Some(sessionUnavailable))
+        } else {
+          runCurrentJobAndPollNext(initResult)
+        }
       case Failure(BspTaskCancelled) =>
         shutdown()
-      case Failure(error: BspConnectionError) =>
+      case Failure(error: (BspConnectionError | BspServerExitedError)) =>
         logger.warn(error)
         shutdown(Some(error))
       case Failure(error) =>
         val msg = BspBundle.message("bsp.protocol.problem.connecting.to.bsp.server", error.getMessage)
         val bspError = BspException(msg, error)
         logger.warn(bspError)
-        if (this.isAlive) {
-          //the session could be explicitly shutdown already (e.g. via "Stop" action in BSP Connection widget)
-          shutdown(Some(bspError))
-        }
+        shutdown(Some(bspError))
     }
   }
 
@@ -200,7 +217,7 @@ class BspSession private(bspPID: Long,
       )
     }
 
-    ServerConnection(bspServer, cancelable, listening)
+    ServerConnection(bspServer, cancelable, listening, messageHandlerRunning)
   }
 
   /**
@@ -238,42 +255,81 @@ class BspSession private(bspPID: Long,
   private def initializeSession: CompletableFuture[bsp4j.InitializeBuildResult] = {
     val bspServer = serverConnection.server
     bspServer.buildInitialize(initializeBuildParams)
+      .exceptionally { error =>
+        BspJavaFutureFailure.unwrap(error) match {
+          case NonFatal(cause) =>
+            throw BspSessionInitializationErrorNormalizer.fromBuildInitializeFailure(cause, confirmServerExit)
+          case cause => throw cause
+        }
+      }
       .thenApply[bsp4j.InitializeBuildResult] { result =>
+        // A failure to send this notification is not an initialization reply, so it skips the normalizer.
         bspServer.onBuildInitialized()
         result
       }
-      .exceptionally {
-        case NonFatal(error) =>
-          throw BspSessionInitializationErrorNormalizer.fromBuildInitializeFailure(error)
-      }
   }
 
+  /** Waits for initialization while the server produces output. A closed connection or a silent server ends the wait. */
   @tailrec
   private def waitForSessionInitialization(timeout: Duration): Try[bsp4j.InitializeBuildResult] = try {
-    Success(sessionInitialized.get(timeout.toMillis, TimeUnit.MILLISECONDS))
+    Success(sessionInitialized.get(initializationCheckInterval.toMillis, TimeUnit.MILLISECONDS))
   } catch {
     case to: TimeoutException =>
-      val now = System.currentTimeMillis()
-      val waited = now - lastProcessOutput
-      if (waited > timeout.toMillis)
+      val silenceMillis = System.currentTimeMillis() - lastProcessOutput
+      // The listener handles a response before it sees EOF. Recheck the future after checking the listener.
+      if (serverConnection.listening.isDone && !sessionInitialized.isDone) {
+        val closed = BspConnectionError(BspBundle.message("bsp.protocol.connection.closed.before.initialization"))
+        Failure(confirmServerExit(closed))
+      } else if (silenceMillis > timeout.toMillis && !sessionInitialized.isDone) {
         Failure(BspConnectionError(BspBundle.message("bsp.protocol.bsp.server.is.not.responding"), to))
-      else
+      } else {
         waitForSessionInitialization(timeout)
+      }
     case NonFatal(error) =>
       Failure(BspSessionInitializationErrorNormalizer.fromSessionInitializationAwaitFailure(error))
   }
+
+  /** Pipes can close just before the process exits. Only report an exit once the process confirms it. */
+  private def confirmServerExit(fallback: BspConnectionError): BspError =
+    if (serverProcess.exists(_.waitFor(processExitTimeout.toMillis, TimeUnit.MILLISECONDS))) {
+      waitForOutputOfExitedServer()
+      new BspServerExitedError(launchedWith)
+    } else {
+      fallback
+    }
+
+  /** Lets the stderr reader log the cause of the exit before startup reports failure. */
+  private def waitForOutputOfExitedServer(): Unit =
+    try {
+      serverConnection.messageHandlerRunning.get(exitedServerOutputTimeout.toMillis, TimeUnit.MILLISECONDS)
+    } catch {
+      case NonFatal(_) => // Report the exit with the stderr lines already available.
+    }
+
+  /** Returns the initialization result, or [[BspTaskCancelled]] if the caller cancels its wait. */
+  @tailrec
+  private[protocol] final def awaitInitialization(indicator: Option[ProgressIndicator]): Either[BspError, InitializeBuildResult] =
+    Try(Await.result(initialization.future, initializationCheckInterval)) match {
+      case Success(result) =>
+        result
+      case Failure(_) if indicator.exists(_.isCanceled) =>
+        Left(BspTaskCancelled)
+      case Failure(_) if queueProcessor.isDone =>
+        // A stopped queue processor cannot report another initialization result.
+        Left(sessionUnavailable)
+      case Failure(_) =>
+        awaitInitialization(indicator)
+    }
 
   /** Run a task with client in this session.
     * Notifications during run of this task are passed to the aggregator. This can also be used for plain callbacks.
     */
   private[protocol] def run[T, A](job: BspSessionJob[T,A]): BspJob[(T,A)] = {
-    val resultJob = if (isAlive) {
-      job
-    } else {
-      new FailedBspSessionJob[T, A](BspException(BspBundle.message("bsp.protocol.session.is.not.available"), deathReason.orNull))
+    jobs.put(job)
+    if (!isAlive && jobs.remove(job)) {
+      job.cancelWithError(sessionUnavailable)
     }
-    jobs.put(resultJob)
-    resultJob
+    job
   }
 
   private[protocol] def isAlive: Boolean = {
@@ -282,20 +338,43 @@ class BspSession private(bspPID: Long,
       !queueProcessor.isDone
   }
 
+  private def sessionUnavailable =
+    BspException(BspBundle.message("bsp.protocol.session.is.not.available"), deathReason.orNull)
+
   private def deathReason = {
     val sessionError = sessionShutdown.future.value.flatMap {
       case Success(_) => None
       case Failure(exception) => Some(exception)
     }
-    val queueError = Try(queueProcessor.get()) match {
-      case Success(_) => None
-      case Failure(exception) => Some(exception)
-    }
+
+    // The queue processor can call deathReason itself. Calling get() while it is running would wait for its own completion.
+    val queueProcessorResult = Option.when(queueProcessor.isDone)(Try(queueProcessor.get()))
+    val queueError = queueProcessorResult.flatMap(_.failed.toOption)
 
     sessionError.orElse(queueError)
   }
 
+  /** All callers share the shutdown request and its process cleanup. */
   private[protocol] def shutdown(error: Option[BspError] = None): Future[Unit] = {
+    val completion = Promise[Unit]()
+    // Publish the future before cancelling jobs, since cancellation can call shutdown again.
+    if (!termination.compareAndSet(null, completion.future)) {
+      return termination.get()
+    }
+
+    try {
+      completion.completeWith(startShutdown(error))
+    } catch {
+      case NonFatal(cause) => completion.failure(cause)
+      case fatal: Throwable =>
+        completion.failure(fatal)
+        throw fatal
+    }
+    completion.future
+  }
+
+  /** Cancels pending work, sends the shutdown request, and closes the connection. */
+  private def startShutdown(error: Option[BspError]): Future[Unit] = {
     import org.jetbrains.plugins.scala.extensions.executionContext.appExecutionContext
 
     def whenDone: CompletableFuture[Unit] = {
@@ -324,6 +403,8 @@ class BspSession private(bspPID: Long,
         }
     }
 
+    initialization.trySuccess(Left(error.getOrElse(BspTaskCancelled)))
+
     error match {
       case None =>
         sessionShutdown.trySuccess(())
@@ -337,15 +418,8 @@ class BspSession private(bspPID: Long,
     queueProcessor.cancel(false)
     sessionInitialized.cancel(false)
 
-    // ensure connection-related stuff is canceled after a timeout
-    val terminationResult = Future(whenDone.get(sessionTimeout.toMillis, TimeUnit.MILLISECONDS))
+    Future(whenDone.get(sessionTimeout.toMillis, TimeUnit.MILLISECONDS))
       .andThen { case _ => serverConnection.cancelable.cancel() }
-
-    // Only the first shutdown records its result as the termination signal; later calls fail fast against a dead server
-    // and terminate nothing, so their (fast-failing) result must not overwrite it and falsely signal "done" early.
-    termination.compareAndSet(null, terminationResult)
-
-    terminationResult
   }
 
   private[protocol] def getLastActivity: Long = lastActivity
@@ -446,9 +520,11 @@ object BspSession {
     bspErr: InputStream,
     bspOut: OutputStream,
     initializeBuildParams: bsp4j.InitializeBuildParams,
-    cleanup: ()=>Unit): Builder = {
+    cleanup: ()=>Unit,
+    launchedWith: Option[ProcessBsp] = None,
+    serverProcess: Option[Process] = None): Builder = {
 
-    new Builder(bspPID, bspIn, bspErr, bspOut, initializeBuildParams, cleanup)
+    new Builder(bspPID, bspIn, bspErr, bspOut, initializeBuildParams, cleanup, launchedWith, serverProcess)
   }
 
   private[protocol] class Builder private[BspSession](
@@ -457,7 +533,9 @@ object BspSession {
      bspErr: InputStream,
      bspOut: OutputStream,
      initializeBuildParams: bsp4j.InitializeBuildParams,
-     cleanup: ()=>Unit) {
+     cleanup: ()=>Unit,
+     launchedWith: Option[ProcessBsp],
+     serverProcess: Option[Process]) {
 
     private var notificationCallbacks: List[NotificationCallback] = Nil
     private var initialJob: BspSessionJob[?,?] = DummyJob
@@ -487,12 +565,23 @@ object BspSession {
       cleanup,
       notificationCallbacks,
       initialJob,
-      traceLogPredicate
+      traceLogPredicate,
+      launchedWith,
+      serverProcess
     )
   }
 
 
-  private case class ServerConnection(server: BspServer, cancelable: Cancelable, listening: java.util.concurrent.Future[Void])
+  /**
+   * @param listening             completes when the output of the server ends
+   * @param messageHandlerRunning completes when the error output of the server ends
+   */
+  private case class ServerConnection(
+    server: BspServer,
+    cancelable: Cancelable,
+    listening: java.util.concurrent.Future[Void],
+    messageHandlerRunning: java.util.concurrent.Future[Unit]
+  )
 
   /**
    * Calls [[com.intellij.execution.process.OSProcessUtil#terminateProcessGracefully(int)]]. Falls back to

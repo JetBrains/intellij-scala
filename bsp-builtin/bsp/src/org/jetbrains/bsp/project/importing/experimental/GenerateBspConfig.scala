@@ -107,7 +107,7 @@ private[bsp] object GenerateBspConfig {
    *    [[AutoConfig]] is the most flexible option, so it is preferred when only one connection file is present.
    *  - If multiple files remain, sets [[BspConfigFile]] to the file generated during regeneration.
    *
-   * Without this, a stale [[BspConfigFile]] reference would cause the BSP server startup to fail (see [[BspCommunication.prepareSession]]).
+   * Without this, a stale [[BspConfigFile]] reference would cause the BSP server startup to fail (see [[org.jetbrains.bsp.protocol.session.BspServerConnector.forConfig]]).
    * On the other hand, with [[AutoConfig]], when multiple files are present in the `.bsp` directory, it is not predictable which file
    * will be used for the import, so the generated file is set explicitly.
    */

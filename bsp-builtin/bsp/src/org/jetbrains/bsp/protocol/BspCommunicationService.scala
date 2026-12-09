@@ -123,7 +123,7 @@ class BspCommunicationService extends Disposable {
   @TestOnly
   private[bsp] def awaitAllSessionsClosed(timeout: FiniteDuration): Unit =
     comms.values.foreach { comm =>
-      Try(Await.result(comm.lastSessionTermination.get(), timeout)).failed.foreach { t =>
+      Try(Await.result(comm.lastSessionTermination, timeout)).failed.foreach { t =>
         logger.warn(s"BSP session did not terminate within $timeout while awaiting shutdown", t)
       }
     }

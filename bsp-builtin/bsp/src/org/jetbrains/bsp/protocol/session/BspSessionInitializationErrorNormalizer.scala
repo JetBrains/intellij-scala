@@ -4,6 +4,8 @@ import org.eclipse.lsp4j.jsonrpc.ResponseErrorException
 import org.eclipse.lsp4j.jsonrpc.messages.ResponseErrorCode
 import org.jetbrains.bsp.{BspConnectionError, BspError, BspTaskCancelled}
 
+import scala.util.control.NonFatal
+
 /**
  * Normalizes raw failures from BSP session initialization into the [[BspError]] values used by [[BspSession]].
  *
@@ -16,7 +18,7 @@ import org.jetbrains.bsp.{BspConnectionError, BspError, BspTaskCancelled}
  *
  * Non-cancellation failures are:
  *  1. preserved when already classified as [[BspError]]
- *  2. or wrapped as [[BspConnectionError]] when they come from lower-level Java or protocol APIs
+ *  2. or wrapped as [[BspConnectionError]], unless the caller confirms the process exited before the reply.
  */
 private[session] object BspSessionInitializationErrorNormalizer {
 
@@ -24,27 +26,32 @@ private[session] object BspSessionInitializationErrorNormalizer {
    * Converts failures observed by the `buildInitialize` `CompletableFuture` stage into session-domain failures.
    *
    * Java future cancellation and the BSP protocol-level cancelled-initialize response both become [[BspTaskCancelled]].<br>
-   * Other non-domain failures become [[BspConnectionError]] before the initialization result is later observed through `Future.get`.
+   * An error response comes from the server. Only failures without a response need a process exit check.
    */
-  def fromBuildInitializeFailure(error: Throwable): BspError =
+  def fromBuildInitializeFailure(
+    error: Throwable,
+    confirmServerExit: BspConnectionError => BspError = identity
+  ): BspError =
     BspJavaFutureFailure.unwrap(error) match {
       case BspTaskCancelled =>
         BspTaskCancelled
       case responseError: ResponseErrorException if isRequestCancelled(responseError) =>
         BspTaskCancelled
+      case responseError: ResponseErrorException =>
+        connectionError(responseError)
       case unwrapped if BspJavaFutureFailure.isCancellation(unwrapped) =>
         BspTaskCancelled
       case bspError: BspError =>
         bspError
       case unwrapped =>
-        connectionError(unwrapped)
+        confirmServerExit(connectionError(unwrapped))
     }
 
   /**
    * Converts failures observed while waiting for the initialized session future into session-domain failures.
    *
    * At this point BSP protocol failures from `buildInitialize` should already be classified by [[fromBuildInitializeFailure]],
-   * s o this method only handles Java future cancellation/wrapping and preserves already-classified [[BspError]] values.
+   * so this method preserves existing [[BspError]] values and rethrows fatal causes from the future.
    */
   def fromSessionInitializationAwaitFailure(error: Throwable): BspError =
     BspJavaFutureFailure.unwrap(error) match {
@@ -54,8 +61,9 @@ private[session] object BspSessionInitializationErrorNormalizer {
         BspTaskCancelled
       case bspError: BspError =>
         bspError
-      case unwrapped =>
+      case NonFatal(unwrapped) =>
         connectionError(unwrapped)
+      case fatal => throw fatal
     }
 
   //noinspection ReferencePassedToNls

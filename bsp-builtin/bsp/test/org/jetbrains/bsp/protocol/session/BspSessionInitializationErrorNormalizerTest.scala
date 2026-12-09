@@ -3,7 +3,7 @@ package org.jetbrains.bsp.protocol.session
 import org.eclipse.lsp4j.jsonrpc.ResponseErrorException
 import org.eclipse.lsp4j.jsonrpc.messages.{ResponseError, ResponseErrorCode}
 import org.jetbrains.bsp.{BspConnectionError, BspTaskCancelled}
-import org.junit.Assert.{assertEquals, assertSame}
+import org.junit.Assert.{assertEquals, assertSame, assertThrows}
 import org.junit.Test
 
 import java.util.concurrent.{CancellationException, CompletionException, ExecutionException}
@@ -47,7 +47,9 @@ class BspSessionInitializationErrorNormalizerTest {
   def nonCancelledBuildInitializeResponseNormalizesToBspConnectionError(): Unit = {
     val responseError = responseErrorException(ResponseErrorCode.InternalError, "server failed")
 
-    BspSessionInitializationErrorNormalizer.fromBuildInitializeFailure(responseError) match {
+    val failure = BspSessionInitializationErrorNormalizer.fromBuildInitializeFailure(responseError,
+      _ => throw new AssertionError("An initialize error response should skip the process exit check"))
+    failure match {
       case error: BspConnectionError =>
         assertEquals("server failed", error.getMessage)
         assertSame(responseError, error.getCause)
@@ -76,6 +78,16 @@ class BspSessionInitializationErrorNormalizerTest {
     val wrapped = new ExecutionException(error)
 
     assertSame(error, BspSessionInitializationErrorNormalizer.fromSessionInitializationAwaitFailure(wrapped))
+  }
+
+  @Test
+  def wrappedFatalAwaitFailureRethrowsOriginalCause(): Unit = {
+    val fatal = new LinkageError("missing class")
+    val error = new ExecutionException(new CompletionException(fatal))
+
+    val thrown = assertThrows(classOf[LinkageError], () =>
+      BspSessionInitializationErrorNormalizer.fromSessionInitializationAwaitFailure(error))
+    assertSame(fatal, thrown)
   }
 
   @Test
