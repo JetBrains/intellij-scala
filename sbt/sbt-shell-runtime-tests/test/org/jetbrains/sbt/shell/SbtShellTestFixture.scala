@@ -4,6 +4,7 @@ import com.intellij.execution.process.OSProcessHandler
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.project.Project
 import com.intellij.util.concurrency.annotations.RequiresBackgroundThread
+import org.jetbrains.sbt.process.SbtRunner
 import org.jetbrains.sbt.shell.SbtShellTestFixture.SbtShellInitialisationTimeout
 import org.junit.Assert.assertNotNull
 
@@ -44,7 +45,7 @@ final class SbtShellTestFixture(project: Project) extends Disposable {
     SbtShellTestUtil.waitUntilSbtShellIsReady(
       project,
       SbtShellInitialisationTimeout,
-      "Timed out waiting for sbt shell to initialize before reading quoted path options"
+      "Timed out waiting for the sbt shell to start"
     )
 
   override def dispose(): Unit = {
@@ -59,5 +60,12 @@ final class SbtShellTestFixture(project: Project) extends Disposable {
 
 object SbtShellTestFixture {
   val DefaultCommandWaitTimeout: FiniteDuration = 60.seconds
-  val SbtShellInitialisationTimeout: FiniteDuration = 60.seconds
+
+  /**
+   * Starting the sbt shell is the first part of an sbt import, so it gets the same time budget as an import in tests.
+   *
+   * On CI, the first start of an sbt version in a build can include downloading that version: the builds can start
+   * with an empty sbt boot directory. The wait returns as soon as the shell is ready.
+   */
+  val SbtShellInitialisationTimeout: FiniteDuration = SbtRunner.MaxImportDurationInUnitTests
 }
