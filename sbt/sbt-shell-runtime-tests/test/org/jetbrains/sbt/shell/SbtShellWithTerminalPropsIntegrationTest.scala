@@ -20,7 +20,7 @@ class SbtShellWithTerminalPropsIntegrationTest extends SbtRuntimeTest_WithSbtShe
     SbtProcessManager.forProject(getMyProject).destroyProcess()
     SbtShellTestUtil.waitUntilSbtShellIsReady(
       getMyProject,
-      DefaultCommandWaitTimeout,
+      SbtShellTestFixture.SbtShellInitialisationTimeout,
       "sbt shell did not become ready when SBT_TERMINAL_PROPS was configured"
     )
     assertEquals(ShellState.Idle, comm.currentState)

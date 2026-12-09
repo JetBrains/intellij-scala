@@ -4,11 +4,8 @@ import com.intellij.openapi.util.Disposer
 import org.jetbrains.sbt.shell.{SbtShellTestFixture, SbtShellTestUtil}
 
 import scala.compiletime.uninitialized
-import scala.concurrent.duration.DurationInt
 
 class SbtOptionsIntegrationTest_SbtShell extends SbtOptionsIntegrationTestBase {
-
-  private val SbtShellInitialisationTimeout = 60.seconds
 
   override protected def getRelativeTestProjectPath: String =
     SbtOptionsProjectRelativePath
@@ -46,7 +43,7 @@ class SbtOptionsIntegrationTest_SbtShell extends SbtOptionsIntegrationTestBase {
   private def waitForShellReady(): Unit =
     SbtShellTestUtil.waitUntilSbtShellIsReady(
       getMyProject,
-      SbtShellInitialisationTimeout,
+      SbtShellTestFixture.SbtShellInitialisationTimeout,
       "Timed out waiting for sbt shell to initialize before reading quoted path options"
     )
 }

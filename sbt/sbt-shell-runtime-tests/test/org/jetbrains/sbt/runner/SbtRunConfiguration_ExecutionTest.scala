@@ -175,7 +175,7 @@ class SbtRunConfigurationExecutionIntegrationTest_SbtShell
     sbtShellFixture.setUp()
     SbtShellTestUtil.waitUntilSbtShellIsReady(
       getMyProject,
-      60.seconds,
+      SbtShellTestFixture.SbtShellInitialisationTimeout,
       "Timed out waiting for sbt shell before running an sbt run configuration"
     )
   }
