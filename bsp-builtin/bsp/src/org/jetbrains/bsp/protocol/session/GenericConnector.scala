@@ -24,11 +24,11 @@ class GenericConnector(base: Path, compilerOutput: Path, capabilities: BspCapabi
 
   override def connect(using reporter: BuildReporter, indicator: Option[ProgressIndicator]): Either[BspError, Builder] = {
     methods.collectFirst {
-      case ProcessBsp(details: BspConnectionDetails) =>
+      case method if method.details != null =>
         // TODO check bsp version compatibility
         // TODO check languages compatibility
         try {
-          Right(prepareBspSession(details))
+          Right(prepareBspSession(method))
         } catch {
           case e: Exception =>
             Left(BspSessionCreationError(BspBundle.message("bsp.protocol.session.creation.failed", e.getMessage), e))
@@ -36,7 +36,8 @@ class GenericConnector(base: Path, compilerOutput: Path, capabilities: BspCapabi
     }.getOrElse(Left(BspErrorMessage(BspBundle.message("bsp.protocol.no.supported.connection.method.for.this.server"))))
   }
 
-  private def prepareBspSession(details: BspConnectionDetails): Builder = {
+  private def prepareBspSession(method: ProcessBsp): Builder = {
+    val details = method.details
     val commandLine = new GeneralCommandLine(argv(details).asJava)
       .withParentEnvironmentType(GeneralCommandLine.ParentEnvironmentType.CONSOLE)
       .withWorkingDirectory(base)
@@ -77,7 +78,10 @@ class GenericConnector(base: Path, compilerOutput: Path, capabilities: BspCapabi
       if (isLocalProcess) process.pid()
       else RemoteProcessPid
 
-    BspSession.builder(pid, process.getInputStream, process.getErrorStream, process.getOutputStream, initializeBuildParams, cleanup)
+    BspSession.builder(
+      pid, process.getInputStream, process.getErrorStream, process.getOutputStream, initializeBuildParams, cleanup,
+      launchedWith = Some(method), serverProcess = Some(process)
+    )
   }
 
   /**
@@ -91,8 +95,7 @@ class GenericConnector(base: Path, compilerOutput: Path, capabilities: BspCapabi
    */
   private def argv(details: BspConnectionDetails): Seq[String] = {
     val argv = details.getArgv.asScala.toSeq
-    // The name that sbt writes to its connection file, see `sbt.internal.bsp.BuildServerConnection.name`
-    if (details.getName == "sbt") {
+    if (GenericConnector.isSbtServer(details)) {
       val options = SbtOverBspVmOptions.getInstance.vmOptions
       val launcherMainClassIndex = argv.indexOf("xsbt.boot.Boot")
       val argvWithJvmOptions =
@@ -114,4 +117,8 @@ object GenericConnector {
    * on a wrong machine.
    */
   private[session] val RemoteProcessPid = -1L
+
+  /** sbt identifies its connection files with `sbt.internal.bsp.BuildServerConnection.name`. */
+  private[protocol] def isSbtServer(details: BspConnectionDetails): Boolean =
+    details.getName == "sbt"
 }

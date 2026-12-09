@@ -23,6 +23,13 @@ object jobs {
     new Bsp4jJob(task, default, aggregator, processLogger)
   }
 
+  /**
+   * Forwards startup output and notifications to the requesting job.
+   * Each attempt gets its own job so a failed handshake leaves the requesting job available for retry.
+   */
+  private[protocol] def startupJob(owner: BspSessionJob[?, ?]): BspSessionJob[Unit, Unit] =
+    create[Unit, Unit]((_, _) => CompletableFuture.completedFuture(()), (), (_, event) => owner.notification(event), owner.log)
+
   private[protocol] abstract class BspSessionJob[T,A] extends BspJob[(T,A)] {
 
     /** Log message to job--specific logging function. */
@@ -39,7 +46,7 @@ object jobs {
     private[session] def run(bspServer: BspServer, serverInfo: BuildServerInfo): CompletableFuture[(T, A)]
 
     /** Cancel and abort this job with given error. */
-    private[session] def cancelWithError(error: BspError): Unit
+    private[protocol] def cancelWithError(error: BspError): Unit
   }
 }
 
@@ -52,7 +59,7 @@ private[session] class FailedBspSessionJob[T,A](problem: BspError) extends BspSe
     cf.completeExceptionally(problem)
     cf
   }
-  override private[session] def cancelWithError(error: BspError): Unit = ()
+  override private[protocol] def cancelWithError(error: BspError): Unit = ()
   override def future: Future[(T, A)] = Future.failed(problem)
   override def cancel(): Unit = ()
 
@@ -141,7 +148,7 @@ private[session] object DummyJob extends BspSessionJob[Unit,Unit] {
   override private[session] def notification(bspNotification: BspNotification): Unit = ()
   override private[session] def run(bspServer: BspServer, serverInfo: BuildServerInfo): CompletableFuture[(Unit, Unit)] =
     CompletableFuture.completedFuture(((),()))
-  override private[session] def cancelWithError(error: BspError): Unit = ()
+  override private[protocol] def cancelWithError(error: BspError): Unit = ()
   override def future: Future[(Unit,Unit)] = Future.successful(((),()))
   override def cancel(): Unit = ()
 }
