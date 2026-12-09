@@ -3,6 +3,7 @@ package org.jetbrains.plugins.scala.lang.parser.parsing.builder
 import com.intellij.lang.PsiBuilder
 import com.intellij.lang.impl.PsiBuilderAdapter
 import com.intellij.openapi.util.text.StringUtil.isWhiteSpace
+import com.intellij.psi.tree.IElementType
 import org.jetbrains.annotations.ApiStatus
 import org.jetbrains.plugins.scala.lang.parser.{IndentationWidth, PsiBuilderExt, ScalaPsiBuilderExt}
 import org.jetbrains.plugins.scala.lang.parser.parsing.builder.ScalaPsiBuilderImpl.IndentationRegionHolder
@@ -73,6 +74,14 @@ class ScalaPsiBuilderImpl @ApiStatus.Obsolete(
   override final def enableNewlines(): Unit =
     newlinesEnabled = true :: newlinesEnabled
 
+  override final def restoreNewlinesState(): Unit = {
+    assert(newlinesEnabled.nonEmpty)
+    newlinesEnabled = newlinesEnabled.tail
+  }
+
+  override final def isNewlinesEnabled: Boolean =
+    newlinesEnabled.isEmpty || newlinesEnabled.head
+
   private def enterBracedRegion(): Unit =
     inBracedRegion += 1
 
@@ -94,13 +103,40 @@ class ScalaPsiBuilderImpl @ApiStatus.Obsolete(
   override final def isInQuotedPattern: Boolean =
     inQuotedPattern > 0
 
-  override final def restoreNewlinesState(): Unit = {
-    assert(newlinesEnabled.nonEmpty)
-    newlinesEnabled = newlinesEnabled.tail
+  private var singleLineLambdas = List.empty[(IndentationRegion, List[Boolean])]
+
+  private def enclosingRegion: IndentationRegion = currentIndentationRegion match {
+    case region: IndentationRegion.SingleExpr => region.outerNonSingleExprRegion
+    case region => region
   }
 
-  protected final def isNewlinesEnabled: Boolean =
-    newlinesEnabled.isEmpty || newlinesEnabled.head
+  override def isInSingleLineLambda: Boolean = singleLineLambdas.headOption.exists {
+    case (region, newlines) => (enclosingRegion eq region) && (newlinesEnabled eq newlines)
+  }
+
+  override def withSingleLineLambda[T](body: => T): T = {
+    singleLineLambdas ::= (enclosingRegion, newlinesEnabled)
+    try body
+    finally singleLineLambdas = singleLineLambdas.tail
+  }
+
+  // Expose the line boundary as the end of this expression to every parsing rule,
+  // including continuations such as a leading dot or infix operator. Nested braces,
+  // parentheses and indented blocks temporarily suspend the boundary.
+  //
+  // The delegate skips whitespace lazily on the first token query after advanceLexer(),
+  // so query it before looking back for a newline. Otherwise the look-behind starts
+  // before the whitespace and misses the line break.
+  private def atSingleLineLambdaEnd: Boolean =
+    isInSingleLineLambda && super.getTokenType != null && this.findPreviousNewLine.isDefined
+
+  override def getTokenType: IElementType =
+    if (atSingleLineLambdaEnd) null else super.getTokenType
+
+  override def getTokenText: String =
+    if (atSingleLineLambdaEnd) null else super.getTokenText
+
+  override def eof(): Boolean = atSingleLineLambdaEnd || super.eof()
 
   private def findPreviousNewLineSafe =
     if (isNewlinesEnabled && canStartStatement)
