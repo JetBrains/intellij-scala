@@ -194,8 +194,8 @@ class CatsCoreSemanticTest extends SemanticTestBase("org.typelevel" %% "cats-cor
     cats.data.ConstInstances4
     //cats.data.ContT
     cats.data.EitherK
-    //cats.data.EitherKCoflatMap
-    //cats.data.EitherKComonad
+    cats.data.EitherKCoflatMap
+    cats.data.EitherKComonad
     cats.data.EitherKContravariant
     //cats.data.EitherKFoldable
     cats.data.EitherKFunctor
@@ -417,7 +417,7 @@ class CatsCoreSemanticTest extends SemanticTestBase("org.typelevel" %% "cats-cor
     //cats.data.NonEmptyVectorInstances0
     //cats.data.NonEmptyVectorInstances1
     //cats.data.NonEmptyVectorInstances2
-    //cats.data.OneAnd
+    cats.data.OneAnd
     //cats.data.OneAndInstances
     //cats.data.OneAndLowPriority0
     //cats.data.OneAndLowPriority0_5
@@ -515,7 +515,7 @@ class CatsCoreSemanticTest extends SemanticTestBase("org.typelevel" %% "cats-cor
     //cats.data.WriterTFlatMap2
     cats.data.WriterTFoldable
     cats.data.WriterTFunctions
-    //cats.data.WriterTFunctions0
+    cats.data.WriterTFunctions0
     cats.data.WriterTFunctor
     cats.data.WriterTInstances
     cats.data.WriterTInstances0
@@ -744,7 +744,7 @@ class CatsCoreSemanticTest extends SemanticTestBase("org.typelevel" %% "cats-cor
     //cats.kernel.SemigroupFunctions
     cats.kernel.SemigroupInstances
     //cats.kernel.Semilattice
-    //cats.kernel.SemilatticeFunctions
+    cats.kernel.SemilatticeFunctions
     cats.kernel.SemilatticeInstances
     cats.kernel.TryMonoid
     cats.kernel.TrySemigroup
@@ -1087,7 +1087,7 @@ class CatsCoreSemanticTest extends SemanticTestBase("org.typelevel" %% "cats-cor
     cats.syntax.MonoidOps
     cats.syntax.MonoidSyntax
     cats.syntax.NestedBitraverseOps
-    //cats.syntax.NestedFoldableOps
+    cats.syntax.NestedFoldableOps
     cats.syntax.NestedIdOps
     cats.syntax.NestedReducibleOps
     cats.syntax.NestedSyntax
@@ -1122,7 +1122,7 @@ class CatsCoreSemanticTest extends SemanticTestBase("org.typelevel" %% "cats-cor
     cats.syntax.ParallelSequenceFilterOps
     cats.syntax.ParallelSequenceOps
     cats.syntax.ParallelSequenceOps1
-    //cats.syntax.ParallelSequence_Ops
+    cats.syntax.ParallelSequence_Ops
     cats.syntax.ParallelSyntax
     cats.syntax.ParallelTraversableOps
     cats.syntax.ParallelTraversableOps1

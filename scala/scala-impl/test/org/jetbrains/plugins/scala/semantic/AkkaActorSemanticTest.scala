@@ -373,7 +373,7 @@ class AkkaActorSemanticTest extends SemanticTestBase("com.typesafe.akka" %% "akk
     akka.io.dns.RecordClass
     //akka.io.dns.RecordType
     //akka.io.dns.ResourceRecord
-    //akka.io.dns.SRVRecord
+    akka.io.dns.SRVRecord
     akka.io.dns.UnknownRecord
     //akka.io.dns.internal.AsyncDnsManager
     akka.io.dns.internal.AsyncDnsProvider

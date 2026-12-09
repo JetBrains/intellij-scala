@@ -88,7 +88,7 @@ class PlaySemanticTest extends SemanticTestBase("com.typesafe.play" %% "play" % 
     play.api.http.ContentTypeOf
     play.api.http.ContentTypes
     //play.api.http.CookiesConfiguration
-    //play.api.http.DefaultContentTypeOfs
+    play.api.http.DefaultContentTypeOfs
     //play.api.http.DefaultFileMimeTypes
     //play.api.http.DefaultFileMimeTypesProvider
     //play.api.http.DefaultHttpErrorHandler
@@ -146,7 +146,7 @@ class PlaySemanticTest extends SemanticTestBase("com.typesafe.play" %% "play" % 
     //play.api.i18n.DefaultLangsProvider
     //play.api.i18n.DefaultMessagesApi
     //play.api.i18n.DefaultMessagesApiProvider
-    //play.api.i18n.I18NSupportLowPriorityImplicits
+    play.api.i18n.I18NSupportLowPriorityImplicits
     play.api.i18n.I18nComponents
     //play.api.i18n.I18nModule
     play.api.i18n.I18nSupport
@@ -194,7 +194,7 @@ class PlaySemanticTest extends SemanticTestBase("com.typesafe.play" %% "play" % 
     //play.api.libs.concurrent.ActorRefProvider
     //play.api.libs.concurrent.ActorSystemProvider
     play.api.libs.concurrent.Akka
-    //play.api.libs.concurrent.AkkaComponents
+    play.api.libs.concurrent.AkkaComponents
     //play.api.libs.concurrent.AkkaSchedulerProvider
     play.api.libs.concurrent.AkkaTypedComponents
     //play.api.libs.concurrent.ClassicActorSystemProviderProvider

@@ -65,7 +65,7 @@ class CatsEffectSemanticTest extends SemanticTestBase("org.typelevel" %% "cats-e
     //cats.effect.kernel.Resource
     //cats.effect.kernel.ResourceAsync
     cats.effect.kernel.ResourceClock
-    //cats.effect.kernel.ResourceConcurrent
+    cats.effect.kernel.ResourceConcurrent
     //cats.effect.kernel.ResourceDefer
     //cats.effect.kernel.ResourceFOInstances0
     //cats.effect.kernel.ResourceFOInstances1
@@ -76,7 +76,7 @@ class CatsEffectSemanticTest extends SemanticTestBase("org.typelevel" %% "cats-e
     cats.effect.kernel.ResourceHOInstances4
     //cats.effect.kernel.ResourceHOInstances5
     cats.effect.kernel.ResourceMonad
-    //cats.effect.kernel.ResourceMonadCancel
+    cats.effect.kernel.ResourceMonadCancel
     cats.effect.kernel.ResourceMonadError
     cats.effect.kernel.ResourceMonoid
     cats.effect.kernel.ResourcePlatform

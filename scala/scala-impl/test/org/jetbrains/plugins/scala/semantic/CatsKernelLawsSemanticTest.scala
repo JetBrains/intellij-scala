@@ -35,9 +35,9 @@ class CatsKernelLawsSemanticTest extends SemanticTestBase("org.typelevel" %% "ca
     cats.kernel.laws.UpperBoundedLaws
     //cats.kernel.laws.discipline.BandTests
     //cats.kernel.laws.discipline.BoundedEnumerableTests
-    //cats.kernel.laws.discipline.BoundedSemilatticeTests
-    //cats.kernel.laws.discipline.CommutativeGroupTests
-    //cats.kernel.laws.discipline.CommutativeMonoidTests
+    cats.kernel.laws.discipline.BoundedSemilatticeTests
+    cats.kernel.laws.discipline.CommutativeGroupTests
+    cats.kernel.laws.discipline.CommutativeMonoidTests
     //cats.kernel.laws.discipline.CommutativeSemigroupTests
     //cats.kernel.laws.discipline.EqTests
     //cats.kernel.laws.discipline.GroupTests
@@ -49,7 +49,7 @@ class CatsKernelLawsSemanticTest extends SemanticTestBase("org.typelevel" %% "ca
     //cats.kernel.laws.discipline.PartialOrderTests
     //cats.kernel.laws.discipline.PartialPreviousTests
     //cats.kernel.laws.discipline.SemigroupTests
-    //cats.kernel.laws.discipline.SemilatticeTests
+    cats.kernel.laws.discipline.SemilatticeTests
     cats.kernel.laws.discipline.SerializableTests
     //cats.kernel.laws.discipline.UpperBoundedTests
     cats.platform.Platform

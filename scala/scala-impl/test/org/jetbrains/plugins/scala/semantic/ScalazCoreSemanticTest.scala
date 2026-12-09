@@ -60,7 +60,7 @@ class ScalazCoreSemanticTest extends SemanticTestBase("org.scalaz" %% "scalaz-co
     scalaz.CodensityMonad
     //scalaz.Cofree
     //scalaz.CofreeBind
-    //scalaz.CofreeComonad
+    scalaz.CofreeComonad
     scalaz.CofreeEqual
     //scalaz.CofreeFoldable
     scalaz.CofreeFoldable1
@@ -129,7 +129,7 @@ class ScalazCoreSemanticTest extends SemanticTestBase("org.scalaz" %% "scalaz-co
     //scalaz.Cont
     //scalaz.ContT
     //scalaz.Contravariant
-    //scalaz.ContravariantCoyoneda
+    scalaz.ContravariantCoyoneda
     scalaz.ContravariantCoyonedaInstances
     scalaz.Conts
     scalaz.ContsT
@@ -138,7 +138,7 @@ class ScalazCoreSemanticTest extends SemanticTestBase("org.scalaz" %% "scalaz-co
     scalaz.ContsTMonadPlus
     //scalaz.Coproduct
     scalaz.CoproductCobind
-    //scalaz.CoproductComonad
+    scalaz.CoproductComonad
     scalaz.CoproductContravariant
     //scalaz.CoproductFoldable
     //scalaz.CoproductFoldable1
@@ -188,7 +188,7 @@ class ScalazCoreSemanticTest extends SemanticTestBase("org.scalaz" %% "scalaz-co
     scalaz.Density
     scalaz.DensityComonad
     scalaz.DensityInstances
-    //scalaz.DensityInstances0
+    scalaz.DensityInstances0
     //scalaz.Dequeue
     scalaz.DequeueEqual
     //scalaz.DequeueInstances
@@ -272,7 +272,7 @@ class ScalazCoreSemanticTest extends SemanticTestBase("org.scalaz" %% "scalaz-co
     scalaz.FreeInstances1
     scalaz.FreeInstances2
     scalaz.FreeInstances3
-    //scalaz.FreeInstances4
+    scalaz.FreeInstances4
     //scalaz.FreeT
     scalaz.FreeTBind
     //scalaz.FreeTFoldable
@@ -280,15 +280,15 @@ class ScalazCoreSemanticTest extends SemanticTestBase("org.scalaz" %% "scalaz-co
     //scalaz.FreeTInstances0
     //scalaz.FreeTInstances1
     //scalaz.FreeTInstances2
-    //scalaz.FreeTInstances3
+    scalaz.FreeTInstances3
     scalaz.FreeTInstances4
     scalaz.FreeTInstances5
     scalaz.FreeTInstances6
     scalaz.FreeTMonad
-    //scalaz.FreeTPlus
+    scalaz.FreeTPlus
     //scalaz.FreeTTraverse
-    //scalaz.FreeTraverse
-    //scalaz.FreeTraverse1
+    scalaz.FreeTraverse
+    scalaz.FreeTraverse1
     scalaz.FullDequeue
     //scalaz.Functor
     scalaz.Generator
@@ -666,7 +666,7 @@ class ScalazCoreSemanticTest extends SemanticTestBase("org.scalaz" %% "scalaz-co
     //scalaz.OneOr
     scalaz.OneOrApplicative
     scalaz.OneOrCobind
-    //scalaz.OneOrComonad
+    scalaz.OneOrComonad
     scalaz.OneOrEqual
     //scalaz.OneOrFoldable
     //scalaz.OneOrFoldable1
@@ -811,7 +811,7 @@ class ScalazCoreSemanticTest extends SemanticTestBase("org.scalaz" %% "scalaz-co
     //scalaz.StoreT
     scalaz.StoreTCobind
     //scalaz.StoreTCohoist
-    //scalaz.StoreTComonad
+    scalaz.StoreTComonad
     scalaz.StoreTComonadStore
     scalaz.StoreTFunctions
     //scalaz.StoreTInstances
@@ -821,7 +821,7 @@ class ScalazCoreSemanticTest extends SemanticTestBase("org.scalaz" %% "scalaz-co
     //scalaz.StreamT
     //scalaz.StreamTHoist
     scalaz.StreamTInstance1
-    //scalaz.StreamTInstances
+    scalaz.StreamTInstances
     //scalaz.StreamTInstances0
     //scalaz.StreamTMonadPlus
     scalaz.StreamTMonoid
@@ -850,7 +850,7 @@ class ScalazCoreSemanticTest extends SemanticTestBase("org.scalaz" %% "scalaz-co
     //scalaz.TracedTApplicative
     //scalaz.TracedTApply
     scalaz.TracedTCobind
-    //scalaz.TracedTComonad
+    scalaz.TracedTComonad
     //scalaz.TracedTDistributive
     scalaz.TracedTFunctor
     scalaz.TracedTInstances
@@ -974,7 +974,7 @@ class ScalazCoreSemanticTest extends SemanticTestBase("org.scalaz" %% "scalaz-co
     //scalaz.std.FunctionInstances0
     scalaz.std.FunctionInstances1
     //scalaz.std.FutureInstance
-    //scalaz.std.FutureInstances
+    scalaz.std.FutureInstances
     //scalaz.std.FutureInstances1
     scalaz.std.IntFunctions
     //scalaz.std.IterableBindRec

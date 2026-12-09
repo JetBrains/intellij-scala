@@ -494,7 +494,7 @@ object SourceCode {
           case _ => args
         }
         val args2 = args1.filter(!_.symbol.name.contains("$default$"))
-        fn.tpe match {
+        fn.tpe.widen match {
           case mt: MethodType if mt.isImplicit && args2.nonEmpty =>
             argsPrefix += "using "
           case _ =>

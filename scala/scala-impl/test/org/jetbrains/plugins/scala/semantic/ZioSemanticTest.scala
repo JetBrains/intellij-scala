@@ -39,7 +39,7 @@ class ZioSemanticTest extends SemanticTestBase("dev.zio" %% "zio" % "2.1.23")("z
     //zio.DurationOps
     zio.DurationSyntax
     zio.EitherCompat
-    //zio.Enqueue
+    zio.Enqueue
     zio.ExecutionStrategy
     //zio.Executor
     //zio.ExecutorPlatformSpecific
@@ -122,7 +122,7 @@ class ZioSemanticTest extends SemanticTestBase("dev.zio" %% "zio" % "2.1.23")("z
     //zio.ZInputStream
     //zio.ZKeyedPool
     //zio.ZLayer
-    //zio.ZLayerAspect
+    zio.ZLayerAspect
     //zio.ZLayerCompanionVersionSpecific
     //zio.ZLayerVersionSpecific
     //zio.ZLogger

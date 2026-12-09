@@ -340,22 +340,22 @@ class ScalatestSemanticTest extends SemanticTestBase("org.scalatest" %% "scalate
     //org.scalatest.matchers.BePropertyMatcher
     //org.scalatest.matchers.EqualMatchResult
     //org.scalatest.matchers.EqualMatcher
-    //org.scalatest.matchers.FailureMessage
+    org.scalatest.matchers.FailureMessage
     org.scalatest.matchers.HavePropertyMatchResult
     //org.scalatest.matchers.HavePropertyMatcher
     org.scalatest.matchers.LazyArg
     org.scalatest.matchers.LazyMessage
-    //org.scalatest.matchers.MatchFailed
+    org.scalatest.matchers.MatchFailed
     org.scalatest.matchers.MatchPatternHelper
     //org.scalatest.matchers.MatchPatternMacro
     //org.scalatest.matchers.MatchResult
-    //org.scalatest.matchers.MatchSucceeded
+    org.scalatest.matchers.MatchSucceeded
     //org.scalatest.matchers.Matcher
     //org.scalatest.matchers.MatcherProducers
     //org.scalatest.matchers.MatchersHelper
-    //org.scalatest.matchers.MidSentenceFailureMessage
-    //org.scalatest.matchers.MidSentenceNegatedFailureMessage
-    //org.scalatest.matchers.NegatedFailureMessage
+    org.scalatest.matchers.MidSentenceFailureMessage
+    org.scalatest.matchers.MidSentenceNegatedFailureMessage
+    org.scalatest.matchers.NegatedFailureMessage
     //org.scalatest.matchers.NotEqualMatchResult
     //org.scalatest.matchers.TypeMatcherHelper
     //org.scalatest.matchers.TypeMatcherMacro

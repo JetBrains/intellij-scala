@@ -162,7 +162,7 @@ class AkkaHttpSemanticTest extends SemanticTestBase("com.typesafe.akka" %% "akka
     //akka.http.impl.util.CustomCharsetByteStringRendering
     akka.http.impl.util.DefaultNoLogging
     //akka.http.impl.util.EnhancedByteArray
-    //akka.http.impl.util.EnhancedByteStringSource
+    akka.http.impl.util.EnhancedByteStringSource
     akka.http.impl.util.EnhancedByteStringTraversableOnce
     akka.http.impl.util.EnhancedConfig
     akka.http.impl.util.EnhancedRegex
@@ -182,7 +182,7 @@ class AkkaHttpSemanticTest extends SemanticTestBase("com.typesafe.akka" %% "akka
     //akka.http.impl.util.Renderer
     //akka.http.impl.util.Rendering
     akka.http.impl.util.S2JMapping
-    //akka.http.impl.util.SettingsCompanionImpl
+    akka.http.impl.util.SettingsCompanionImpl
     akka.http.impl.util.SingletonException
     akka.http.impl.util.SingletonValueRenderable
     //akka.http.impl.util.SocketOptionSettings
@@ -713,7 +713,7 @@ class AkkaHttpSemanticTest extends SemanticTestBase("com.typesafe.akka" %% "akka
     //akka.http.scaladsl.settings.RoutingSettings
     //akka.http.scaladsl.settings.ServerSentEventSettings
     //akka.http.scaladsl.settings.ServerSettings
-    //akka.http.scaladsl.settings.SettingsCompanion
+    akka.http.scaladsl.settings.SettingsCompanion
     akka.http.scaladsl.settings.WebSocketSettings
     akka.http.scaladsl.unmarshalling.GenericUnmarshallers
     //akka.http.scaladsl.unmarshalling.LowerPriorityGenericUnmarshallers

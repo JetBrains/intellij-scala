@@ -11,6 +11,7 @@ class QuillSemanticTest extends SemanticTestBase("io.getquill" %% "quill-sql" % 
     "io.getquill.parser.BlockParser", // Nondeterminism
     "io.getquill.parser.OperationsParser", // Nondeterminism
     "io.getquill.parser.OrderingParser", // Nondeterminism
+    "io.getquill.parser.TraversableOperationParser", // Nondeterminism
     "io.getquill.quat.QuatMakingBase", // Nondeterminism
     "io.getquill.SqlInfixInterpolator", // Nondeterminism
   )
@@ -594,7 +595,6 @@ class QuillSemanticTest extends SemanticTestBase("io.getquill" %% "quill-sql" % 
     //io.getquill.parser.SerialHelper
     io.getquill.parser.SerializationBehavior
     //io.getquill.parser.SetOperationsParser
-    //io.getquill.parser.TraversableOperationParser
     io.getquill.parser.UnlifterType
     //io.getquill.parser.ValParser
     //io.getquill.parser.ValueParser

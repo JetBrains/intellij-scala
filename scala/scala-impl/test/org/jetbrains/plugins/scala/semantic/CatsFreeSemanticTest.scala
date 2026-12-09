@@ -11,7 +11,7 @@ class CatsFreeSemanticTest extends SemanticTestBase("org.typelevel" %% "cats-fre
 
   @Test def test(): Unit = doTest("""
     //cats.free.Cofree
-    //cats.free.CofreeComonad
+    cats.free.CofreeComonad
     cats.free.CofreeInstances
     cats.free.CofreeInstances1
     cats.free.CofreeInstances2
@@ -28,8 +28,8 @@ class CatsFreeSemanticTest extends SemanticTestBase("org.typelevel" %% "cats-fre
     //cats.free.FreeInvariantMonoidal
     cats.free.FreeStructuralInstances
     //cats.free.FreeStructuralInstances0
-    //cats.free.FreeStructuralInstances1
-    //cats.free.FreeStructuralInstances2
+    cats.free.FreeStructuralInstances1
+    cats.free.FreeStructuralInstances2
     //cats.free.FreeT
     cats.free.FreeTFlatMap
     //cats.free.FreeTInstances
@@ -39,8 +39,8 @@ class CatsFreeSemanticTest extends SemanticTestBase("org.typelevel" %% "cats-fre
     //cats.free.FreeTInstances3
     cats.free.FreeTMonad
     cats.free.FreeTMonoidK
-    //cats.free.FreeTSemigroupK
-    //cats.free.FreeTraverse
+    cats.free.FreeTSemigroupK
+    cats.free.FreeTraverse
     cats.free.InvariantCoyoneda
     cats.free.TrampolineFunctions
     cats.free.Yoneda
