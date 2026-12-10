@@ -9,9 +9,12 @@ class QuillSemanticTest extends SemanticTestBase("io.getquill" %% "quill-sql" % 
 
   override protected val exceptions = Set(
     "io.getquill.parser.BlockParser", // Nondeterminism
+    "io.getquill.parser.CasePatMatchParser", // Nondeterminism
+    "io.getquill.parser.ExtrasParser", // Nondeterminism
     "io.getquill.parser.OperationsParser", // Nondeterminism
     "io.getquill.parser.OrderingParser", // Nondeterminism
     "io.getquill.parser.TraversableOperationParser", // Nondeterminism
+    "io.getquill.parser.ValParser", // Nondeterminism
     "io.getquill.quat.QuatMakingBase", // Nondeterminism
     "io.getquill.SqlInfixInterpolator", // Nondeterminism
   )
@@ -573,10 +576,8 @@ class QuillSemanticTest extends SemanticTestBase("io.getquill" %% "quill-sql" % 
     //io.getquill.parser.AstPicklers
     //io.getquill.parser.BatchActionParser
     io.getquill.parser.BooSerializer
-    //io.getquill.parser.CasePatMatchParser
     //io.getquill.parser.ComplexValueParser
     io.getquill.parser.DoSerialize
-    //io.getquill.parser.ExtrasParser
     //io.getquill.parser.FunctionApplyParser
     //io.getquill.parser.FunctionParser
     //io.getquill.parser.GenericExpressionsParser
@@ -596,7 +597,6 @@ class QuillSemanticTest extends SemanticTestBase("io.getquill" %% "quill-sql" % 
     io.getquill.parser.SerializationBehavior
     //io.getquill.parser.SetOperationsParser
     io.getquill.parser.UnlifterType
-    //io.getquill.parser.ValParser
     //io.getquill.parser.ValueParser
     io.getquill.parser.engine.History
     io.getquill.parser.engine.HistoryPart
