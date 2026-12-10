@@ -31,12 +31,13 @@ private[highlighting] object SettingsTrigger:
    * Erases the file's compiler highlighters and problems. Queued before the trigger on the same executor, so it
    * cannot erase what the trigger renders.
    */
-  private inline def cleanHighlightings(project:Project, virtualFile:VirtualFile, debugReason: String): Unit =
+  private def cleanHighlightings(project:Project, virtualFile:VirtualFile, debugReason: String): Unit =
     executeOnBackgroundThreadInNotDisposed(project):
       if virtualFile.isValid then
         val document = inReadAction(FileDocumentManager.getInstance().getDocument(virtualFile))
         if document ne null then
+          val service = ExternalHighlightersService(project)
           invokeAndWait:
-            EditorFactory.getInstance().getEditors(document).foreach: editor =>
-              ExternalHighlightersService(project).eraseHighlightings(editor)
+            EditorFactory.getInstance().getEditors(document).foreach(service.eraseEditorHighlightings)
+          service.clearWolfProblems(virtualFile)
   
