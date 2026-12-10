@@ -305,6 +305,8 @@ object Compatibility {
     parameters:         Seq[Parameter],
     args:               Seq[Expression],
     checkWithImplicits: Boolean
+  )(implicit
+    context: Context
   ): ConstraintsResult = {
     val r = checkMethodApplicability(
       parameters,
