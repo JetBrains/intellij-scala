@@ -10,15 +10,16 @@ import org.jetbrains.plugins.scala.lang.psi.api.ExtractorMatch
 import org.jetbrains.plugins.scala.lang.psi.api.base.ScStableCodeReference
 import org.jetbrains.plugins.scala.lang.psi.api.base.patterns.ScExtractorPattern.ExtractorTarget
 import org.jetbrains.plugins.scala.lang.psi.api.base.patterns._
-import org.jetbrains.plugins.scala.lang.psi.api.base.types.{ScCompoundTypeElement, ScInfixTypeElement, ScTypeElementExt}
+import org.jetbrains.plugins.scala.lang.psi.api.base.types.{ScCompoundTypeElement, ScInfixTypeElement, ScTypeArgument, ScTypeElementExt}
 import org.jetbrains.plugins.scala.lang.psi.api.expr.{ScBlockStatement, ScExpression, ScGenerator}
 import org.jetbrains.plugins.scala.lang.psi.api.statements.params.ScClassParameter
 import org.jetbrains.plugins.scala.lang.psi.api.statements.{ScFunction, ScValueOrVariableDefinition, ScVariable}
 import org.jetbrains.plugins.scala.lang.psi.types.ComparingUtil.{isNeverSubClass, isNeverSubType}
 import org.jetbrains.plugins.scala.lang.psi.types.api.designator.DesignatorOwner
 import org.jetbrains.plugins.scala.lang.psi.types.api.presentation.TypePresentation
-import org.jetbrains.plugins.scala.lang.psi.types.api.{Any, AnyVal, NamedTupleType, Nothing, Null, TupleType, TypeParameterType, arrayType}
+import org.jetbrains.plugins.scala.lang.psi.types.api.{Any, AnyVal, NamedTupleType, Nothing, Null, TupleType, TypeParameter, TypeParameterType, arrayType}
 import org.jetbrains.plugins.scala.lang.psi.types.{Context, ScAbstractType, ScParameterizedType, ScType, ScTypeExt, ScalaType, TypePresentationContext}
+import org.jetbrains.plugins.scala.lang.resolve.ScalaResolveResult
 import org.jetbrains.plugins.scala.{NlsString, ScalaBundle}
 
 import scala.annotation.tailrec
@@ -32,6 +33,20 @@ object ScPatternAnnotator extends ElementAnnotator[ScPattern] {
     pattern match {
       case ScTypedPattern(ScInfixTypeElement(_, op, _)) =>
         holder.createErrorAnnotation(op, ScalaBundle.message("cannot.have.infix.type.directly.in.typed.pattern.try.to..."))
+      case constructor: ScConstructorPattern if typeAware =>
+        for {
+          args <- constructor.typeArgList
+          case ScalaResolveResult(fun: ScFunction, subst) <- constructor.bindWithScrutinee(constructor.expectedType)
+        } {
+          ScParameterizedTypeElementAnnotator.annotateTypeArgs[ScTypeArgument](
+            fun.leadingTypeParametersClause.toSeq.flatMap(_.typeParameters).map(TypeParameter(_)),
+            args.typeArguments,
+            args.getTextRange,
+            subst,
+            s"method ${fun.name}",
+            _.`type`()
+          )(using TypePresentationContext(pattern), holder, Context(pattern))
+        }
       case _ =>
     }
 

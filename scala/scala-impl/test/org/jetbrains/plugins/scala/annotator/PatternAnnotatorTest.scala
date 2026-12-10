@@ -913,6 +913,34 @@ class PatternAnnotatorTest extends PatternAnnotatorTestBase {
 class PatternAnnotatorTest_Scala3 extends PatternAnnotatorTestBase {
   override protected def supportedIn(version: ScalaVersion): Boolean = version >= ScalaVersion.Latest.Scala_3
 
+  def testExtractorTypeArgumentBounds(): Unit = assertError(
+    """object Narrow {
+      |  def unapply[T <: CharSequence](s: String): Option[T] = ???
+      |}
+      |def test(s: String) = s match {
+      |  case Narrow[Int](x) => x
+      |}""".stripMargin,
+    "Int", "Type Int does not conform to upper bound CharSequence of type parameter T"
+  )
+
+  def testExplicitTypeArgumentOnOverloadedExtractor(): Unit = assertMessages(
+    """case class Id[T](value: String) extends AnyVal
+      |object Id {
+      |  def unapply[T](str: String): Option[Id[T]] = None
+      |}
+      |def test[A](str: String, id: Id[A]): Unit = {
+      |  val Id[A](fromString) = str
+      |  val Id[A](fromId) = id
+      |  for Id[A](s) <- List(str) yield s
+      |  for Id[A](v) <- List(id) yield v
+      |  for case Id[A](matched) <- List(str) yield matched
+      |}""".stripMargin,
+    List(
+      Warning("Id[A](fromString)", "Pattern Id[A](fromString) is not irrefutable for String"),
+      Warning("Id[A](s)", "Pattern Id[A](s) is not irrefutable for String")
+    )
+  )
+
   def testCannotBeUsed(): Unit = {
     assertNoErrors(
       """

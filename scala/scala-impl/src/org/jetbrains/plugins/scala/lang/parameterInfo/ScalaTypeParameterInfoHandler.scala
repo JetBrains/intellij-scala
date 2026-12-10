@@ -9,9 +9,10 @@ import com.intellij.psi.util.PsiTreeUtil
 import org.jetbrains.plugins.scala.extensions._
 import org.jetbrains.plugins.scala.lang.lexer.ScalaTokenTypes
 import org.jetbrains.plugins.scala.lang.psi.api.base.ScReference
+import org.jetbrains.plugins.scala.lang.psi.api.base.patterns.ScConstructorPattern
 import org.jetbrains.plugins.scala.lang.psi.api.base.types.{ScParameterizedTypeElement, ScSimpleTypeElement, ScTypeArgs, ScTypeElement, ScTypeProjection}
 import org.jetbrains.plugins.scala.lang.psi.api.expr.{MethodInvocation, ScExpression, ScGenericCall, ScInfixExpr, ScParenthesisedExpr}
-import org.jetbrains.plugins.scala.lang.psi.api.statements.ScExtension
+import org.jetbrains.plugins.scala.lang.psi.api.statements.{ScExtension, ScFunction}
 import org.jetbrains.plugins.scala.lang.psi.api.statements.params.ScTypeParam
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.ScTypeParametersOwner
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.ScTypeDefinition
@@ -56,6 +57,7 @@ class ScalaTypeParameterInfoHandler extends ScalaParameterInfoHandler[ScTypeArgs
     val set = new java.util.HashSet[Class[?]]()
     set.add(classOf[ScParameterizedTypeElement])
     set.add(classOf[ScGenericCall])
+    set.add(classOf[ScConstructorPattern])
     set
   }
 
@@ -286,6 +288,11 @@ class ScalaTypeParameterInfoHandler extends ScalaParameterInfoHandler[ScTypeArgs
           case context: CreateParameterInfoContext =>
             val res = args.getParent match {
               case genCall: ScGenericCall => fromGenericCall(genCall)
+              case pattern: ScConstructorPattern =>
+                for {
+                  case ScalaResolveResult(fun: ScFunction, subst) <- pattern.bindWithScrutinee(pattern.expectedType)
+                  clause <- fun.leadingTypeParametersClause
+                } yield ScTypeParameterClauseInfo(clause.typeParameters, subst)
               case ScInfixExpr(_, ref, _) => fromResolved(ref)
               case ScParameterizedTypeElement(typeElement, _) =>
                 val maybeReferenceElement = typeElement match {

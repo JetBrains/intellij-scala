@@ -1,10 +1,11 @@
 package org.jetbrains.plugins.scala.lang.parser.parsing.patterns
 
+import com.intellij.psi.tree.IElementType
 import org.jetbrains.plugins.scala.lang.lexer.{ScalaTokenType, ScalaTokenTypes}
 import org.jetbrains.plugins.scala.lang.parser.parsing.ParsingRule
 import org.jetbrains.plugins.scala.lang.parser.parsing.builder.ScalaPsiBuilder
 import org.jetbrains.plugins.scala.lang.parser.parsing.expressions.{Literal, Quoted}
-import org.jetbrains.plugins.scala.lang.parser.parsing.types.{CompoundType, StableId}
+import org.jetbrains.plugins.scala.lang.parser.parsing.types.{CompoundType, StableId, TypeArgs}
 import org.jetbrains.plugins.scala.lang.parser.parsing.xml.pattern.XmlPattern
 import org.jetbrains.plugins.scala.lang.parser.util.ParserUtils
 import org.jetbrains.plugins.scala.lang.parser.{ErrMsg, PsiBuilderExt, ScalaElementType, ScalaParserBundle}
@@ -141,7 +142,7 @@ object SimplePattern extends ParsingRule {
 
     if (builder.lookAhead(ScalaTokenTypes.tIDENTIFIER) &&
       !builder.lookAhead(1, ScalaTokenTypes.tDOT) &&
-      !builder.lookAhead(1, ScalaTokenTypes.tLPARENTHESIS) &&
+      !startsExtractorArguments(builder.lookAhead(1)) &&
       builder.invalidVarId
     ) {
       val rpm = builder.mark()
@@ -152,135 +153,142 @@ object SimplePattern extends ParsingRule {
       return true
     }
 
-    val rb1 = builder.mark()
-    if (StableId(ScalaElementType.REFERENCE_EXPRESSION)) {
+    val refMarker = builder.mark()
+    if (!StableId(ScalaElementType.REFERENCE_EXPRESSION)) {
+      simplePatternMarker.rollbackTo()
+      false
+    } else if (startsExtractorArguments(builder.getTokenType)) {
+      refMarker.rollbackTo()
+      StableId(ScalaElementType.REFERENCE)
+      if (builder.getTokenType == ScalaTokenTypes.tLSQBRACKET)
+        TypeArgs(isPattern = false, allowNamed = false)
+
+      val args = builder.mark()
+      if (builder.getTokenType == ScalaTokenTypes.tLPARENTHESIS) parseArgumentPatterns()
+      else builder.error(ErrMsg("lparenthesis.expected"))
+      args.done(ScalaElementType.PATTERN_ARGS)
+      simplePatternMarker.done(ScalaElementType.CONSTRUCTOR_PATTERN)
+      true
+    } else {
+      refMarker.drop()
+      simplePatternMarker.done(ScalaElementType.StableReferencePattern)
+      true
+    }
+  }
+
+  private[patterns] def startsExtractorArguments(token: IElementType)(implicit builder: ScalaPsiBuilder): Boolean =
+    token == ScalaTokenTypes.tLPARENTHESIS || builder.isScala3 && token == ScalaTokenTypes.tLSQBRACKET
+
+  private def parseArgumentPatterns()(implicit builder: ScalaPsiBuilder): Unit = {
+    builder.advanceLexer() //Ate (
+    builder.disableNewlines()
+
+    // _* (Scala 2)
+    def parseSeqWildcard(): Boolean = {
+      if (builder.lookAhead(ScalaTokenTypes.tUNDER, ScalaTokenTypes.tIDENTIFIER)) {
+        ParserUtils.eatShortSeqWildcardNext()
+      } else {
+        false
+      }
+    }
+
+    // xs @ _* (Scala 2)
+    def parseSeqWildcardBinding(): Boolean = {
+      val condition =
+        builder.lookAhead(ScalaTokenTypes.tIDENTIFIER, ScalaTokenTypes.tAT, ScalaTokenTypes.tUNDER, ScalaTokenTypes.tIDENTIFIER) ||
+          builder.lookAhead(ScalaTokenTypes.tUNDER, ScalaTokenTypes.tAT, ScalaTokenTypes.tUNDER, ScalaTokenTypes.tIDENTIFIER)
+
+      if (condition) {
+        ParserUtils.parseVarIdWithWildcardBinding(withComma = false)
+      } else {
+        false
+      }
+    }
+
+    // xs : _* (Scala 3 old?)
+    def parseSeqWildcardBindingScala3_old(): Boolean = {
+      // should not parse in scala 2, but let's do it anyway and annotate it in ScPatternTypeUnawareAnnotator
+      val condition = (
+        builder.lookAhead(ScalaTokenTypes.tIDENTIFIER, ScalaTokenTypes.tCOLON, ScalaTokenTypes.tUNDER, ScalaTokenTypes.tIDENTIFIER) ||
+          builder.lookAhead(ScalaTokenTypes.tUNDER, ScalaTokenTypes.tCOLON, ScalaTokenTypes.tUNDER, ScalaTokenTypes.tIDENTIFIER)
+        )
+
+      if (condition) {
+        ParserUtils.parseVarIdWithWildcardBinding(withComma = false)
+      } else {
+        false
+      }
+    }
+
+    // xs* (Scala 3 new?)
+    def parseSeqWildcardBindingScala3_new(): Boolean = {
       builder.getTokenType match {
-        case ScalaTokenTypes.tLPARENTHESIS =>
-          rb1.rollbackTo()
-          StableId(ScalaElementType.REFERENCE)
-          val args = builder.mark()
-          builder.advanceLexer() //Ate (
-          builder.disableNewlines()
+        case ScalaTokenTypes.tIDENTIFIER | ScalaTokenTypes.tUNDER
+          if builder.features.`Scala 3 vararg splice syntax` && builder.lookAhead(1, ScalaTokenTypes.tIDENTIFIER)  =>
 
-          // _* (Scala 2)
-          def parseSeqWildcard(): Boolean = {
-            if (builder.lookAhead(ScalaTokenTypes.tUNDER, ScalaTokenTypes.tIDENTIFIER)) {
-              ParserUtils.eatShortSeqWildcardNext()
-            } else {
-              false
-            }
-          }
-
-          // xs @ _* (Scala 2)
-          def parseSeqWildcardBinding(): Boolean = {
-            val condition =
-              builder.lookAhead(ScalaTokenTypes.tIDENTIFIER, ScalaTokenTypes.tAT, ScalaTokenTypes.tUNDER, ScalaTokenTypes.tIDENTIFIER) ||
-                builder.lookAhead(ScalaTokenTypes.tUNDER, ScalaTokenTypes.tAT, ScalaTokenTypes.tUNDER, ScalaTokenTypes.tIDENTIFIER)
-
-            if (condition) {
-              ParserUtils.parseVarIdWithWildcardBinding(withComma = false)
-            } else {
-              false
-            }
-          }
-
-          // xs : _* (Scala 3 old?)
-          def parseSeqWildcardBindingScala3_old(): Boolean = {
-            // should not parse in scala 2, but let's do it anyway and annotate it in ScPatternTypeUnawareAnnotator
-            val condition = (
-              builder.lookAhead(ScalaTokenTypes.tIDENTIFIER, ScalaTokenTypes.tCOLON, ScalaTokenTypes.tUNDER, ScalaTokenTypes.tIDENTIFIER) ||
-                builder.lookAhead(ScalaTokenTypes.tUNDER, ScalaTokenTypes.tCOLON, ScalaTokenTypes.tUNDER, ScalaTokenTypes.tIDENTIFIER)
-              )
-
-            if (condition) {
-              ParserUtils.parseVarIdWithWildcardBinding(withComma = false)
-            } else {
-              false
-            }
-          }
-
-          // xs* (Scala 3 new?)
-          def parseSeqWildcardBindingScala3_new(): Boolean = {
-            builder.getTokenType match {
-              case ScalaTokenTypes.tIDENTIFIER | ScalaTokenTypes.tUNDER
-                if builder.features.`Scala 3 vararg splice syntax` && builder.lookAhead(1, ScalaTokenTypes.tIDENTIFIER)  =>
-
-                builder.lookAhead(2) match {
-                  case ScalaTokenTypes.tRPARENTHESIS | ScalaTokenTypes.tCOMMA =>
-                    val marker = builder.mark()
-                    builder.advanceLexer() // ate id or _
-
-                    if (builder.getTokenText == "*") {
-                      builder.advanceLexer() // ate *
-                      marker.done(ScalaElementType.SEQ_WILDCARD_PATTERN)
-                      true
-                    } else {
-                      marker.rollbackTo()
-                      false
-                    }
-                  case _ => false
-                }
-
-              case _ => false
-            }
-          }
-
-          def parseSeqWildcardAny(): Boolean = parseSeqWildcard() ||  parseSeqWildcardBindingScala3_old() || parseSeqWildcardBindingScala3_new() || parseSeqWildcardBinding()
-
-          val namedPatternsAllowed = builder.features.`general pattern matching with named fields `
-
-          def patternOrNamedPattern(): Boolean = {
-            if (namedPatternsAllowed) {
+          builder.lookAhead(2) match {
+            case ScalaTokenTypes.tRPARENTHESIS | ScalaTokenTypes.tCOMMA =>
               val marker = builder.mark()
-              if (builder.getTokenType == ScalaTokenTypes.tIDENTIFIER) {
-                builder.advanceLexer()
-              } else {
-                builder.error(ErrMsg("identifier.expected"))
-              }
+              builder.advanceLexer() // ate id or _
 
-              if (builder.getTokenType == ScalaTokenTypes.tASSIGN) {
-                builder.advanceLexer()
-                if (!Pattern()) {
-                  builder.error(ErrMsg("pattern.expected"))
-                }
-                marker.done(ScalaElementType.NAMED_CONSTRUCTOR_ARG_PATTERN)
+              if (builder.getTokenText == "*") {
+                builder.advanceLexer() // ate *
+                marker.done(ScalaElementType.SEQ_WILDCARD_PATTERN)
                 true
               } else {
                 marker.rollbackTo()
-                Pattern()
+                false
               }
-            } else Pattern()
+            case _ => false
           }
 
-          if (parseSeqWildcardAny() || patternOrNamedPattern()) {
-            while (builder.getTokenType == ScalaTokenTypes.tCOMMA) {
-              builder.advanceLexer() // eat comma
-              if (!parseSeqWildcardAny()) {
-                patternOrNamedPattern()
-              }
-            }
-          }
-
-          builder.getTokenType match {
-            case ScalaTokenTypes.tRPARENTHESIS =>
-              builder.advanceLexer() //Ate )
-            case _ =>
-              builder.error(ErrMsg("rparenthesis.expected"))
-          }
-          builder.restoreNewlinesState()
-          args.done(ScalaElementType.PATTERN_ARGS)
-
-          simplePatternMarker.done(ScalaElementType.CONSTRUCTOR_PATTERN)
-          true
-        case _ =>
-          rb1.drop()
-          simplePatternMarker.done(ScalaElementType.StableReferencePattern)
-          true
+        case _ => false
       }
-    } else {
-      simplePatternMarker.rollbackTo()
-      false
     }
+
+    def parseSeqWildcardAny(): Boolean = parseSeqWildcard() ||  parseSeqWildcardBindingScala3_old() || parseSeqWildcardBindingScala3_new() || parseSeqWildcardBinding()
+
+    val namedPatternsAllowed = builder.features.`general pattern matching with named fields `
+
+    def patternOrNamedPattern(): Boolean = {
+      if (namedPatternsAllowed) {
+        val marker = builder.mark()
+        if (builder.getTokenType == ScalaTokenTypes.tIDENTIFIER) {
+          builder.advanceLexer()
+        } else {
+          builder.error(ErrMsg("identifier.expected"))
+        }
+
+        if (builder.getTokenType == ScalaTokenTypes.tASSIGN) {
+          builder.advanceLexer()
+          if (!Pattern()) {
+            builder.error(ErrMsg("pattern.expected"))
+          }
+          marker.done(ScalaElementType.NAMED_CONSTRUCTOR_ARG_PATTERN)
+          true
+        } else {
+          marker.rollbackTo()
+          Pattern()
+        }
+      } else Pattern()
+    }
+
+    if (parseSeqWildcardAny() || patternOrNamedPattern()) {
+      while (builder.getTokenType == ScalaTokenTypes.tCOMMA) {
+        builder.advanceLexer() // eat comma
+        if (!parseSeqWildcardAny()) {
+          patternOrNamedPattern()
+        }
+      }
+    }
+
+    builder.getTokenType match {
+      case ScalaTokenTypes.tRPARENTHESIS =>
+        builder.advanceLexer() //Ate )
+      case _ =>
+        builder.error(ErrMsg("rparenthesis.expected"))
+    }
+    builder.restoreNewlinesState()
   }
 
   private def parseNamedTuplePatternComponents()(implicit builder: ScalaPsiBuilder): Boolean = {

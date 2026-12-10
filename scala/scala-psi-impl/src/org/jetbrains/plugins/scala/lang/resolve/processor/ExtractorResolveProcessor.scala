@@ -3,6 +3,7 @@ package org.jetbrains.plugins.scala.lang.resolve.processor
 import com.intellij.psi._
 import org.jetbrains.plugins.scala.lang.psi.ScalaPsiUtil.FakeCompanionClassOrCompanionClass
 import org.jetbrains.plugins.scala.lang.psi.api.base.ScReference
+import org.jetbrains.plugins.scala.lang.psi.api.base.patterns.ScConstructorPattern
 import org.jetbrains.plugins.scala.lang.psi.api.statements._
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.ScTypedDefinition
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.{ScClass, ScObject}
@@ -78,7 +79,19 @@ class ExtractorResolveProcessor(ref: ScReference,
   }
 
   override def candidatesS: Set[ScalaResolveResult] = {
-    val candidates = super.candidatesS
+    val allCandidates = super.candidatesS
+    val typeArgs = ref.getContext match {
+      case pattern: ScConstructorPattern => pattern.typeArgList
+      case _                             => None
+    }
+    val candidates = typeArgs.fold(allCandidates) { args =>
+      val matching = for {
+        case r @ ScalaResolveResult(fun: ScFunction, subst) <- allCandidates
+        clause <- fun.leadingTypeParametersClause
+        if clause.typeParameters.size == args.getArgsCount
+      } yield r.copy(subst = subst.followed(ScSubstitutor.bind(clause.typeParameters, args)))
+      if (matching.nonEmpty) matching else allCandidates
+    }
     expected match {
       case Some(tp) =>
         def isApplicable(r: ScalaResolveResult): Boolean = {

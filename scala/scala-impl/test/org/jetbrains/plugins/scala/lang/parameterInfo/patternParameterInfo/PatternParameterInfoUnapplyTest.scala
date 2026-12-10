@@ -1,5 +1,6 @@
 package org.jetbrains.plugins.scala.lang.parameterInfo.patternParameterInfo
 
+import org.jetbrains.plugins.scala.ScalaVersion
 import org.jetbrains.plugins.scala.base.libraryLoaders.{LibraryLoader, ScalaStandardLibraryLoaders}
 
 class PatternParameterInfoUnapplyTest extends PatternParameterInfoTestBase {
@@ -21,4 +22,10 @@ class PatternParameterInfoUnapplyTest extends PatternParameterInfoTestBase {
   def testWithLocalTypeInference(): Unit = doTest()
 
   def testSelfType(): Unit = doTest()
+}
+
+class PatternParameterInfoExtractorTest extends PatternParameterInfoTestBase {
+  override protected def supportedIn(version: ScalaVersion): Boolean = version.isScala3
+
+  def testExtractorTypeArgument(): Unit = doTest()
 }

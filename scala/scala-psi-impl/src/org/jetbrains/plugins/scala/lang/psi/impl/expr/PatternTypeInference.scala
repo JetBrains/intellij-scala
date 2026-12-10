@@ -67,6 +67,9 @@ object PatternTypeInference {
             val maybeTpe      = fun.parameters.head.`type`().map(combinedSubst)
 
             maybeTpe match {
+              case Right(tpe) if extractor.typeArgList.nonEmpty =>
+                // The extractor is already instantiated. Only scrutinee refinements belong in the case body.
+                if (scrutineeType.conforms(tpe)) noTypeInference else emptySubst(tpe)
               case Right(tpe) =>
                 val undefineTypeParams       = ScSubstitutor.undefineTypeParams(fun.typeParameters.map(TypeParameter(_)))
                 val simpleApplicabilitySubst = scrutineeType.conformanceSubstitutor(undefineTypeParams(tpe))
@@ -158,7 +161,7 @@ object PatternTypeInference {
             case Left(subst) => subst
             case Right((tpe, unapplySubst)) =>
               // For constructor patterns type inference searches for max solution
-              val shouldSolveForMaxType = pattern.is[ScExtractorPattern]
+              val shouldSolveForMaxType = pattern.asOptionOf[ScExtractorPattern].exists(_.typeArgList.isEmpty)
               val typeVariablesNames    = pattern.typeVariables.map(_.name).toSet
 
               implicit val ctx: ProjectContext = pattern.projectContext

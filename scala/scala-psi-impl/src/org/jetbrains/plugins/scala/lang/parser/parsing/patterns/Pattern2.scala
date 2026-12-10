@@ -20,12 +20,13 @@ abstract class Pattern2(forDef: Boolean) extends ParsingRule {
     ScalaTokenTypes.tAT,
     ScalaTokenTypes.tIDENTIFIER,
     ScalaTokenTypes.tDOT,
-    ScalaTokenTypes.tLPARENTHESIS,
   )
 
   override def parse(implicit builder: ScalaPsiBuilder): Boolean = {
-    def testForId =
-      !patternInForLookAhead.contains(builder.lookAhead(1))
+    def testForId = {
+      val next = builder.lookAhead(1)
+      !patternInForLookAhead.contains(next) && !SimplePattern.startsExtractorArguments(next)
+    }
 
     val pattern2Marker = builder.mark()
     val backupMarker = builder.mark()

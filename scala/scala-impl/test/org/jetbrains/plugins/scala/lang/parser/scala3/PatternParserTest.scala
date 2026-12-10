@@ -1,11 +1,35 @@
 package org.jetbrains.plugins.scala.lang.parser.scala3
 
+import com.intellij.psi.PsiErrorElement
 import org.jetbrains.plugins.scala.ScalaVersion
+import org.jetbrains.plugins.scala.extensions.PsiElementExt
 import org.jetbrains.plugins.scala.project.ScalaFeatures
+import org.junit.Assert.assertTrue
 
 
 class PatternParserTest extends SimpleScala3ParserTestBase {
   override def scalaCodeParsingFeatures: ScalaFeatures = ScalaFeatures.onlyByVersion(ScalaVersion.Latest.Scala_3_7)
+
+  def testExtractorTypeArguments(): Unit = {
+    checkParseErrorMessages(
+      """x match {
+        |  case path.Id[A](id) => id
+        |  case extract[List[a], B](x, y) => x
+        |}
+        |val extract[A](x) = value
+        |""".stripMargin
+    )
+  }
+
+  def testMissingExtractorArgumentList(): Unit = {
+    checkParseErrorMessages("x match { case Id[A] => 1; case _ => 2 }", Seq("'(' expected"))
+  }
+
+  def testExtractorTypeArgumentsRejectedInScala2(): Unit = {
+    val scala2 = ScalaFeatures.onlyByVersion(ScalaVersion.Latest.Scala_2_13)
+    val file = parseScalaFile("x match { case Id[A](id) => id }", scala2)
+    assertTrue(file.depthFirst().exists(_.isInstanceOf[PsiErrorElement]))
+  }
 
   def test_named_constructor_arg_patterns(): Unit = checkTree(
     """

@@ -49,3 +49,9 @@ class TypeParameterInfoInterleavedClausesTest extends TypeParameterInfoTestBase 
 
   def testInterleavedTypeParameterClauseAfterOmittedUsingClause(): Unit = doTest()
 }
+
+class TypeParameterInfoExtractorTest extends TypeParameterInfoTestBase {
+  override protected def supportedIn(version: ScalaVersion): Boolean = version.isScala3
+
+  def testExtractorTypeArguments(): Unit = doTest()
+}

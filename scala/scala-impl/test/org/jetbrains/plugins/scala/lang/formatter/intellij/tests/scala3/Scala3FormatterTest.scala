@@ -4,6 +4,11 @@ import com.intellij.psi.codeStyle.CommonCodeStyleSettings
 
 class Scala3FormatterTest extends Scala3FormatterBaseTest {
 
+  def testExtractorTypeArguments(): Unit = doTextTest(
+    "val Id [ A ] ( id ) = value",
+    "val Id[A](id) = value"
+  )
+
   def testSCL25035(): Unit = doTextTest(
     """#!/usr/bin/env -S scala-cli shebang -q
       |@main def main()=println("Hello")""".stripMargin,

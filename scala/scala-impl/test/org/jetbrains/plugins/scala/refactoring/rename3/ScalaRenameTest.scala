@@ -128,6 +128,8 @@ class ScalaRenameTest extends ScalaRenameTestBase {
 class Scala3RenameTest extends ScalaRenameTestBase {
   override def supportedIn(v: ScalaVersion): Boolean = v >= LatestScalaVersions.Scala_3_0
 
+  def testExtractorTypeArgument(): Unit = doTest("B")
+
   // TODO also from type & type reference
   def testObjectAndAbstractType(): Unit = doTest()
 
