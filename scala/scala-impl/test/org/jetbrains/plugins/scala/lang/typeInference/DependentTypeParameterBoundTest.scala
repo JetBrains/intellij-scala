@@ -72,6 +72,16 @@ abstract class DependentTypeParameterBoundTestBase extends TypeInferenceTestBase
        |}
        |""".stripMargin
 
+  /** To be followed by the expected type of the call */
+  protected def overloadsWithAny: String =
+    s"""object Test {
+       |  def f[D <: Option[A], A](x: D): Int = 1
+       |  def f(x: Any): String = ""
+       |
+       |  val r = ${START}f(Option(1))$END
+       |}
+       |""".stripMargin
+
   /** To be followed by the expected type of the selection */
   protected def conversionsWithMember: String =
     s"""import scala.language.implicitConversions
@@ -164,6 +174,18 @@ abstract class DependentTypeParameterBoundTest extends DependentTypeParameterBou
        |""".stripMargin
   )
 
+  // The bound doesn't hold for any `A`, so only `f(x: Any)` is applicable
+  def testOverloadWithUnsatisfiableDependentBound(): Unit = doTest(
+    s"""object Test {
+       |  def f[D <: Option[A], A](x: D): Int = 1
+       |  def f(x: Any): String = ""
+       |
+       |  val r = ${START}f(1)$END
+       |}
+       |//String
+       |""".stripMargin
+  )
+
   // Scala 2 infers `A` from a bound, which is exactly `A`
   def testBoundIsTypeParameter(): Unit = doTest(
     s"""object Test {
@@ -253,6 +275,10 @@ class DependentTypeParameterBoundTest_Scala3 extends DependentTypeParameterBound
   def testOverloadWithDependentBound(): Unit =
     doTest(overloads + "//Int")
 
+  // `f(x: Any)` is not as specific, as `Any` is not an `Option[?]`
+  def testOverloadWithDependentBoundAndAny(): Unit =
+    doTest(overloadsWithAny + "//Int")
+
   def testConversionWithDependentBoundForMember(): Unit =
     doTest(conversionsWithMember + "//Int")
 
@@ -270,13 +296,15 @@ class DependentTypeParameterBoundTest_Scala3 extends DependentTypeParameterBound
 }
 
 /**
- * The known limitations in both versions: a literal type, which a type parameter is inferred to, isn't widened, before
- * the bounds are checked, e.g. `T` is `"a"` rather than `String` for `f("a")` with `def f[T <: Comparable[T]](x: T)`,
- * so that its bound `Comparable["a"]` doesn't hold.
- *  - In the type inference, `Widening.widenInferred` checks the widened type against the bound `Comparable[T]`,
- *    which refers to the type parameter itself, rather than against `Comparable[String]`, so it keeps `"a"`.
- *  - In the applicability check of `MethodResolveProcessor`, the bounds are checked with the solution, which isn't
- *    widened, e.g. `A = 1`, so `D <: Option[A]` is `Option[Int] <: Option[1]` for `f(Option(1), 1)`.
+ * The known limitations in both versions:
+ *  - A literal type, which a type parameter is inferred to, isn't widened, before the bounds are checked, e.g. `T` is
+ *    `"a"` rather than `String` for `f("a")` with `def f[T <: Comparable[T]](x: T)`, so that its bound
+ *    `Comparable["a"]` doesn't hold. In the type inference, `Widening.widenInferred` checks the widened type against
+ *    the bound `Comparable[T]`, which refers to the type parameter itself, rather than against `Comparable[String]`,
+ *    so it keeps `"a"`. In the applicability check of `MethodResolveProcessor`, the bounds are checked with
+ *    the solution, which isn't widened, e.g. `A = 1`, so `D <: Option[A]` is `Option[Int] <: Option[1]` for
+ *    `f(Option(1), 1)`.
+ *  - The type parameters, which are inferred against their bounds, aren't reported, see SCL-17121.
  *
  * These tests pass, as long as the results differ, move a test to [[DependentTypeParameterBoundTest]], once it fails.
  */
@@ -319,6 +347,17 @@ abstract class DependentTypeParameterBoundFailingTest extends DependentTypeParam
        |""".stripMargin,
     failIfNoAnnotatorErrorsInFileIfTestIsSupposedToFail = false
   )
+
+  // The bound doesn't hold for any `A`, so the method isn't applicable, but the annotator doesn't report
+  // the type parameters, which are inferred against their bounds, see SCL-17121
+  def testUnsatisfiableDependentBound(): Unit = checkHasErrorAroundCaret(
+    s"""object Test {
+       |  def f[D <: Option[A], A](x: D): String = "f"
+       |
+       |  val r = ${CARET}f(1)
+       |}
+       |""".stripMargin
+  )
 }
 
 class DependentTypeParameterBoundFailingTest_Scala3 extends DependentTypeParameterBoundFailingTest {
@@ -354,6 +393,9 @@ class DependentTypeParameterBoundFailingTest_Scala2 extends DependentTypeParamet
 
   def testOverloadWithDependentBound(): Unit =
     doTest(overloads + "//String", failIfNoAnnotatorErrorsInFileIfTestIsSupposedToFail = false)
+
+  def testOverloadWithDependentBoundAndAny(): Unit =
+    doTest(overloadsWithAny + "//String", failIfNoAnnotatorErrorsInFileIfTestIsSupposedToFail = false)
 
   def testConversionWithDependentBoundForMember(): Unit =
     doTest(conversionsWithMember + "//String", failIfNoAnnotatorErrorsInFileIfTestIsSupposedToFail = false)

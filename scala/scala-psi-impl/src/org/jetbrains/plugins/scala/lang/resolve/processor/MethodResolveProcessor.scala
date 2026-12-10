@@ -585,17 +585,17 @@ object MethodResolveProcessor {
                   }
                 }
 
-            val withBounds =
-              TypeParameterBounds.withSubstitutedBounds(
-                withTypeArgs,
-                allTypeParameters,
-                bound => candidateSubstitutor(newSubstitutor(bound))
-              )
+            val substitute: ScType => ScType = bound => candidateSubstitutor(newSubstitutor(bound))
 
-            withBounds match {
-              case ConstraintSystem(_) => Some(result)
-              case _                   => None
-            }
+            // The bounds, which refer to the type parameters, which the arguments leave unconstrained, have to hold
+            // for some instance of these, e.g. `D <: Option[A]` of `[D <: Option[A], A] (x: D)` doesn't for `D = Int`.
+            // A type parameter with an explicit type argument counts as unconstrained there, as it isn't substituted,
+            // its bounds are checked by the annotator.
+            TypeParameterBounds
+              .withSubstitutedBounds(withTypeArgs, allTypeParameters, substitute)
+              .substitutionBounds(canThrowSCE = true)
+              .filter(TypeParameterBounds.dependentBoundsHold(undefined, allTypeParameters, substitute, _))
+              .map(_ => result)
           case _ => None
         }
 
