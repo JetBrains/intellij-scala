@@ -7,6 +7,7 @@ import com.intellij.openapi.util.text.StringUtil.defaultIfEmpty
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.util.SystemProperties
 import org.jetbrains.bsp.{BspBundle, BspErrorMessage}
+import org.jetbrains.bsp.settings.BspProjectSettings.{AutoConfig, BloopConfig, BspConfigFile, BspServerConfig}
 import org.jetbrains.plugins.scala.extensions.PathExt
 
 import java.nio.file.{Files, Path}
@@ -24,6 +25,16 @@ object BspConnectionConfig {
       bspDir.children().filter(f => isJsonFile(f.getFileName.toString)).toList
     }
     else List.empty
+  }
+
+  /** Returns the explicit connection file, or the sole workspace file in AutoConfig. */
+  private[protocol] def selectedConnectionFile(config: BspServerConfig, workspaceFiles: => Seq[Path]): Option[Path] = config match {
+    case BspConfigFile(path) => Some(path)
+    case AutoConfig => workspaceFiles match {
+      case Seq(file) => Some(file)
+      case _ => None
+    }
+    case BloopConfig => None
   }
 
   /** Checks if the given file is a `.bsp` directory containing any connection file. */

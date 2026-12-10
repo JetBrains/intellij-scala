@@ -152,7 +152,7 @@ class BspProjectResolver extends ExternalSystemProjectResolver[BspExecutionSetti
     val preImportMessages = preImport(executionSettings, workspace, indicator)
 
     val communication = BspCommunication.forWorkspace(workspace, executionSettings.config)
-    importState = BspTask(communication)
+    importState = Active
 
     preImportMessages match {
       case Success(messages) if messages.status == BuildMessages.OK =>
@@ -245,7 +245,7 @@ class BspProjectResolver extends ExternalSystemProjectResolver[BspExecutionSetti
   @tailrec private def waitForProjectCancelable(projectJob: BspJob[(DataNode[ProjectData], BuildMessages)]): Try[(DataNode[ProjectData], BuildMessages)] =
 
     importState match {
-      case Active | PreImportTask(_) | BspTask(_) =>
+      case Active | PreImportTask(_) =>
         var retry = false
 
         val res = try {
@@ -279,8 +279,6 @@ class BspProjectResolver extends ExternalSystemProjectResolver[BspExecutionSetti
     importState match {
       case PreImportTask(preImporter) =>
         doCancel { preImporter.cancel() }
-      case BspTask(communication) =>
-        doCancel { communication.cancelSessionCreation() }
       case Active =>
         doCancel {}
       case Inactive =>
@@ -306,7 +304,6 @@ object BspProjectResolver {
   private case object Inactive extends ImportState
   private case object Active extends ImportState
   private case class PreImportTask(dumper: PreImporter) extends ImportState
-  private case class BspTask(communication: BspCommunication) extends ImportState
 
   //noinspection ReferencePassedToNls
   private[importing] def targetData(targets: List[BuildTarget], parentId: EventId)

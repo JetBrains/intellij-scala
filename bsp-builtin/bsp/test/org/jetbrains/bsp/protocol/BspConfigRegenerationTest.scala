@@ -29,7 +29,7 @@ class BspConfigRegenerationTest extends JavaModuleTestCase {
       given SessionContext = SessionContext(
         project = None,
         bspProjectSettings = None,
-        indicator = Some(new EmptyProgressIndicator(ModalityState.nonModal())),
+        indicator = new EmptyProgressIndicator(ModalityState.nonModal()),
         initialServerConfig = serverConfig
       )
       given EelDescriptor = LocalEelDescriptor.INSTANCE
