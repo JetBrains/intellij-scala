@@ -1140,8 +1140,8 @@ trait ScalaConformance extends api.Conformance with TypeVariableUnification {
         case _ =>
       }
 
-      r match {
-        case orType: ScOrType =>
+      (p, r) match {
+        case (_, orType: ScOrType) =>
           // If we apply the default algorithm for `A[X] | B[Y] <: C[Z]` where `C` is a
           // type parameter, we will instantiate `C` to `A` and then fail when comparing
           // with `B[Y]`. To do the right thing, we need to instantiate `C` to the
@@ -1151,12 +1151,11 @@ trait ScalaConformance extends api.Conformance with TypeVariableUnification {
               result = conformsInner(l, orType.join, visited, constraints, checkWeak)
             case _ => ()
           }
-        case ScalaArrayType(rightArg) =>
-          p match {
-            case ScalaArrayType(leftArg) => result = checkArrayArgs(leftArg, rightArg)
-            case _                       =>
-          }
-        case p2: ScParameterizedType =>
+        // Only if both are arrays, otherwise an array is compared as any other parameterized type, e.g.
+        // `F` of `F[A]` is unified with `Array` for `Array[String]` (SCL-26625)
+        case (ScalaArrayType(leftArg), ScalaArrayType(rightArg)) =>
+          result = checkArrayArgs(leftArg, rightArg)
+        case (_, p2: ScParameterizedType) =>
           val des1 = p.designator
           val des2 = p2.designator
           val args1 = p.typeArguments
