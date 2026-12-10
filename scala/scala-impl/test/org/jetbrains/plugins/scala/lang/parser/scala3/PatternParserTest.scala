@@ -3,8 +3,9 @@ package org.jetbrains.plugins.scala.lang.parser.scala3
 import com.intellij.psi.PsiErrorElement
 import org.jetbrains.plugins.scala.ScalaVersion
 import org.jetbrains.plugins.scala.extensions.PsiElementExt
+import org.jetbrains.plugins.scala.lang.psi.api.base.patterns.{ScNamedConstructorArgPattern, ScSeqWildcardPattern}
 import org.jetbrains.plugins.scala.project.ScalaFeatures
-import org.junit.Assert.assertTrue
+import org.junit.Assert.{assertEquals, assertTrue}
 
 
 class PatternParserTest extends SimpleScala3ParserTestBase {
@@ -30,6 +31,84 @@ class PatternParserTest extends SimpleScala3ParserTestBase {
     val file = parseScalaFile("x match { case Id[A](id) => id }", scala2)
     assertTrue(file.depthFirst().exists(_.isInstanceOf[PsiErrorElement]))
   }
+
+  def testNamedVarargPatterns(): Unit = checkTree(
+    """x match {
+      |  case X(xs = tail*) => tail
+      |  case Y(n = 0, xs = _*) => 0
+      |}""".stripMargin,
+    """
+      |ScalaFile
+      |  MatchStatement
+      |    ReferenceExpression: x
+      |      PsiElement(identifier)('x')
+      |    PsiWhiteSpace(' ')
+      |    PsiElement(match)('match')
+      |    PsiWhiteSpace(' ')
+      |    PsiElement({)('{')
+      |    PsiWhiteSpace('\n  ')
+      |    CaseClauses
+      |      CaseClause
+      |        PsiElement(case)('case')
+      |        PsiWhiteSpace(' ')
+      |        ConstructorPattern
+      |          CodeReferenceElement: X
+      |            PsiElement(identifier)('X')
+      |          Pattern Argument List
+      |            PsiElement(()('(')
+      |            ScNamedConstructorArgPatternImpl(named constructor argument pattern)
+      |              PsiElement(identifier)('xs')
+      |              PsiWhiteSpace(' ')
+      |              PsiElement(=)('=')
+      |              PsiWhiteSpace(' ')
+      |              SequenceWildcardPattern: tail
+      |                PsiElement(identifier)('tail')
+      |                PsiElement(identifier)('*')
+      |            PsiElement())(')')
+      |        PsiWhiteSpace(' ')
+      |        PsiElement(=>)('=>')
+      |        PsiWhiteSpace(' ')
+      |        BlockOfExpressions
+      |          ReferenceExpression: tail
+      |            PsiElement(identifier)('tail')
+      |      PsiWhiteSpace('\n  ')
+      |      CaseClause
+      |        PsiElement(case)('case')
+      |        PsiWhiteSpace(' ')
+      |        ConstructorPattern
+      |          CodeReferenceElement: Y
+      |            PsiElement(identifier)('Y')
+      |          Pattern Argument List
+      |            PsiElement(()('(')
+      |            ScNamedConstructorArgPatternImpl(named constructor argument pattern)
+      |              PsiElement(identifier)('n')
+      |              PsiWhiteSpace(' ')
+      |              PsiElement(=)('=')
+      |              PsiWhiteSpace(' ')
+      |              LiteralPattern
+      |                IntegerLiteral
+      |                  PsiElement(integer)('0')
+      |            PsiElement(,)(',')
+      |            PsiWhiteSpace(' ')
+      |            ScNamedConstructorArgPatternImpl(named constructor argument pattern)
+      |              PsiElement(identifier)('xs')
+      |              PsiWhiteSpace(' ')
+      |              PsiElement(=)('=')
+      |              PsiWhiteSpace(' ')
+      |              SequenceWildcardPattern: _
+      |                PsiElement(_)('_')
+      |                PsiElement(identifier)('*')
+      |            PsiElement())(')')
+      |        PsiWhiteSpace(' ')
+      |        PsiElement(=>)('=>')
+      |        PsiWhiteSpace(' ')
+      |        BlockOfExpressions
+      |          IntegerLiteral
+      |            PsiElement(integer)('0')
+      |    PsiWhiteSpace('\n')
+      |    PsiElement(})('}')
+      |""".stripMargin
+  )
 
   def test_named_constructor_arg_patterns(): Unit = checkTree(
     """

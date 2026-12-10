@@ -246,12 +246,15 @@ object SimplePattern extends ParsingRule {
       }
     }
 
-    def parseSeqWildcardAny(): Boolean = parseSeqWildcard() ||  parseSeqWildcardBindingScala3_old() || parseSeqWildcardBindingScala3_new() || parseSeqWildcardBinding()
+    def parsePattern(): Boolean =
+      parseSeqWildcard() || parseSeqWildcardBindingScala3_old() || parseSeqWildcardBindingScala3_new() ||
+        parseSeqWildcardBinding() || Pattern()
 
     val namedPatternsAllowed = builder.features.`general pattern matching with named fields `
 
     def patternOrNamedPattern(): Boolean = {
-      if (namedPatternsAllowed) {
+      if (namedPatternsAllowed && (builder.lookAhead(ScalaTokenTypes.tIDENTIFIER, ScalaTokenTypes.tASSIGN) ||
+        builder.getTokenType == ScalaTokenTypes.tASSIGN)) {
         val marker = builder.mark()
         if (builder.getTokenType == ScalaTokenTypes.tIDENTIFIER) {
           builder.advanceLexer()
@@ -259,26 +262,19 @@ object SimplePattern extends ParsingRule {
           builder.error(ErrMsg("identifier.expected"))
         }
 
-        if (builder.getTokenType == ScalaTokenTypes.tASSIGN) {
-          builder.advanceLexer()
-          if (!Pattern()) {
-            builder.error(ErrMsg("pattern.expected"))
-          }
-          marker.done(ScalaElementType.NAMED_CONSTRUCTOR_ARG_PATTERN)
-          true
-        } else {
-          marker.rollbackTo()
-          Pattern()
+        builder.advanceLexer() // eat =
+        if (!parsePattern()) {
+          builder.error(ErrMsg("pattern.expected"))
         }
-      } else Pattern()
+        marker.done(ScalaElementType.NAMED_CONSTRUCTOR_ARG_PATTERN)
+        true
+      } else parsePattern()
     }
 
-    if (parseSeqWildcardAny() || patternOrNamedPattern()) {
+    if (patternOrNamedPattern()) {
       while (builder.getTokenType == ScalaTokenTypes.tCOMMA) {
         builder.advanceLexer() // eat comma
-        if (!parseSeqWildcardAny()) {
-          patternOrNamedPattern()
-        }
+        patternOrNamedPattern()
       }
     }
 

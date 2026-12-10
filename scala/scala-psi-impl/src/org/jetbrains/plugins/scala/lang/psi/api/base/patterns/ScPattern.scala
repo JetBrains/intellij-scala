@@ -182,11 +182,14 @@ object ScPattern {
     fqnO.exists(fqn => fqn.contains('.') && fqn.substring(0, fqn.lastIndexOf('.')) == "scala.reflect.api.Quasiquotes.Quasiquote")
   }
 
-  def isSeqExpectingPattern(p: ScPattern): Boolean = p match {
-    case named: ScNamingPattern => named.getLastChild.is[ScSeqWildcardPattern]
-    case _: ScSeqWildcardPattern => true
-    case _ => false
+  def sequenceWildcard(p: ScPattern): Option[ScSeqWildcardPattern] = p match {
+    case seq: ScSeqWildcardPattern => Some(seq)
+    case named: ScNamedConstructorArgPattern => named.subPattern.flatMap(sequenceWildcard)
+    case naming: ScNamingPattern => naming.getLastChild.asOptionOf[ScSeqWildcardPattern]
+    case _ => None
   }
+
+  def isSeqExpectingPattern(p: ScPattern): Boolean = sequenceWildcard(p).isDefined
 
   object SeqExpectingPattern {
     def unapply(p: ScPattern): Boolean = isSeqExpectingPattern(p)
