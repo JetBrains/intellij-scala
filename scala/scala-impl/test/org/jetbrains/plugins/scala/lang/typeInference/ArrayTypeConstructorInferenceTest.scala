@@ -1,6 +1,7 @@
 package org.jetbrains.plugins.scala.lang.typeInference
 
 import org.jetbrains.plugins.scala.extensions.PsiNamedElementExt
+import org.jetbrains.plugins.scala.lang.typeInference.ArrayTypeConstructorInferenceTest.FirstsDefinition
 import org.jetbrains.plugins.scala.{LatestScalaVersions, ScalaVersion}
 
 /**
@@ -92,6 +93,35 @@ abstract class ArrayTypeConstructorInferenceTest extends TypeInferenceTestBase {
        |""".stripMargin,
     "seqToModifier"
   )
+
+  // Neither compiler tuples a single argument, `F` and `A` are not inferred
+  def testSingleArgumentNotTupled(): Unit = checkHasErrorAroundCaret(
+    s"""object Test {
+       |  def walk[F[_], A](pets: F[A]): F[A] = pets
+       |
+       |  class Foo
+       |  val r = walk(${CARET}new Foo)
+       |}
+       |""".stripMargin
+  )
+
+  def testBoundedTypeConstructorOfArraySeq(): Unit = doTest(
+    s"""object Test {
+       |  $FirstsDefinition
+       |
+       |  val xs: scala.collection.mutable.ArraySeq.ofInt = null
+       |  val r = ${START}firsts(xs)$END
+       |}
+       |//mutable.ArraySeq[Int]
+       |""".stripMargin
+  )
+}
+
+object ArrayTypeConstructorInferenceTest {
+
+  /** A type constructor bounded by `IterableOps`, which `Array` doesn't conform to, see SCL-24986 */
+  val FirstsDefinition: String =
+    "def firsts[S[X] <: scala.collection.IterableOps[X, S, S[X]], A](xs: S[A]): S[A] = xs"
 }
 
 class ArrayTypeConstructorInferenceTest_Scala2 extends ArrayTypeConstructorInferenceTest {
@@ -102,12 +132,132 @@ class ArrayTypeConstructorInferenceTest_Scala2 extends ArrayTypeConstructorInfer
 class ArrayTypeConstructorInferenceTest_Scala3 extends ArrayTypeConstructorInferenceTest {
   override protected def supportedIn(version: ScalaVersion): Boolean =
     version >= LatestScalaVersions.Scala_3_0
+
+  // `S = Array` doesn't conform to the bound, so the argument is converted with `wrapIntArray`
+  def testBoundedTypeConstructorOfArray(): Unit = doTest(
+    s"""object Test {
+       |  $FirstsDefinition
+       |
+       |  val r = ${START}firsts(Array(1, 2))$END
+       |}
+       |//mutable.ArraySeq[Int]
+       |""".stripMargin
+  )
+
+  def testBoundedTypeConstructorOfConvertibleArgument(): Unit = doTest(
+    s"""import scala.language.implicitConversions
+       |
+       |object Test {
+       |  $FirstsDefinition
+       |
+       |  class Foo
+       |  implicit def fooToList(f: Foo): List[Int] = Nil
+       |
+       |  val r = ${START}firsts(new Foo)$END
+       |}
+       |//List[Int]
+       |""".stripMargin
+  )
+
+  // `S = Box` doesn't conform to the bound, and there is no conversion: Found: Box[Int], Required: S[A]
+  def testBoundedTypeConstructorNotConforming(): Unit = checkHasErrorAroundCaret(
+    s"""object Test {
+       |  $FirstsDefinition
+       |
+       |  class Box[A]
+       |  val r = firsts(${CARET}new Box[Int])
+       |}
+       |""".stripMargin
+  )
+
+  def testSCL24986(): Unit = assertNoErrors(
+    """import scala.collection.IterableOps
+      |
+      |extension [T, S[X] <: IterableOps[X, S, S[X]]](seq: S[T]) { // see https://stackoverflow.com/a/64967985/16673
+      |  def pairs: S[(T, T)] = seq.zip(seq.drop(1))
+      |}
+      |
+      |type FuncRange = Array[String]
+      |def f(r: FuncRange) = {
+      |  r.pairs.map { (a, b) =>
+      |    a.length + b.length
+      |  }
+      |}
+      |""".stripMargin
+  )
+
+  private def pairsExtension: String =
+    """extension [T, S[X] <: scala.collection.IterableOps[X, S, S[X]]](seq: S[T]) {
+      |  def pairs: S[(T, T)] = seq.zip(seq.drop(1))
+      |}
+      |""".stripMargin
+
+  def testExtensionOnArray(): Unit = doTest(
+    s"""$pairsExtension
+       |val array: Array[String] = Array[String]()
+       |val r = ${START}array.pairs$END
+       |//mutable.ArraySeq[(String, String)]
+       |""".stripMargin
+  )
+
+  def testExtensionOnArrayAsMethod(): Unit = doTest(
+    s"""$pairsExtension
+       |val array: Array[String] = Array[String]()
+       |val r = ${START}pairs(array)$END
+       |//mutable.ArraySeq[(String, String)]
+       |""".stripMargin
+  )
+
+  def testExtensionOnSeq(): Unit = doTest(
+    s"""$pairsExtension
+       |val r = ${START}Seq[String]().pairs$END
+       |//Seq[(String, String)]
+       |""".stripMargin
+  )
+
+  def testFunctionLiteralAfterExtensionOnArray(): Unit = doTest(
+    s"""$pairsExtension
+       |val array: Array[String] = Array[String]()
+       |val r = ${START}array.pairs.map((a, b) => a.length + b.length)$END
+       |//mutable.ArraySeq[Int]
+       |""".stripMargin
+  )
+
+  def testImplicitClassOfArray(): Unit = doTest(
+    s"""object Test {
+       |  implicit class MySeqOps[T, S[X] <: scala.collection.IterableOps[X, S, S[X]]](private val seq: S[T]) extends AnyVal {
+       |    def pairs2: S[(T, T)] = seq.zip(seq.drop(1))
+       |  }
+       |
+       |  val array: Array[String] = Array[String]()
+       |  val r = ${START}new MySeqOps(array).pairs2$END
+       |}
+       |//mutable.ArraySeq[(String, String)]
+       |""".stripMargin
+  )
+
+  // The extension method of a conversion, which applies to the result of another conversion
+  def testImplicitClassMemberOfArray(): Unit = checkHasErrorAroundCaret(
+    s"""object Test {
+       |  implicit class MySeqOps[T, S[X] <: scala.collection.IterableOps[X, S, S[X]]](private val seq: S[T]) extends AnyVal {
+       |    def pairs2: S[(T, T)] = seq.zip(seq.drop(1))
+       |  }
+       |
+       |  val array: Array[String] = Array[String]()
+       |  val r = array.${CARET}pairs2
+       |}
+       |""".stripMargin
+  )
 }
 
 /**
- * A type constructor, which is inferred as `Array`, though `Array` doesn't conform to its bound, see SCL-24986.
- * These tests pass, as long as the results differ, move a test to [[ArrayTypeConstructorInferenceTest_Scala2]] or
- * [[ArrayTypeConstructorInferenceTest_Scala3]], once it fails.
+ * The Scala 2 results, which the plugin doesn't reproduce: Scala 2 instantiates `S` to a type constructor, which
+ * doesn't conform to its bound, and reports the inferred type arguments, which don't conform to the bounds, while
+ * the plugin doesn't report them, see SCL-17121 and SCL-24986. Nor does it report an argument, from which `S` isn't
+ * inferred at all, if the resolve result of the method has no problems, while the invocation has the type mismatch,
+ * as the annotator reports the problems of the resolve result in Scala 2.
+ * These tests pass, as long as the results differ, move a test to [[ArrayTypeConstructorInferenceTest_Scala2]], once
+ * it fails.
  */
 class ArrayTypeConstructorInferenceFailingTest_Scala2 extends TypeInferenceTestBase {
   override protected def supportedIn(version: ScalaVersion): Boolean =
@@ -118,29 +268,49 @@ class ArrayTypeConstructorInferenceFailingTest_Scala2 extends TypeInferenceTestB
   // Inferred type arguments [Array,Int] do not conform to method firsts's type parameter bounds
   def testBoundedTypeConstructorOfArray(): Unit = checkHasErrorAroundCaret(
     s"""object Test {
-       |  def firsts[S[X] <: scala.collection.IterableOps[X, S, S[X]], A](xs: S[A]): S[A] = xs
+       |  $FirstsDefinition
        |
        |  val r = ${CARET}firsts(Array(1, 2))
        |}
        |""".stripMargin
   )
-}
 
-class ArrayTypeConstructorInferenceFailingTest_Scala3 extends TypeInferenceTestBase {
-  override protected def supportedIn(version: ScalaVersion): Boolean =
-    version >= LatestScalaVersions.Scala_3_0
-
-  override protected def shouldPass: Boolean = false
-
-  // `S = Array` doesn't conform to the bound, so the compiler converts the argument with `wrapIntArray`
-  def testBoundedTypeConstructorOfArray(): Unit = doTest(
-    s"""object Test {
-       |  def firsts[S[X] <: scala.collection.IterableOps[X, S, S[X]], A](xs: S[A]): S[A] = xs
+  // Scala 2 doesn't convert the argument: inferred type arguments [Any,Nothing] do not conform to the bounds
+  def testBoundedTypeConstructorOfConvertibleArgument(): Unit = checkHasErrorAroundCaret(
+    s"""import scala.language.implicitConversions
        |
-       |  val r = ${START}firsts(Array(1, 2))$END
+       |object Test {
+       |  $FirstsDefinition
+       |
+       |  class Foo
+       |  implicit def fooToList(f: Foo): List[Int] = Nil
+       |
+       |  val r = firsts(${CARET}new Foo)
        |}
-       |//ArraySeq[Int]
-       |""".stripMargin,
-    failIfNoAnnotatorErrorsInFileIfTestIsSupposedToFail = false
+       |""".stripMargin
+  )
+
+  // Inferred type arguments [String,Array] do not conform to value <local MySeqOps>'s type parameter bounds
+  def testImplicitClassOfArray(): Unit = checkHasErrorAroundCaret(
+    s"""object Test {
+       |  implicit class MySeqOps[T, S[X] <: scala.collection.IterableOps[X, S, S[X]]](private val seq: S[T]) extends AnyVal {
+       |    def pairs2: S[(T, T)] = seq.zip(seq.drop(1))
+       |  }
+       |
+       |  val array: Array[String] = Array[String]()
+       |  val r = new ${CARET}MySeqOps(array).pairs2
+       |}
+       |""".stripMargin
+  )
+
+  // Inferred type arguments [Box,Int] do not conform to method firsts's type parameter bounds
+  def testBoundedTypeConstructorNotConforming(): Unit = checkHasErrorAroundCaret(
+    s"""object Test {
+       |  $FirstsDefinition
+       |
+       |  class Box[A]
+       |  val r = ${CARET}firsts(new Box[Int])
+       |}
+       |""".stripMargin
   )
 }

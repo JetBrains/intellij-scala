@@ -1019,6 +1019,60 @@ trait ScalaConformance extends api.Conformance with TypeVariableUnification {
       }
     }
 
+    /**
+     * In Scala 3, the declared upper bound of the higher-kinded type parameter of the abstract type `a`, if it refers
+     * to the type parameter itself, as for `S[X] <: IterableOps[X, S, S[X]]`, and `a` is bounded by `Any`, as the bound
+     * is approximated by `Any`, see `approximatedBounds` in [[ScTypePolymorphicType]]. The references are replaced by
+     * an unbounded abstract type constructor, as dotty approximates a type variable in a cycle by a wildcard, see
+     * `wildApprox` in dotty's `ProtoTypes`. So `Array(1, 2)` doesn't conform to the expected type `S[A]` of the argument
+     * of `firsts(Array(1, 2))` with `def firsts[S[X] <: IterableOps[X, S, S[X]], A](xs: S[A])`, and it is converted to
+     * an `ArraySeq` (SCL-24986). Scala 2 types the arguments against wildcards, which are not bounded, so it doesn't
+     * convert it, and reports the bound.
+     *
+     * The bound is the body of the type lambda `[X] IterableOps[X, S, S[X]]` (see `extractBound` in `ScTypeParamImpl`)
+     * in terms of the type parameters of the type parameter, e.g. `X`. It is taken from the declaration, as the type
+     * parameter of `a` is bounded by the approximated bounds.
+     *
+     * `None`, if the bound refers to other type parameters than its own ones, e.g. `X`, after the replacement.
+     */
+    private def selfReferentialUpperBound(a: ScAbstractType): Option[ScType] = {
+      val typeParameter = a.typeParameter
+      val typeParamId   = typeParameter.typeParamId
+
+      val declared = typeParameter.psiTypeParameter match {
+        case scTypeParam: ScTypeParam =>
+          TypeParameter(scTypeParam).upperType match {
+            case ScTypePolymorphicType(internal, _) => internal
+            case bound                              => bound
+          }
+        case _ => Any
+      }
+
+      if (!context.isScala3 || typeParameter.typeParameters.isEmpty || !declared.hasRecursiveTypeParameters(Set(typeParamId)))
+        None
+      else {
+        // a fresh type parameter, so that the approximation of its references isn't approximated in turn
+        val unbounded = ScAbstractType(
+          TypeParameter.light(typeParameter.name, typeParameter.typeParameters, Nothing, Any),
+          Nothing,
+          Any
+        )
+
+        val approximated = declared.updateRecursively {
+          case tpt: TypeParameterType if tpt.typeParamId == typeParamId => unbounded
+        }
+
+        val ownTypeParamIds = typeParameter.typeParameters.map(_.typeParamId).toSet
+
+        val refersToOthers = approximated.subtypeExists {
+          case tpt: TypeParameterType => !ownTypeParamIds.contains(tpt.typeParamId)
+          case _                      => false
+        }
+
+        Option.unless(refersToOthers)(approximated)
+      }
+    }
+
     override def visitParameterizedType(p: ParameterizedType): Unit = {
       var rightVisitor: ScalaTypeVisitor =
         new ValDesignatorSimplification with UndefinedSubstVisitor with AbstractVisitor {}
@@ -1040,7 +1094,7 @@ trait ScalaConformance extends api.Conformance with TypeVariableUnification {
           val subst = ScSubstitutor.bind(a.typeParameter.typeParameters, p.typeArguments)
           val upper: ScType =
             subst(a.upper) match {
-              case up if up.equiv(Any)      => Any
+              case up if up.equiv(Any)      => selfReferentialUpperBound(a).fold(Any: ScType)(subst)
               case ParameterizedType(up, _) => ScParameterizedType(up, p.typeArguments)
               case up                       => ScParameterizedType(up, p.typeArguments)
             }
@@ -1105,9 +1159,7 @@ trait ScalaConformance extends api.Conformance with TypeVariableUnification {
       // for the current Scala version).
       p.designator match {
         case UndefinedType(tp, _) if !r.is[ScParameterizedType] && r.extractClass.isDefined =>
-          val upperBoundClass: Option[PsiClass] = tp.upperType.extractClass.filter { cls =>
-            cls.qualifiedName != "scala.Any" && cls.qualifiedName != "java.lang.Object"
-          }
+          val upperBoundClass: Option[PsiClass] = TypeVariableUnification.upperBoundClass(tp)
 
           def passesUpperBound(sup: ScType): Boolean = upperBoundClass match {
             case None        => true

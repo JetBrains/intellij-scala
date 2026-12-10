@@ -1,10 +1,13 @@
 package org.jetbrains.plugins.scala.lang.psi.types
 
 import com.intellij.psi.PsiClass
+import org.jetbrains.plugins.scala.extensions.PsiClassExt
+import org.jetbrains.plugins.scala.lang.psi.api.statements.params.TypeParamIdOwner
 import org.jetbrains.plugins.scala.lang.psi.types.ScalaConformance._
 import org.jetbrains.plugins.scala.lang.psi.types.SmartSuperTypeUtil._
 import org.jetbrains.plugins.scala.lang.psi.types.api.{ParameterizedType, TypeParameter, TypeParameterType, _}
 import org.jetbrains.plugins.scala.lang.psi.types.nonvalue.ScTypePolymorphicType
+import org.jetbrains.plugins.scala.lang.psi.types.recursiveUpdate.ScSubstitutor
 import org.jetbrains.plugins.scala.project._
 
 /**
@@ -67,7 +70,35 @@ trait TypeVariableUnification { self: ScalaConformance & ProjectContextOwner =>
       if (context.isScala3) abstractedTypeParams
       else                  typeVariableParams
 
+    // Scala 3 keeps the bound of a type variable in its constraint, so a type constructor, which doesn't conform to
+    // the bound, doesn't instantiate it, and the supertypes of `tpe` are tried instead, e.g. `S` of
+    // `S[X] <: IterableOps[X, S, S[X]]` isn't instantiated to `Array` for `Array[Int] <: S[A]`, so that the argument
+    // is converted (SCL-24986). Scala 2 instantiates it and reports the bound, see `checkBounds` in scalac's `Infer`.
+    // As for the base types of a class type in `ScalaConformance`, the type constructor is checked by its class.
+    def violatesUpperBound: Boolean =
+      context.isScala3 && boundKind != Bound.Upper && (
+        upperBoundClass(tvDes).exists { bound =>
+          des.extractClass.exists(cls => cls != bound && !cls.isInheritor(bound, true))
+        } || captureLength == 0 && violatesSelfReferentialBound
+      )
+
+    // A bound, which refers to the type variable itself, is checked with the type constructor in place of it, e.g. `S`
+    // of `S[X] <: IterableOps[X, S, S[X]]` isn't instantiated to `ArraySeq.ofRef` for `ofRef[String] <: S[A]`, since
+    // `ofRef[X] <: IterableOps[X, ofRef, ofRef[X]]` doesn't hold, as the `CC` of `ofRef` is `ArraySeq`, but to `ArraySeq`
+    // by the supertypes of `ofRef[String]`, as in the compiler. Such a bound is a type lambda in terms of the type
+    // parameters of the type variable, e.g. `[X] IterableOps[X, S, S[X]]`, see `extractBound` in `ScTypeParamImpl`.
+    def violatesSelfReferentialBound: Boolean = tvDes.upperType match {
+      case ScTypePolymorphicType(body, _) if body.hasRecursiveTypeParameters(Set(tvDes.typeParamId)) =>
+        val instantiated = ScSubstitutor.bind(Seq(tvDes))(_ => des)(body)
+        val applied      = ScParameterizedType(des, tvTypeParameters.map(TypeParameterType(_)))
+
+        !applied.conforms(instantiated)
+      case _ => false
+    }
+
     if (!unifiableKinds(abstractedTypeParams, tvTypeParameters))
+      UnificationResult.Failure
+    else if (violatesUpperBound)
       UnificationResult.Failure
     else if (captureLength == 0) {
        /** Higher-kinded type var with the same arity as `tpe` */
@@ -205,6 +236,23 @@ trait TypeVariableUnification { self: ScalaConformance & ProjectContextOwner =>
 }
 
 object TypeVariableUnification {
+
+  /**
+   * The class of the upper bound of the higher-kinded type variable `typeVariable`, unless it is `Any` or `Object`,
+   * e.g. `IterableOps` for `S[X] <: IterableOps[X, S, S[X]]`, by which a type constructor is checked against the bound.
+   * Such a bound is a type lambda, e.g. `[X] IterableOps[X, S, S[X]]`, see `extractBound` in `ScTypeParamImpl`.
+   */
+  def upperBoundClass(typeVariable: TypeParameter)(implicit context: Context): Option[PsiClass] = {
+    val upper = typeVariable.upperType match {
+      case ScTypePolymorphicType(internal, _) => internal
+      case tpe                                => tpe
+    }
+
+    upper.extractClass.filter { cls =>
+      cls.qualifiedName != "scala.Any" && cls.qualifiedName != "java.lang.Object"
+    }
+  }
+
   @scala.annotation.tailrec
   final def extractTypeParameters(tpe: ScType): Seq[TypeParameter] = tpe match {
     case ParameterizedType(des, _)         => extractTypeParameters(des)

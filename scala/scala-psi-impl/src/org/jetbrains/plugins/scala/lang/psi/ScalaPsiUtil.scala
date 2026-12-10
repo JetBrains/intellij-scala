@@ -220,16 +220,19 @@ object ScalaPsiUtil {
   }
 
   /**
-   * If `s` is an empty sequence, (), otherwise TupleN(s0, ..., sn))
+   * If `s` is an empty sequence, (), otherwise TupleN(s0, ..., sn)), unless it is a single argument, which neither
+   * compiler tuples, see `eligibleForTupleConversion` in scalac's `Infer` and `needsTupledDual` in dotty's `Applications`,
+   * e.g. `walk(new Foo)` with `def walk[F[_], A](x: F[A])` isn't `walk[Tuple1, Foo](Tuple1(new Foo))`
    *
-   * See SCL-2001, SCL-3485
+   * See SCL-2001, SCL-3485, SCL-24986
    */
   def tupled(s: Seq[Expression], context: PsiElement): Option[Seq[Expression]] = {
     implicit val scope: ElementScope = context.elementScope
     implicit val elementContext: Context = Context(context)
 
     val maybeType = s match {
-      case Seq() => Some(Unit)
+      case Seq()  => Some(Unit)
+      case Seq(_) => None
       // object A { def foo(a: Any) = ()}; A foo () ==>> A.foo(()), or A.foo() ==>> A.foo( () )
       case _ =>
         def getType(expression: Expression): ScType = {

@@ -1653,24 +1653,36 @@ class ImplicitCollector(
             isImplicitConversion = true
           )
 
+          // The receiver, which is converted, conforms to the declared receiver, as a converted argument conforms to
+          // its parameter type, so that the type parameters of the conversion are instantiated first, e.g. `T` of
+          // `wrapRefArray[T](xs: Array[T]): ArraySeq.ofRef[T]` to `String` for `array.pairs` with
+          // `extension [T, S[X] <: IterableOps[X, S, S[X]]](seq: S[T])`, so `T` of the extension is `String`, rather
+          // than the type parameter of the conversion, which isn't instantiated then (SCL-24986)
+          def convertedReceiverConformance(conv: ScalaResolveResult): Option[ConstraintSystem] =
+            conv.inferredType.collect { case FunctionType(converted, _) => converted }
+              .map(_.conforms(extensionArg, ConstraintSystem.empty))
+              .collect { case cs: ConstraintSystem => cs }
+
           val conversionCandidates = implicitCollector.collect()
           conversionCandidates match {
             case Seq(conv) =>
-              val subst = conv.substitutor
+              convertedReceiverConformance(conv).getOrElse {
+                val subst = conv.substitutor
 
-              val extensionOption = cand.element match {
-                case fun: ScFunction => fun.extensionMethodOwner.orElse(cand.exportedInExtension)
-                case _               => None
-              }
-
-              val typeParams = extensionOption.fold(Seq.empty[ScTypeParam])(_.typeParameters)
-
-              typeParams.foldLeft(ConstraintSystem.empty) { case (acc, tparam) =>
-                if (subst.isApplicableToTypeParam(tparam)) {
-                  val instantiation = subst(TypeParameterType(tparam))
-                  acc.withLower(tparam, instantiation).withUpper(tparam, instantiation)
+                val extensionOption = cand.element match {
+                  case fun: ScFunction => fun.extensionMethodOwner.orElse(cand.exportedInExtension)
+                  case _               => None
                 }
-                else acc
+
+                val typeParams = extensionOption.fold(Seq.empty[ScTypeParam])(_.typeParameters)
+
+                typeParams.foldLeft(ConstraintSystem.empty) { case (acc, tparam) =>
+                  if (subst.isApplicableToTypeParam(tparam)) {
+                    val instantiation = subst(TypeParameterType(tparam))
+                    acc.withLower(tparam, instantiation).withUpper(tparam, instantiation)
+                  }
+                  else acc
+                }
               }
             case _ => ConstraintsResult.Left
           }
