@@ -208,7 +208,9 @@ object Common {
       //(note there is also PsiViewer plugin, but it's a different plugin)
       //"com.intellij.dev".toPlugin,
 
-      "org.jetbrains.kotlin".toPlugin
+      "org.jetbrains.kotlin".toPlugin,
+      // Since 271.4933 the Kotlin plugin depends on this bundled plugin and is excluded at runtime without it (KTIJ-41479)
+      "org.jetbrains.kotlin.basic".toPlugin,
     ),
     Test / javaOptions += "-Didea.log.leaked.projects.in.tests=false",
     Test / customIntellijVMOptions ~= { opts =>
