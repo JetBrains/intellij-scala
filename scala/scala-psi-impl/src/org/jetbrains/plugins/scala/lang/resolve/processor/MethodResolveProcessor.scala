@@ -574,40 +574,25 @@ object MethodResolveProcessor {
       if (result.problems.forall(_ == ExpectedTypeMismatch)) {
         val maybeResult = result.constraints match {
           case undefined @ ConstraintSystem(newSubstitutor) =>
-            val typeParamIds = allTypeParameters.map(_.typeParamId).toSet
-
-            var uSubst = undefined
-            for (typeParam @ TypeParameter(tParam, _, lowerType, upperType) <- allTypeParameters) {
-              val typeParamId = tParam.typeParamId
-
-              if (currentTypeArgsClause.nonEmpty &&
-                currentClauseTypeParamsSubst.isApplicableToTypeParam(typeParamId)) {
-                val typeParamValue = currentClauseTypeParamsSubst(TypeParameterType(typeParam))
-                uSubst = uSubst
-                  .withLower(typeParam, typeParamValue)
-                  .withUpper(typeParam, typeParamValue)
-              }
-
-              if (!lowerType.isNothing) {
-                candidateSubstitutor(newSubstitutor(lowerType)) match {
-                  case lower if !lower.hasRecursiveTypeParameters(typeParamIds) =>
-                    uSubst = uSubst.withLower(typeParam, lower)
-                      .withTypeParamId(typeParamId)
-                  case _ =>
+            val withTypeArgs =
+              if (currentTypeArgsClause.isEmpty) undefined
+              else
+                allTypeParameters.foldLeft(undefined) { (constraints, typeParam) =>
+                  if (!currentClauseTypeParamsSubst.isApplicableToTypeParam(typeParam.typeParamId)) constraints
+                  else {
+                    val typeParamValue = currentClauseTypeParamsSubst(TypeParameterType(typeParam))
+                    constraints.withLower(typeParam, typeParamValue).withUpper(typeParam, typeParamValue)
+                  }
                 }
-              }
 
-              if (!upperType.isAny) {
-                candidateSubstitutor(newSubstitutor(upperType)) match {
-                  case upper if !upper.hasRecursiveTypeParameters(typeParamIds) =>
-                    uSubst = uSubst.withUpper(typeParam, upper)
-                      .withTypeParamId(typeParamId)
-                  case _ =>
-                }
-              }
-            }
+            val withBounds =
+              TypeParameterBounds.withSubstitutedBounds(
+                withTypeArgs,
+                allTypeParameters,
+                bound => candidateSubstitutor(newSubstitutor(bound))
+              )
 
-            uSubst match {
+            withBounds match {
               case ConstraintSystem(_) => Some(result)
               case _                   => None
             }

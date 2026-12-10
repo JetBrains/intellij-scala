@@ -283,39 +283,26 @@ class MostSpecificUtil(
 
   /**
    * Whether `constraints` can be solved together with the bounds of the type parameters of `tpe`,
-   * for which they were collected
+   * for which they were collected.
+   *
+   * The solution is substituted into the bounds, as in the applicability check of [[MethodResolveProcessor]],
+   * e.g. the F-bound `T <: Comparable[T]` is `T <: Comparable[A]` for an argument of type `A`, see
+   * [[TypeParameterBounds.withSubstitutedBounds]]. A bound, which still refers to the type parameters, is checked
+   * for some instance of those, which the constraints don't constrain, see [[TypeParameterBounds.dependentBoundsHold]],
+   * e.g. `[A] (x: A)` is not as specific as `[D <: Option[A], A] (x: D)`, as an unbounded `A` is not an `Option`,
+   * see SCL-26626.
    */
   private def isSatisfiableWithBounds(constraints: ConstraintsResult, tpe: ScType): Boolean =
     constraints match {
-      case cs @ ConstraintSystem(uSubst) =>
-        var u = cs
+      case cs @ ConstraintSystem(substitutor) =>
         tpe match {
           case ScTypePolymorphicType(_, typeParams) =>
-            val typeParamIds = typeParams.map(_.typeParamId).toSet
-
-            typeParams.foreach { tp =>
-              val typeParamId = tp.typeParamId
-
-              tp.lowerType match {
-                case lower if lower.isNothing || lower.hasRecursiveTypeParameters(typeParamIds) =>
-                case lower =>
-                  u =
-                    u.withLower(tp, uSubst(lower))
-                      .withTypeParamId(typeParamId)
-              }
-
-              tp.upperType match {
-                case upper if upper.isAny || upper.hasRecursiveTypeParameters(typeParamIds) =>
-                case upper =>
-                  u =
-                    u.withUpper(tp, uSubst(upper))
-                      .withTypeParamId(typeParamId)
-              }
-            }
-          case _ =>
+            TypeParameterBounds
+              .withSubstitutedBounds(cs, typeParams, substitutor)
+              .substitutionBounds(canThrowSCE = true)
+              .exists(TypeParameterBounds.dependentBoundsHold(cs, typeParams, substitutor, _))
+          case _ => true
         }
-
-        ConstraintSystem.unapply(u).isDefined
       case _ => false
     }
 
