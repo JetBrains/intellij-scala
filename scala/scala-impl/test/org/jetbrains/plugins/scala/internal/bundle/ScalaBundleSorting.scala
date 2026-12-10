@@ -12,7 +12,10 @@ import scala.util.Using
 
 //noinspection ScalaUnusedSymbol
 /**
+ * Sorts Community message bundles. For the shared workflow, see `docs/bundle-sorting.md` in the Community checkout.
+ *
  * @see [[ScalaBundleSortingTest]]
+ * @see [[ScalaBundleCoverageTest]]
  */
 object ScalaBundleSorting {
 

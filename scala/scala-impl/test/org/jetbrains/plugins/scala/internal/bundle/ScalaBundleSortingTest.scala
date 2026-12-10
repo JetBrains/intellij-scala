@@ -12,6 +12,12 @@ import org.junit.runner.RunWith
 
 import scala.annotation.unused
 
+/**
+ * Checks Community message bundles using the workflow in `docs/bundle-sorting.md` in the Community checkout.
+ *
+ * @see [[ScalaBundleSorting]]
+ * @see [[ScalaBundleCoverageTest]]
+ */
 @RunWith(classOf[JUnitParamsRunner])
 @Category(Array(classOf[BundleSortingTests]))
 class ScalaBundleSortingTest {
@@ -44,7 +50,8 @@ object ScalaBundleSortingTest {
     val usedEntries = entries.filterNot(_.path == unusedPath)
 
     val tryToRerunSorting_HintSuffix =
-      "\nTry to run `ScalaUltimateBundleSorting.main` or `ScalaBundleSorting.main` locally and commit the changes"
+      "\nTry to run `ScalaUltimateBundleSorting.main` or `ScalaBundleSorting.main` locally and commit the changes" +
+        "\nSee docs/bundle-sorting.md in the Community checkout (community/docs/bundle-sorting.md in the full checkout)"
 
     //val undefinedFindings = findings.map(_.key).filterNot(keyToEntry.contains)
     //assert(undefinedFindings.isEmpty, s"Undefined keys(${undefinedFindings.size}): " + undefinedFindings.mkString(", "))
