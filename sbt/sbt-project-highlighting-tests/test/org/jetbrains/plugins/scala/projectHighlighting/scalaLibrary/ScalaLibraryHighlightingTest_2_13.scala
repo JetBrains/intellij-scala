@@ -20,6 +20,7 @@ class ScalaLibraryHighlightingTest_2_13 extends ScalaLibraryHighlightingTest(Sca
     ),
     "scala/AnyRef.scala" -> Set(
       (821, 827), // Method 'equals' needs override modifier
+      (855, 857), // Cannot resolve overloaded method 'eq'
       (1013, 1021), // Method 'hashCode' needs override modifier
       (1361, 1369), // Method 'toString' needs override modifier
       (3153, 3154), // Cannot resolve symbol !
