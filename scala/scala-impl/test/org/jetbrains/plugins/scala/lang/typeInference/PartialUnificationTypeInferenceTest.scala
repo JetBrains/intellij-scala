@@ -30,6 +30,31 @@ class PartialUnificationTypeInferenceTest extends TypeInferenceTestBase {
          |""".stripMargin
   }
 
+  // scalac's pos/t2712-4: the bound of the type parameter of `M` refers to `A`, which is inferred, so `U <: X` of `Foo`
+  // fits `_ <: A` with `A = Y`, `M = [U <: X] Foo[Int, U]`
+  def testUpperBoundOfTypeConstructorParameterReferringToInferredTypeParameter(): Unit = assertNoErrors(
+    """object Test1 {
+      |  trait X
+      |  trait Y extends X
+      |  class Foo[T, U <: X]
+      |  def meh[M[_ <: A], A](x: M[A]): M[A] = x
+      |  meh(new Foo[Int, Y])
+      |}
+      |""".stripMargin
+  )
+
+  // scalac's pos/t2712-4: `U >: Y` of `Foo` fits `_ >: A` with `A = X`, `M = [U >: Y] Foo[Int, U]`
+  def testLowerBoundOfTypeConstructorParameterReferringToInferredTypeParameter(): Unit = assertNoErrors(
+    """object Test2 {
+      |  trait X
+      |  trait Y extends X
+      |  class Foo[T, U >: Y]
+      |  def meh[M[_ >: A], A](x: M[A]): M[A] = x
+      |  meh(new Foo[Int, X])
+      |}
+      |""".stripMargin
+  )
+
   def testSCL11320(): Unit = doTest(
     """
       |case class Foo[F[_], A](fab: F[Option[A]])

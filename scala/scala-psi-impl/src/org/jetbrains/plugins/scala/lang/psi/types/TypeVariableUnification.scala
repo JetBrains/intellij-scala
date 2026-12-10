@@ -118,7 +118,25 @@ trait TypeVariableUnification { self: ScalaConformance & ProjectContextOwner =>
       /** Partial unification */
       val (captured, abstracted) = rhsArgs.splitAt(captureLength)
 
-      val boundsFit = checkTypeConstructorParameterBounds(lhsTypeParams, rhsTypeParams.drop(captureLength))
+      // The type parameters, which are inferred from the arguments of the type variable, e.g. `A` of `M[A]` for
+      // `def meh[M[_ <: A], A](x: M[A])`, are undefined types in the bounds of its type parameters, e.g. `_ <: A`, so
+      // that the bound `U <: X` of `class Foo[T, U <: X]` fits it for `meh(new Foo[Int, Y])` with `A = Y`, as in scalac
+      // (t2712-4), rather than not, as `A` would be compared as a rigid type parameter
+      val inferredTypeParams = tvArgs.flatMap { arg =>
+        var typeParams = List.empty[TypeParameter]
+        arg.visitRecursively {
+          case UndefinedType(tp, _) => typeParams ::= tp
+          case _                    => ()
+        }
+        typeParams
+      }.distinctBy(_.typeParamId)
+
+      val boundsFit =
+        checkTypeConstructorParameterBounds(
+          lhsTypeParams,
+          rhsTypeParams.drop(captureLength),
+          ScSubstitutor.bind(inferredTypeParams)(UndefinedType(_))
+        )
 
       if (!boundsFit) {
         if (context.isScala3) return UnificationResult.Failure //this is a normal failure under scala 3, retry with super types
@@ -158,13 +176,17 @@ trait TypeVariableUnification { self: ScalaConformance & ProjectContextOwner =>
     } else UnificationResult.Failure
   }
 
+  /**
+   * @param undefine replaces the type parameters, which are inferred, in the bounds by undefined types
+   */
   private def checkTypeConstructorParameterBounds(
     lhsTypeParams:        Seq[TypeParameter],
-    abstractedTypeParams: Seq[TypeParameter]
+    abstractedTypeParams: Seq[TypeParameter],
+    undefine:             ScSubstitutor
   ): Boolean = {
     lhsTypeParams.zip(abstractedTypeParams).forall { case (lhsTparam, abstractedTypeParam) =>
-      lhsTparam.upperType.conforms(abstractedTypeParam.upperType) &&
-        abstractedTypeParam.lowerType.conforms(lhsTparam.lowerType)
+      undefine(lhsTparam.upperType).conforms(undefine(abstractedTypeParam.upperType)) &&
+        undefine(abstractedTypeParam.lowerType).conforms(undefine(lhsTparam.lowerType))
     }
   }
 
