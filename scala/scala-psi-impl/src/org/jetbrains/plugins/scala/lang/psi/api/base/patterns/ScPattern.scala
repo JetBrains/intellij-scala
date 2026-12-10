@@ -9,6 +9,7 @@ import org.jetbrains.plugins.scala.lang.psi.api.base.types.ScTypeVariableTypeEle
 import org.jetbrains.plugins.scala.lang.psi.api.expr._
 import org.jetbrains.plugins.scala.lang.psi.api.expr.xml.ScXmlPattern
 import org.jetbrains.plugins.scala.lang.psi.api.statements.{ScFunction, ScValue, ScVariable}
+import org.jetbrains.plugins.scala.lang.psi.api.toplevel.ScNamedElement
 import org.jetbrains.plugins.scala.lang.psi.api.{ScalaElementVisitor, ScalaPsiElement}
 import org.jetbrains.plugins.scala.lang.psi.types.api._
 import org.jetbrains.plugins.scala.lang.psi.types.api.designator.ScDesignatorType
@@ -32,7 +33,9 @@ trait ScPattern extends ScalaPsiElement with Typeable {
 
   def bindings: Seq[ScBindingPattern]
 
-  def typeVariables: Seq[ScTypeVariableTypeElement]
+  def typeBindings: Seq[ScNamedElement]
+
+  def typeVariables: Seq[ScTypeVariableTypeElement] = typeBindings.filterByType[ScTypeVariableTypeElement]
 
   def subpatterns: Seq[ScPattern]
 

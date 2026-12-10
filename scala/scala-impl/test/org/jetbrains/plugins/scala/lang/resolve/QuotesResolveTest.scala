@@ -1,10 +1,29 @@
 package org.jetbrains.plugins.scala.lang.resolve
 
+import org.jetbrains.plugins.scala.lang.resolve.SimpleResolveTestBase.{REFSRC, REFTGT}
 import org.jetbrains.plugins.scala.{LatestScalaVersions, ScalaVersion}
 
 class QuotesResolveTest extends SimpleResolveTestBase {
   override protected def supportedIn(version: ScalaVersion): Boolean =
     version >= LatestScalaVersions.Scala_3
+
+  def testTypeBindingInsideQuote(): Unit = {
+    doResolveTest(
+      s"""import scala.quoted.*
+         |def f[T: Type](using Quotes) = Type.of[T] match {
+         |  case '[type ${REFTGT}t; List[${REFSRC}t]] => true
+         |  case _ => false
+         |}""".stripMargin
+    )
+    myFixture.checkHighlighting(false, false, false)
+  }
+
+  def testTypeBindingInCaseBody(): Unit = doResolveTest(
+    s"""import scala.quoted.*
+       |def f[T: Type](using Quotes) = Type.of[T] match {
+       |  case '[type ${REFTGT}t; List[t]] => Option.empty[${REFSRC}t]
+       |}""".stripMargin
+  )
 
   def testQuotesSimple(): Unit =
     checkTextHasNoErrors(

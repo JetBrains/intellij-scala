@@ -3,6 +3,7 @@ package org.jetbrains.plugins.scala.lang.parser.parsing.expressions
 import org.jetbrains.plugins.scala.lang.lexer.{ScalaTokenType, ScalaTokenTypes}
 import org.jetbrains.plugins.scala.lang.parser.parsing.ParsingRule
 import org.jetbrains.plugins.scala.lang.parser.parsing.builder.ScalaPsiBuilder
+import org.jetbrains.plugins.scala.lang.parser.parsing.statements.Def
 import org.jetbrains.plugins.scala.lang.parser.parsing.types.Type
 import org.jetbrains.plugins.scala.lang.parser.util.ParserUtils
 import org.jetbrains.plugins.scala.lang.parser.{ErrMsg, ScalaElementType}
@@ -21,16 +22,19 @@ object Quoted extends ParsingRule {
         marker.done(ScalaElementType.QUOTED_BLOCK)
       case ScalaTokenTypes.tLSQBRACKET =>
         builder.advanceLexer()
+        // TypeBlock ::= { 'type' TypeDef semi } Type
+        while (builder.getTokenType == ScalaTokenTypes.kTYPE && Def()) {
+          if (builder.getTokenType == ScalaTokenTypes.tSEMICOLON) builder.advanceLexer()
+        }
         if (!Type()) {
           builder.error(ErrMsg("type.expected"))
-          marker.drop()
-        } else if (builder.getTokenType != ScalaTokenTypes.tRSQBRACKET) {
+        }
+        if (builder.getTokenType != ScalaTokenTypes.tRSQBRACKET) {
           builder.error(ErrMsg("rsqbracket.expected"))
-          marker.drop()
         } else {
           builder.advanceLexer()
-          marker.done(ScalaElementType.QUOTED_TYPE)
         }
+        marker.done(ScalaElementType.QUOTED_TYPE)
     }
     true
   }

@@ -1,8 +1,9 @@
 package org.jetbrains.plugins.scala.lang.psi.impl.base.patterns
 
-import org.jetbrains.plugins.scala.lang.psi.api.base.patterns.{Sc3TypedPattern, ScBindingPattern, ScPattern, ScTypedPattern}
-import org.jetbrains.plugins.scala.lang.psi.api.base.types.ScTypeVariableTypeElement
+import org.jetbrains.plugins.scala.lang.psi.api.base.patterns.{Sc3TypedPattern, ScBindingPattern, ScPattern, ScQuotedPattern, ScTypedPattern}
+import org.jetbrains.plugins.scala.lang.psi.api.base.types.{ScQuotedType, ScTypeVariableTypeElement}
 import org.jetbrains.plugins.scala.lang.psi.api.expr.ScGenerator
+import org.jetbrains.plugins.scala.lang.psi.api.toplevel.ScNamedElement
 import org.jetbrains.plugins.scala.lang.psi.api.{ScalaElementVisitor, ScalaRecursiveElementVisitor}
 
 trait ScPatternImpl extends ScPattern {
@@ -26,11 +27,13 @@ trait ScPatternImpl extends ScPattern {
     builder.result()
   }
 
-  override def typeVariables: Seq[ScTypeVariableTypeElement] = {
-    val builder = Seq.newBuilder[ScTypeVariableTypeElement]
+  override def typeBindings: Seq[ScNamedElement] = {
+    val builder = Seq.newBuilder[ScNamedElement]
 
     def inner(p: ScPattern): Unit = {
       p match {
+        case ScQuotedPattern(quoted: ScQuotedType) =>
+          builder ++= quoted.typeDeclarations
         case ScTypedPattern(te) =>
           te.accept(new ScalaRecursiveElementVisitor {
             override def visitTypeVariableTypeElement(tvar: ScTypeVariableTypeElement): Unit = {
