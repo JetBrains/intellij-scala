@@ -65,7 +65,7 @@ public final class MockSbtProcess {
 
         try {
             String mode = System.getProperty(VmOptions.ModeProperty, VmOptions.NoShellMode);
-            logStartupDebug("started (" + mode + ")", VmOptions.isShellMode(mode));
+            Log.debug("started (" + mode + ")");
             if (VmOptions.isShellMode(mode)) {
                 printIgnoredArgs(args);
                 runStdinCommandLoop(mode);
@@ -74,7 +74,7 @@ public final class MockSbtProcess {
                 runStdinCommandLoop(null);
             } else {
                 String command = toCommandText(args);
-                processCommand(command, false);
+                processCommand(command);
             }
         } catch (Exception e) {
             Log.error("exception: " + e);
@@ -96,10 +96,10 @@ public final class MockSbtProcess {
     }
 
     private static void runStdinCommandLoop(String promptMode) throws IOException, InterruptedException {
-        logStartupDebug("starting command loop" + (promptMode == null ? "" : " (" + promptMode + ")"), promptMode != null);
+        Log.debug("starting command loop" + (promptMode == null ? "" : " (" + promptMode + ")"));
         WindowsConsoleLineReader consoleReader = isWindows() ? WindowsConsoleLineReader.openIfStdinIsConsole() : null;
         if (consoleReader != null) {
-            logStartupDebug("reading the Windows console with ReadConsoleW", promptMode != null);
+            Log.debug("reading the Windows console with ReadConsoleW");
             processCommandLoop(consoleReader::readLine, promptMode);
             return;
         }
@@ -116,21 +116,20 @@ public final class MockSbtProcess {
     }
 
     private static void processCommandLoop(LineSource input, String promptMode) throws IOException, InterruptedException {
-        boolean shellMode = promptMode != null;
-        logStartupDebug("listening for input line...", promptMode != null);
+        Log.debug("listening for input line...");
         printPromptIfNeeded(promptMode);
 
         String line;
         while ((line = input.readLine()) != null) {
             echoInputLineIfNeeded(line, promptMode);
-            Log.debug("received line=" + line, shellMode);
+            Log.debug("received line=" + line);
             String command = line.trim();
             if (command.equals(Commands.Exit)) {
-                Log.debug("exit command received", shellMode);
+                Log.debug("exit command received");
                 return;
             }
 
-            processCommand(command, shellMode);
+            processCommand(command);
             if (command.equals(Commands.MockJdwpListeningBeforePrompt)) {
                 printMockJdwpListeningMessage();
             }
@@ -145,7 +144,7 @@ public final class MockSbtProcess {
             }
         }
 
-        Log.debug("input stream closed", shellMode);
+        Log.debug("input stream closed");
     }
 
     private static void echoInputLineIfNeeded(String line, String promptMode) {
@@ -157,26 +156,17 @@ public final class MockSbtProcess {
         }
     }
 
-    private static void logStartupDebug(String message, boolean shellMode) {
-        // In shell mode these startup markers must stay ordered with the prompt on stdout; stderr can be observed later.
-        if (shellMode) {
-            Log.debugStdout(message);
-        } else {
-            Log.debug(message);
-        }
-    }
-
     private static void printPromptIfNeeded(String mode) {
         if (mode != null) {
             printPrompt(mode);
         }
     }
 
-    private static void processCommand(String command, boolean shellMode) throws IOException, InterruptedException {
-        Log.debug("[processCommand] command=" + command, shellMode);
+    private static void processCommand(String command) throws IOException, InterruptedException {
+        Log.debug("[processCommand] command=" + command);
 
         if (command.isEmpty()) {
-            Log.debug("ignoring blank command", shellMode);
+            Log.debug("ignoring blank command");
             return;
         }
 
@@ -504,20 +494,10 @@ public final class MockSbtProcess {
     }
 
     private static class Log {
+        // Debug lines go to stdout in all modes, the same stream as the prompt and the normal output. The IDE gets no
+        // order between stdout and stderr: a stderr line can arrive after a later prompt in shell mode, and a
+        // stdout/stderr switch lets the run console hold back the last lines of the process (IJPL-264219, SCL-26612).
         private static void debug(String message) {
-            System.err.println("[debug] " + message);
-            System.err.flush();
-        }
-
-        private static void debug(String message, boolean stdout) {
-            if (stdout) {
-                debugStdout(message);
-            } else {
-                debug(message);
-            }
-        }
-
-        private static void debugStdout(String message) {
             System.out.println("[debug] " + message);
             System.out.flush();
         }
