@@ -1,5 +1,8 @@
 package org.jetbrains.plugins.scala.lang.psi.api.base.patterns
 
+import org.jetbrains.plugins.scala.lang.psi.api.base.types.ScQuotedType
+import org.jetbrains.plugins.scala.lang.psi.api.expr.ScQuotedBlock
+
 /**
  * Example: {{{
  *   body match
@@ -9,4 +12,11 @@ package org.jetbrains.plugins.scala.lang.psi.api.base.patterns
  * }}}
  * @see [[org.jetbrains.plugins.scala.lang.psi.api.expr.ScSplicedPatternExpr]]
  */
-trait ScQuotedPattern extends ScPattern
+trait ScQuotedPattern extends ScPattern {
+  def quoted: Option[ScQuotedType | ScQuotedBlock] =
+    findChild[ScQuotedType].orElse(findChild[ScQuotedBlock])
+}
+
+object ScQuotedPattern {
+  def unapply(pattern: ScQuotedPattern): Option[ScQuotedType | ScQuotedBlock] = pattern.quoted
+}

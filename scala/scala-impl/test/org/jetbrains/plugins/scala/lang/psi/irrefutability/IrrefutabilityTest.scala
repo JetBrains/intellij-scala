@@ -289,6 +289,14 @@ class IrrefutabilityTest_Scala2 extends IrrefutabilityTestBase {
 class IrrefutabilityTest_Scala3 extends IrrefutabilityTestBase {
   override protected def supportedIn(version: ScalaVersion): Boolean = version >= ScalaVersion.Latest.Scala_3_6
 
+  def testExplicitExtractorTypeArgument(): Unit = {
+    val extractor = "object Total { def unapply[T](x: T): Some[T] = Some(x) }"
+
+    assertIsIrrefutable(s"$extractor\nA match { case Total[A](a: A) => }")
+    assertIsNotIrrefutable(s"$extractor\nnew Base match { case Total[A](a) => }")
+    assertIsNotIrrefutable(s"$extractor\nA match { case Total[Base](a: A) => }", butIsForShallow = true)
+  }
+
   def testNamedTuplePattern(): Unit = {
     assertIsIrrefutable("(x = A, y = B) match { case (x = a, y = b) => }")
     assertIsIrrefutable("(x = 1) match { case (x = _) => }")

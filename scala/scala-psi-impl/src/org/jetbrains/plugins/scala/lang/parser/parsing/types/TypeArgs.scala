@@ -13,7 +13,7 @@ object TypeArgs extends TypeArgs {
 }
 
 trait TypeArgs {
-  def apply(isPattern: Boolean)(implicit builder: ScalaPsiBuilder): Boolean =
+  def apply(isPattern: Boolean, allowNamed: Boolean = true)(implicit builder: ScalaPsiBuilder): Boolean =
     builder.build(ScalaElementType.TYPE_ARGS) {
       builder.getTokenType match {
         case ScalaTokenTypes.tLSQBRACKET =>
@@ -86,7 +86,8 @@ trait TypeArgs {
               parsedType
             }
 
-          val parseNamedArgs = builder.isScala3 && !isPattern && builder.lookAhead(ScalaTokenTypes.tIDENTIFIER, ScalaTokenTypes.tASSIGN)
+          def atNamedArg = allowNamed && builder.isScala3 && !isPattern && builder.lookAhead(ScalaTokenTypes.tIDENTIFIER, ScalaTokenTypes.tASSIGN)
+          val parseNamedArgs = atNamedArg
 
           var parsedType =
             if (parseNamedArgs) parseNamedTypeArg()
@@ -99,7 +100,7 @@ trait TypeArgs {
             builder.advanceLexer()
             parsedType =
               if (parseNamedArgs) parseNamedTypeArg()
-              else if (builder.isScala3 && !isPattern && builder.lookAhead(ScalaTokenTypes.tIDENTIFIER, ScalaTokenTypes.tASSIGN)) {
+              else if (atNamedArg) {
                 // In positional mode we still consume the named argument for better recovery.
                 val mixedArgMarker = builder.mark()
                 val parsedNamedTypeArg = parseNamedTypeArg()

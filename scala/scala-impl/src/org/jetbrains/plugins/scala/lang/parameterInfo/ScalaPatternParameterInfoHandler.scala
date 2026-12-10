@@ -183,7 +183,7 @@ class ScalaPatternParameterInfoHandler extends ScalaParameterInfoHandler[ScPatte
                     case fun: ScFunction if fun.parameters.nonEmpty =>
                       val substitutor = r.substitutor
                       val typeParameters = fun.typeParameters
-                      val subst = if (typeParameters.isEmpty) substitutor
+                      val subst = if (typeParameters.isEmpty || constr.typeArgList.nonEmpty) substitutor
                       else {
                         val undefSubst = ScSubstitutor.bind(typeParameters)(UndefinedType(_))
 

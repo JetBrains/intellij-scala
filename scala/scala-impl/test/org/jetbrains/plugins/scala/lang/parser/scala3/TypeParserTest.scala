@@ -1,10 +1,183 @@
 package org.jetbrains.plugins.scala.lang.parser.scala3
 
+import com.intellij.psi.PsiErrorElement
 import org.jetbrains.plugins.scala.ScalaVersion
+import org.jetbrains.plugins.scala.extensions.PsiElementExt
+import org.jetbrains.plugins.scala.lang.psi.api.base.types.ScRefinement
 import org.jetbrains.plugins.scala.project.ScalaFeatures
+import org.junit.Assert.{assertEquals, assertTrue}
 
 class TypeParserTest extends SimpleScala3ParserTestBase {
   override def scalaCodeParsingFeatures: ScalaFeatures = ScalaFeatures.onlyByVersion(ScalaVersion.Latest.Scala_3_Next_RC)
+
+  def testIndentedTypeRefinements(): Unit = checkTree(
+    """type R = AnyRef:
+      |  type Out = AnyRef:
+      |    type Nested = Int
+      |  type Other = String
+      |type S = Either[AnyRef:
+      |  type A = Int, AnyRef:
+      |  type B = Int]
+      |type After = Int
+      |""".stripMargin,
+    """
+      |ScalaFile
+      |  ScTypeAliasDefinition: R
+      |    AnnotationsList
+      |      <empty list>
+      |    Modifiers
+      |      <empty list>
+      |    PsiElement(type)('type')
+      |    PsiWhiteSpace(' ')
+      |    PsiElement(identifier)('R')
+      |    PsiWhiteSpace(' ')
+      |    PsiElement(=)('=')
+      |    PsiWhiteSpace(' ')
+      |    CompoundType: AnyRef:
+      |  type Out = AnyRef:
+      |    type Nested = Int
+      |  type Other = String
+      |      SimpleType: AnyRef
+      |        CodeReferenceElement: AnyRef
+      |          PsiElement(identifier)('AnyRef')
+      |      Refinement
+      |        PsiElement(:)(':')
+      |        PsiWhiteSpace('\n  ')
+      |        ScTypeAliasDefinition: Out
+      |          AnnotationsList
+      |            <empty list>
+      |          Modifiers
+      |            <empty list>
+      |          PsiElement(type)('type')
+      |          PsiWhiteSpace(' ')
+      |          PsiElement(identifier)('Out')
+      |          PsiWhiteSpace(' ')
+      |          PsiElement(=)('=')
+      |          PsiWhiteSpace(' ')
+      |          CompoundType: AnyRef:
+      |    type Nested = Int
+      |            SimpleType: AnyRef
+      |              CodeReferenceElement: AnyRef
+      |                PsiElement(identifier)('AnyRef')
+      |            Refinement
+      |              PsiElement(:)(':')
+      |              PsiWhiteSpace('\n    ')
+      |              ScTypeAliasDefinition: Nested
+      |                AnnotationsList
+      |                  <empty list>
+      |                Modifiers
+      |                  <empty list>
+      |                PsiElement(type)('type')
+      |                PsiWhiteSpace(' ')
+      |                PsiElement(identifier)('Nested')
+      |                PsiWhiteSpace(' ')
+      |                PsiElement(=)('=')
+      |                PsiWhiteSpace(' ')
+      |                SimpleType: Int
+      |                  CodeReferenceElement: Int
+      |                    PsiElement(identifier)('Int')
+      |        PsiWhiteSpace('\n  ')
+      |        ScTypeAliasDefinition: Other
+      |          AnnotationsList
+      |            <empty list>
+      |          Modifiers
+      |            <empty list>
+      |          PsiElement(type)('type')
+      |          PsiWhiteSpace(' ')
+      |          PsiElement(identifier)('Other')
+      |          PsiWhiteSpace(' ')
+      |          PsiElement(=)('=')
+      |          PsiWhiteSpace(' ')
+      |          SimpleType: String
+      |            CodeReferenceElement: String
+      |              PsiElement(identifier)('String')
+      |  PsiWhiteSpace('\n')
+      |  ScTypeAliasDefinition: S
+      |    AnnotationsList
+      |      <empty list>
+      |    Modifiers
+      |      <empty list>
+      |    PsiElement(type)('type')
+      |    PsiWhiteSpace(' ')
+      |    PsiElement(identifier)('S')
+      |    PsiWhiteSpace(' ')
+      |    PsiElement(=)('=')
+      |    PsiWhiteSpace(' ')
+      |    ParametrizedType: Either[AnyRef:
+      |  type A = Int, AnyRef:
+      |  type B = Int]
+      |      SimpleType: Either
+      |        CodeReferenceElement: Either
+      |          PsiElement(identifier)('Either')
+      |      TypeArgumentsList
+      |        PsiElement([)('[')
+      |        TypeArgument
+      |          CompoundType: AnyRef:
+      |  type A = Int
+      |            SimpleType: AnyRef
+      |              CodeReferenceElement: AnyRef
+      |                PsiElement(identifier)('AnyRef')
+      |            Refinement
+      |              PsiElement(:)(':')
+      |              PsiWhiteSpace('\n  ')
+      |              ScTypeAliasDefinition: A
+      |                AnnotationsList
+      |                  <empty list>
+      |                Modifiers
+      |                  <empty list>
+      |                PsiElement(type)('type')
+      |                PsiWhiteSpace(' ')
+      |                PsiElement(identifier)('A')
+      |                PsiWhiteSpace(' ')
+      |                PsiElement(=)('=')
+      |                PsiWhiteSpace(' ')
+      |                SimpleType: Int
+      |                  CodeReferenceElement: Int
+      |                    PsiElement(identifier)('Int')
+      |        PsiElement(,)(',')
+      |        PsiWhiteSpace(' ')
+      |        TypeArgument
+      |          CompoundType: AnyRef:
+      |  type B = Int
+      |            SimpleType: AnyRef
+      |              CodeReferenceElement: AnyRef
+      |                PsiElement(identifier)('AnyRef')
+      |            Refinement
+      |              PsiElement(:)(':')
+      |              PsiWhiteSpace('\n  ')
+      |              ScTypeAliasDefinition: B
+      |                AnnotationsList
+      |                  <empty list>
+      |                Modifiers
+      |                  <empty list>
+      |                PsiElement(type)('type')
+      |                PsiWhiteSpace(' ')
+      |                PsiElement(identifier)('B')
+      |                PsiWhiteSpace(' ')
+      |                PsiElement(=)('=')
+      |                PsiWhiteSpace(' ')
+      |                SimpleType: Int
+      |                  CodeReferenceElement: Int
+      |                    PsiElement(identifier)('Int')
+      |        PsiElement(])(']')
+      |  PsiWhiteSpace('\n')
+      |  ScTypeAliasDefinition: After
+      |    AnnotationsList
+      |      <empty list>
+      |    Modifiers
+      |      <empty list>
+      |    PsiElement(type)('type')
+      |    PsiWhiteSpace(' ')
+      |    PsiElement(identifier)('After')
+      |    PsiWhiteSpace(' ')
+      |    PsiElement(=)('=')
+      |    PsiWhiteSpace(' ')
+      |    SimpleType: Int
+      |      CodeReferenceElement: Int
+      |        PsiElement(identifier)('Int')
+      |  PsiWhiteSpace('\n')
+      |""".stripMargin
+  )
 
   // SCL-21210
   def testHK(): Unit = checkTree(

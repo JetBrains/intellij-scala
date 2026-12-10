@@ -9,6 +9,7 @@ import org.jetbrains.plugins.scala.lang.psi.api.ExtractorMatch
 import org.jetbrains.plugins.scala.lang.psi.api.base.ScStableCodeReference
 import org.jetbrains.plugins.scala.lang.psi.api.base.patterns.ScExtractorPattern.{ArgPatternShape, ArgPatternsMapping, ExtractorTarget}
 import org.jetbrains.plugins.scala.lang.psi.api.base.patterns.ScPattern.{SeqExpectingPattern, isSeqExpectingPattern}
+import org.jetbrains.plugins.scala.lang.psi.api.base.types.ScTypeArgs
 import org.jetbrains.plugins.scala.lang.psi.api.statements.ScFunction.CommonNames
 import org.jetbrains.plugins.scala.lang.psi.api.statements.params.ScParameter
 import org.jetbrains.plugins.scala.lang.psi.api.statements.{ScFunction, ScMacroDefinition}
@@ -30,6 +31,7 @@ import org.jetbrains.plugins.scala.scalaMeta.QuasiquoteInferUtil
  */
 trait ScExtractorPattern extends ScPattern {
   def ref: ScStableCodeReference
+  final def typeArgList: Option[ScTypeArgs] = findChild[ScTypeArgs]
   final def argPatterns: Seq[ScPattern] = subpatterns
   final def argPatternShape: ArgPatternShape = ArgPatternShape.from(argPatterns)
 

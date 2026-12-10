@@ -375,7 +375,8 @@ private class ClassPrinter(isScala3: Boolean, extendsSeparator: String = " ", wi
       case _: ScWildcardPattern => "_"
       case p: ScNamingPattern => p.name + " @ " + textOfPattern(p.named)
       case p: ScLiteralPattern => textOfExpression(p.getLiteral, "")
-      case p: ScStableReferencePattern => p.referenceExpression.map(textOfExpression(_, "")).getOrElse("")
+      case ScStableReferencePattern(ref: ScReferenceExpression) => textOfExpression(ref, "")
+      case p: ScStableReferencePattern => p.getText
       case p: ScTuplePattern => "(" + p.patternList.map(_.patterns.map(textOfPattern).mkString(", ")).getOrElse("") + ")"
       case p @ ScTypedPattern(tpe) => p.name + ": " + textOf(tpe.`type`(), isElement = true)
       case Sc3TypedPattern(pattern, tpe) => textOfPattern(pattern) + ": " + textOf(tpe.`type`(), isElement = true)
