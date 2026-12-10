@@ -73,8 +73,10 @@ class BspProjectTaskRunner(arguments: Option[CustomTaskArguments]) extends Proje
         .map(id => (id, ! task.isIncrementalBuild))
     }
 
-    val targets = targetsAndRebuild.map(_._1)
-    val targetsToClean = targetsAndRebuild.filter(_._2).map(_._1)
+    // The module of shared sources has the targets of all modules that use these sources, so a target can be in the list
+    // more than once. sbt 1.x answers "not cleaned" when the clean request has a target more than once, so the rebuild stops (SCL-20943).
+    val targets = targetsAndRebuild.map(_._1).distinct
+    val targetsToClean = targetsAndRebuild.filter(_._2).map(_._1).distinct
 
     // Asked to build modules, but no target found for any: running it would complete as a success that built nothing.
     if (validTasks.nonEmpty && targets.isEmpty) {

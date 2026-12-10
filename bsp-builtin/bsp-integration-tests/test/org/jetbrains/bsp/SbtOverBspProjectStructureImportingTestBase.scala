@@ -11,10 +11,8 @@ import org.jetbrains.sbt.project.{ExactMatch, ProjectStructureMatcher, RequiresJ
 import java.nio.file.Files
 import scala.util.Try
 
-abstract class SbtOverBspProjectStructureImportingTestBase
-  extends SbtOverBspExternalSystemImportingTestCase
-    with ProjectStructureMatcher
-    with ExactMatch {
+/** Imports a temporary copy of an sbt project from the shared test fixtures over BSP. */
+abstract class SbtOverBspProjectImportingTestBase extends SbtOverBspExternalSystemImportingTestCase {
 
   override protected def getTestDataProjectPath: String =
     s"${TestUtils.getTestDataPath}/sbt/projects/${getTestName(true)}"
@@ -23,9 +21,6 @@ abstract class SbtOverBspProjectStructureImportingTestBase
 
   override protected def getTestProjectCopyOptions: ScalaExternalSystemImportingTestBase.TestProjectCopyOptions =
     super.getTestProjectCopyOptions.copy(copyToTemporaryDir = true)
-
-  protected implicit lazy val defaultCompareContext: ProjectStructureComparisonContext =
-    ProjectStructureComparisonContext.Implicit.default(using getMyProject)
 
   /**
    * Injects sbt version into the test project. If `$SBT_VERSION$` placeholder exists in
@@ -50,6 +45,15 @@ abstract class SbtOverBspProjectStructureImportingTestBase
       else
         createPropertiesFile()
     }
+}
+
+abstract class SbtOverBspProjectStructureImportingTestBase
+  extends SbtOverBspProjectImportingTestBase
+    with ProjectStructureMatcher
+    with ExactMatch {
+
+  protected implicit lazy val defaultCompareContext: ProjectStructureComparisonContext =
+    ProjectStructureComparisonContext.Implicit.default(using getMyProject)
 
   /**
    * This test captures the current state of java language level and target bytecode level
