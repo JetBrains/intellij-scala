@@ -1,7 +1,7 @@
 package org.jetbrains.plugins.scala.lang.typeInference
 
 import org.jetbrains.plugins.scala.extensions.PsiNamedElementExt
-import org.jetbrains.plugins.scala.lang.typeInference.ArrayTypeConstructorInferenceTest.FirstsDefinition
+import org.jetbrains.plugins.scala.lang.typeInference.ArrayTypeConstructorInferenceTest.{FirstsDefinition, SortedSetHierarchy}
 import org.jetbrains.plugins.scala.{LatestScalaVersions, ScalaVersion}
 
 /**
@@ -122,6 +122,20 @@ object ArrayTypeConstructorInferenceTest {
   /** A type constructor bounded by `IterableOps`, which `Array` doesn't conform to, see SCL-24986 */
   val FirstsDefinition: String =
     "def firsts[S[X] <: scala.collection.IterableOps[X, S, S[X]], A](xs: S[A]): S[A] = xs"
+
+  /** The classes of dotty's i3965, the type constructors of which aren't instances of the self-referential bounds */
+  val SortedSetHierarchy: String =
+    """trait Iterable[+A] extends IterableOps[A, Iterable, Iterable[A]]
+      |trait IterableOps[+A, +CCop[_], +C]
+      |
+      |trait SortedSet[A] extends Iterable[A] with SortedSetOps[A, SortedSet, SortedSet[A]]
+      |
+      |trait SortedSetOps[A, +CCss[X] <: SortedSet[X], +C <: SortedSetOps[A, CCss, C]]
+      |
+      |class TreeSet[A]
+      |  extends SortedSet[A]
+      |    with SortedSetOps[A, TreeSet, TreeSet[A]]
+      |""".stripMargin
 }
 
 class ArrayTypeConstructorInferenceTest_Scala2 extends ArrayTypeConstructorInferenceTest {
@@ -233,6 +247,58 @@ class ArrayTypeConstructorInferenceTest_Scala3 extends ArrayTypeConstructorInfer
        |  val r = ${START}new MySeqOps(array).pairs2$END
        |}
        |//mutable.ArraySeq[(String, String)]
+       |""".stripMargin
+  )
+
+  // Neither `TreeSet` nor `SortedSet` is an instance of `CCos[X] <: IterableOps[X, CCos, _]`, as their `CCop` is
+  // `Iterable`, which is, as in the compiler
+  def testSupertypeInstanceOfSelfReferentialBound(): Unit = doTest(
+    s"""$SortedSetHierarchy
+       |object Test {
+       |  def optionSequence1[CCos[X] <: IterableOps[X, CCos, _], A](xs: CCos[Option[A]]): Option[CCos[A]] = ???
+       |
+       |  def test(xs2: TreeSet[Option[String]]) = ${START}optionSequence1(xs2)$END
+       |}
+       |//Option[Iterable[String]]
+       |""".stripMargin
+  )
+
+  // The supertypes of an abstract type constructor are those of its bound, so `CCos = Iterable`, as in the compiler
+  def testAbstractTypeConstructorWithSupertypeInstanceOfSelfReferentialBound(): Unit = doTest(
+    s"""$SortedSetHierarchy
+       |object Test {
+       |  def optionSequence1[CCos[X] <: IterableOps[X, CCos, _], A](xs: CCos[Option[A]]): Option[CCos[A]] = ???
+       |
+       |  def test[CC[X] <: SortedSet[X] with SortedSetOps[X, CC, CC[X]], A](xs: CC[Option[A]]) = ${START}optionSequence1(xs)$END
+       |}
+       |//Option[Iterable[A]]
+       |""".stripMargin
+  )
+
+  // The bounds are illegal, "illegal cyclic type reference", so `CCos` isn't inferred, but the supertypes of `F` and `G`,
+  // those of their bounds, are tried only once
+  def testAbstractTypeConstructorWithCyclicBounds(): Unit = doTest(
+    s"""$SortedSetHierarchy
+       |object Test {
+       |  def optionSequence1[CCos[X] <: IterableOps[X, CCos, _], A](xs: CCos[Option[A]]): Option[CCos[A]] = ???
+       |
+       |  def test[F[X] <: G[X], G[X] <: F[X]](xs: F[Option[Int]]) = ${START}optionSequence1(xs)$END
+       |}
+       |//Option[Nothing]
+       |""".stripMargin
+  )
+
+  // dotty's i3965: the second alternative is as specific as the first one, as its `CC` gives `CCos = Iterable`, see
+  // above, but not vice versa, so it is chosen, `optionSequence1[TreeSet, String]`, as in the compiler
+  def testOverloadsWithSelfReferentialBounds(): Unit = doTest(
+    s"""$SortedSetHierarchy
+       |class Test {
+       |  def optionSequence1[CCos[X] <: IterableOps[X, CCos, _], A](xs: CCos[Option[A]]): Option[CCos[A]] = ???
+       |  def optionSequence1[CC[X] <: SortedSet[X] with SortedSetOps[X, CC, CC[X]], A : Ordering](xs: CC[Option[A]]): Option[CC[A]] = ???
+       |
+       |  def test(xs2: TreeSet[Option[String]]) = ${START}optionSequence1(xs2)$END
+       |}
+       |//Option[TreeSet[String]]
        |""".stripMargin
   )
 

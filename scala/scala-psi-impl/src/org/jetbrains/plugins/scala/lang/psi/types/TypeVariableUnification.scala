@@ -1,6 +1,6 @@
 package org.jetbrains.plugins.scala.lang.psi.types
 
-import com.intellij.psi.PsiClass
+import com.intellij.psi.{PsiClass, PsiTypeParameter}
 import org.jetbrains.plugins.scala.extensions.PsiClassExt
 import org.jetbrains.plugins.scala.lang.psi.api.statements.params.TypeParamIdOwner
 import org.jetbrains.plugins.scala.lang.psi.types.ScalaConformance._
@@ -87,6 +87,7 @@ trait TypeVariableUnification { self: ScalaConformance & ProjectContextOwner =>
     // `ofRef[X] <: IterableOps[X, ofRef, ofRef[X]]` doesn't hold, as the `CC` of `ofRef` is `ArraySeq`, but to `ArraySeq`
     // by the supertypes of `ofRef[String]`, as in the compiler. Such a bound is a type lambda in terms of the type
     // parameters of the type variable, e.g. `[X] IterableOps[X, S, S[X]]`, see `extractBound` in `ScTypeParamImpl`.
+    // So is an abstract type constructor, the supertypes of which are those of its bound, see `tryUnifyParent`.
     def violatesSelfReferentialBound: Boolean = tvDes.upperType match {
       case ScTypePolymorphicType(body, _) if body.hasRecursiveTypeParameters(Set(tvDes.typeParamId)) =>
         val instantiated = ScSubstitutor.bind(Seq(tvDes))(_ => des)(body)
@@ -187,22 +188,37 @@ trait TypeVariableUnification { self: ScalaConformance & ProjectContextOwner =>
 
     var unificationConstraints: ConstraintsResult = ConstraintsResult.Left
 
+    def traverse(tpe: ScType): ConstraintsResult = {
+      traverseSuperTypes(tpe, (tp, _, _) =>
+          tp match {
+            case ptpe: ParameterizedType =>
+              val tryUnify = unifyTypeVariable(hkTv, ptpe, constraints, boundKind, visited, checkWeak)
+              tryUnify match {
+                case UnificationResult.TypeParameterBoundViolated =>
+                  unificationConstraints = ConstraintsResult.Left; Stop
+                case UnificationResult.Failure => ProcessParents
+                case UnificationResult.Success(unified) => unificationConstraints = unified; Stop
+              }
+            case _ => ProcessParents
+          }
+      )
+      unificationConstraints
+    }
+
     boundKind match {
+      // The supertypes of an applied abstract type constructor are those of its bound, as in the base type sequence
+      // in scalac and in `compareAppliedType1` in dotty's `TypeComparer`, e.g. `Iterable` of `CC[Option[A]]` for
+      // `CC[X] <: SortedSet[X] with SortedSetOps[X, CC, CC[X]]`, which isn't an instance of `S[X] <: IterableOps[X, S, _]`
+      // itself, while `Iterable` is (i3965). The type constructors, which are visited so, guard against cyclic bounds,
+      // e.g. `F[X] <: G[X], G[X] <: F[X]`, which are illegal.
       case Bound.Lower =>
-        traverseSuperTypes(tpe, (tp, _, _) =>
-            tp match {
-              case ptpe: ParameterizedType =>
-                val tryUnify = unifyTypeVariable(hkTv, ptpe, constraints, boundKind, visited, checkWeak)
-                tryUnify match {
-                  case UnificationResult.TypeParameterBoundViolated =>
-                    unificationConstraints = ConstraintsResult.Left; Stop
-                  case UnificationResult.Failure => ProcessParents
-                  case UnificationResult.Success(unified) => unificationConstraints = unified; Stop
-                }
-              case _ => ProcessParents
-            }
-        )
-        unificationConstraints
+        appliedUpperBound(tpe) match {
+          case Some((typeConstructor, _)) if visited.contains(typeConstructor) => ConstraintsResult.Left
+          case Some((typeConstructor, upper: ParameterizedType)) =>
+            unifyHK(hkTv, upper, constraints, boundKind, visited + typeConstructor, checkWeak)
+          case Some((_, upper)) => traverse(upper)
+          case None             => traverse(tpe)
+        }
       case Bound.Upper | Bound.Equivalence => unificationConstraints
     }
   }
@@ -250,6 +266,29 @@ object TypeVariableUnification {
 
     upper.extractClass.filter { cls =>
       cls.qualifiedName != "scala.Any" && cls.qualifiedName != "java.lang.Object"
+    }
+  }
+
+  /**
+   * The upper bound of the abstract type constructor of `tpe`, applied to the type arguments of `tpe`, unless it is
+   * `Any`, e.g. `SortedSet[Option[A]] with SortedSetOps[Option[A], CC, CC[Option[A]]]` for `CC[Option[A]]` with
+   * `CC[X] <: SortedSet[X] with SortedSetOps[X, CC, CC[X]]`, the bound of which is `[X] SortedSet[X] with ...`,
+   * together with the type parameter `CC`.
+   */
+  private def appliedUpperBound(tpe: ParameterizedType)(implicit context: Context): Option[(PsiTypeParameter, ScType)] = {
+    val typeParameter = tpe.designator match {
+      case tpt: TypeParameterType   => Some(tpt.typeParameter)
+      case ScAbstractType(tp, _, _) => Some(tp)
+      case _                        => None
+    }
+
+    typeParameter.filterNot(_.upperType.isAny).map { tp =>
+      val applied = tp.upperType match {
+        case ScTypePolymorphicType(body, typeParams) => ScSubstitutor.bind(typeParams, tpe.typeArguments)(body)
+        case typeConstructor                        => ScParameterizedType(typeConstructor, tpe.typeArguments)
+      }
+
+      (tp.psiTypeParameter, applied)
     }
   }
 
