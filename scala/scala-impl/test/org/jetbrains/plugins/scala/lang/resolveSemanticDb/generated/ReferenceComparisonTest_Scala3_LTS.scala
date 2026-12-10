@@ -3158,7 +3158,7 @@ final class ReferenceComparisonTest_Scala3_LTS_Part31 extends ReferenceCompariso
   def test_t13127(): Unit = doTest("t13127", true)
   def test_t16827(): Unit = doTest("t16827", true)
   def test_t112606A(): Unit = doTest("t112606A", true)
-  def test_tagging(): Unit = doTest("tagging", false) // #opaque
+  def test_tagging(): Unit = doTest("tagging", true) // #opaque
   def test_tailcall(): Unit = doTest("tailcall", true)
   def test_tailrec_super(): Unit = doTest("tailrec-super", true)
   def test_tangledCompanion(): Unit = doTest("tangledCompanion", true)
