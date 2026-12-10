@@ -11,7 +11,7 @@ import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.TextRange
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.psi.{PsiDocumentManager, PsiElement, PsiFile, PsiManager}
-import com.intellij.util.concurrency.annotations.{RequiresBackgroundThread, RequiresReadLock}
+import com.intellij.util.concurrency.annotations.{RequiresBackgroundThread, RequiresEdt, RequiresReadLock}
 import org.jetbrains.jps.incremental.scala.Client.PosInfo
 import org.jetbrains.plugins.scala.compiler.highlighting.core.CompilerGeneratedStateManager
 import org.jetbrains.plugins.scala.compiler.highlighting.events.HighlightingPhaseEvents.CompilationDurationEvent.HighlightingPhaseID
@@ -218,10 +218,16 @@ private[highlighting] final class ExternalHighlightersService(project: Project) 
   def eraseAllHighlightings(): Unit = {
     updater.eraseAllHighlightings()
   }
-  def eraseHighlightings(editor: Editor): Unit = {
+
+  /** Removes the compiler highlighters from the editor. Must be called on the EDT. */
+  @RequiresEdt
+  def eraseEditorHighlightings(editor: Editor): Unit =
     updater.eraseEditorHighlightings(editor)
-    updater.clearWolfProblems(editor.getVirtualFile, this)
-  }
+
+  /** Clears the problems the compiler reported for the file to the Wolf. Must not be called on the EDT. */
+  @RequiresBackgroundThread
+  def clearWolfProblems(file: VirtualFile): Unit =
+    updater.clearWolfProblems(file, this)
 
   @RequiresReadLock
   private def filterFilesToHighlightBasedOnFileLevel(files: Set[VirtualFile]): Set[VirtualFile] = {
