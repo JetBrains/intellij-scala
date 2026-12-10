@@ -3,7 +3,8 @@ package org.jetbrains.plugins.scala.lang.parser.scala3
 import com.intellij.psi.PsiErrorElement
 import org.jetbrains.plugins.scala.ScalaVersion
 import org.jetbrains.plugins.scala.extensions.PsiElementExt
-import org.jetbrains.plugins.scala.lang.psi.api.base.patterns.{ScNamedConstructorArgPattern, ScSeqWildcardPattern}
+import org.jetbrains.plugins.scala.lang.psi.api.base.patterns.{ScNamedConstructorArgPattern, ScSeqWildcardPattern, ScStableReferencePattern}
+import org.jetbrains.plugins.scala.lang.psi.api.expr.ScThisReference
 import org.jetbrains.plugins.scala.project.ScalaFeatures
 import org.junit.Assert.{assertEquals, assertTrue}
 
@@ -107,6 +108,195 @@ class PatternParserTest extends SimpleScala3ParserTestBase {
       |            PsiElement(integer)('0')
       |    PsiWhiteSpace('\n')
       |    PsiElement(})('}')
+      |""".stripMargin
+  )
+
+  def testThisAsStablePattern(): Unit = checkTree(
+    """
+      |class C {
+      |  def self(x: C) = x match { case this => true; case _ => false }
+      |  class Nested {
+      |    def outer(x: C) = x match { case C.this => true; case _ => false }
+      |  }
+      |}
+      |""".stripMargin,
+    """ScalaFile
+      |  PsiWhiteSpace('\n')
+      |  ScClass: C
+      |    AnnotationsList
+      |      <empty list>
+      |    Modifiers
+      |      <empty list>
+      |    PsiElement(class)('class')
+      |    PsiWhiteSpace(' ')
+      |    PsiElement(identifier)('C')
+      |    PrimaryConstructor
+      |      AnnotationsList
+      |        <empty list>
+      |      Modifiers
+      |        <empty list>
+      |      Parameters
+      |        <empty list>
+      |    PsiWhiteSpace(' ')
+      |    ExtendsBlock
+      |      ScTemplateBody
+      |        PsiElement({)('{')
+      |        PsiWhiteSpace('\n  ')
+      |        ScFunctionDefinition: self
+      |          AnnotationsList
+      |            <empty list>
+      |          Modifiers
+      |            <empty list>
+      |          PsiElement(def)('def')
+      |          PsiWhiteSpace(' ')
+      |          PsiElement(identifier)('self')
+      |          Parameters
+      |            ParametersClause
+      |              PsiElement(()('(')
+      |              Parameter: x
+      |                AnnotationsList
+      |                  <empty list>
+      |                Modifiers
+      |                  <empty list>
+      |                PsiElement(identifier)('x')
+      |                PsiElement(:)(':')
+      |                PsiWhiteSpace(' ')
+      |                ParameterType
+      |                  SimpleType: C
+      |                    CodeReferenceElement: C
+      |                      PsiElement(identifier)('C')
+      |              PsiElement())(')')
+      |          PsiWhiteSpace(' ')
+      |          PsiElement(=)('=')
+      |          PsiWhiteSpace(' ')
+      |          MatchStatement
+      |            ReferenceExpression: x
+      |              PsiElement(identifier)('x')
+      |            PsiWhiteSpace(' ')
+      |            PsiElement(match)('match')
+      |            PsiWhiteSpace(' ')
+      |            PsiElement({)('{')
+      |            PsiWhiteSpace(' ')
+      |            CaseClauses
+      |              CaseClause
+      |                PsiElement(case)('case')
+      |                PsiWhiteSpace(' ')
+      |                StableElementPattern
+      |                  ThisReference
+      |                    PsiElement(this)('this')
+      |                PsiWhiteSpace(' ')
+      |                PsiElement(=>)('=>')
+      |                PsiWhiteSpace(' ')
+      |                BlockOfExpressions
+      |                  BooleanLiteral
+      |                    PsiElement(true)('true')
+      |                  PsiElement(;)(';')
+      |              PsiWhiteSpace(' ')
+      |              CaseClause
+      |                PsiElement(case)('case')
+      |                PsiWhiteSpace(' ')
+      |                WildcardPattern
+      |                  PsiElement(_)('_')
+      |                PsiWhiteSpace(' ')
+      |                PsiElement(=>)('=>')
+      |                PsiWhiteSpace(' ')
+      |                BlockOfExpressions
+      |                  BooleanLiteral
+      |                    PsiElement(false)('false')
+      |            PsiWhiteSpace(' ')
+      |            PsiElement(})('}')
+      |        PsiWhiteSpace('\n  ')
+      |        ScClass: Nested
+      |          AnnotationsList
+      |            <empty list>
+      |          Modifiers
+      |            <empty list>
+      |          PsiElement(class)('class')
+      |          PsiWhiteSpace(' ')
+      |          PsiElement(identifier)('Nested')
+      |          PrimaryConstructor
+      |            AnnotationsList
+      |              <empty list>
+      |            Modifiers
+      |              <empty list>
+      |            Parameters
+      |              <empty list>
+      |          PsiWhiteSpace(' ')
+      |          ExtendsBlock
+      |            ScTemplateBody
+      |              PsiElement({)('{')
+      |              PsiWhiteSpace('\n    ')
+      |              ScFunctionDefinition: outer
+      |                AnnotationsList
+      |                  <empty list>
+      |                Modifiers
+      |                  <empty list>
+      |                PsiElement(def)('def')
+      |                PsiWhiteSpace(' ')
+      |                PsiElement(identifier)('outer')
+      |                Parameters
+      |                  ParametersClause
+      |                    PsiElement(()('(')
+      |                    Parameter: x
+      |                      AnnotationsList
+      |                        <empty list>
+      |                      Modifiers
+      |                        <empty list>
+      |                      PsiElement(identifier)('x')
+      |                      PsiElement(:)(':')
+      |                      PsiWhiteSpace(' ')
+      |                      ParameterType
+      |                        SimpleType: C
+      |                          CodeReferenceElement: C
+      |                            PsiElement(identifier)('C')
+      |                    PsiElement())(')')
+      |                PsiWhiteSpace(' ')
+      |                PsiElement(=)('=')
+      |                PsiWhiteSpace(' ')
+      |                MatchStatement
+      |                  ReferenceExpression: x
+      |                    PsiElement(identifier)('x')
+      |                  PsiWhiteSpace(' ')
+      |                  PsiElement(match)('match')
+      |                  PsiWhiteSpace(' ')
+      |                  PsiElement({)('{')
+      |                  PsiWhiteSpace(' ')
+      |                  CaseClauses
+      |                    CaseClause
+      |                      PsiElement(case)('case')
+      |                      PsiWhiteSpace(' ')
+      |                      StableElementPattern
+      |                        ThisReference
+      |                          CodeReferenceElement: C
+      |                            PsiElement(identifier)('C')
+      |                          PsiElement(.)('.')
+      |                          PsiElement(this)('this')
+      |                      PsiWhiteSpace(' ')
+      |                      PsiElement(=>)('=>')
+      |                      PsiWhiteSpace(' ')
+      |                      BlockOfExpressions
+      |                        BooleanLiteral
+      |                          PsiElement(true)('true')
+      |                        PsiElement(;)(';')
+      |                    PsiWhiteSpace(' ')
+      |                    CaseClause
+      |                      PsiElement(case)('case')
+      |                      PsiWhiteSpace(' ')
+      |                      WildcardPattern
+      |                        PsiElement(_)('_')
+      |                      PsiWhiteSpace(' ')
+      |                      PsiElement(=>)('=>')
+      |                      PsiWhiteSpace(' ')
+      |                      BlockOfExpressions
+      |                        BooleanLiteral
+      |                          PsiElement(false)('false')
+      |                  PsiWhiteSpace(' ')
+      |                  PsiElement(})('}')
+      |              PsiWhiteSpace('\n  ')
+      |              PsiElement(})('}')
+      |        PsiWhiteSpace('\n')
+      |        PsiElement(})('}')
+      |  PsiWhiteSpace('\n')
       |""".stripMargin
   )
 

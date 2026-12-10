@@ -11,7 +11,7 @@ import org.jetbrains.plugins.scala.lang.psi.api.base.ScStableCodeReference
 import org.jetbrains.plugins.scala.lang.psi.api.base.patterns.ScExtractorPattern.ExtractorTarget
 import org.jetbrains.plugins.scala.lang.psi.api.base.patterns._
 import org.jetbrains.plugins.scala.lang.psi.api.base.types.{ScCompoundTypeElement, ScInfixTypeElement, ScTypeArgument, ScTypeElementExt}
-import org.jetbrains.plugins.scala.lang.psi.api.expr.{ScBlockStatement, ScExpression, ScGenerator}
+import org.jetbrains.plugins.scala.lang.psi.api.expr.{ScBlockStatement, ScExpression, ScGenerator, ScReferenceExpression}
 import org.jetbrains.plugins.scala.lang.psi.api.statements.params.ScClassParameter
 import org.jetbrains.plugins.scala.lang.psi.api.statements.{ScFunction, ScValueOrVariableDefinition, ScVariable}
 import org.jetbrains.plugins.scala.lang.psi.types.ComparingUtil.{isNeverSubClass, isNeverSubType}
@@ -110,7 +110,7 @@ object ScPatternAnnotator extends ElementAnnotator[ScPattern] {
     object StableIdResolvesToVar {
 
       def unapply(stable: ScStableReferencePattern): Boolean = stable match {
-        case ScStableReferencePattern(ResolvesTo(inNameContext(context))) =>
+        case ScStableReferencePattern(ScReferenceExpression(inNameContext(context))) =>
           context match {
             case param: ScClassParameter => param.isVar
             case _: ScVariable => true

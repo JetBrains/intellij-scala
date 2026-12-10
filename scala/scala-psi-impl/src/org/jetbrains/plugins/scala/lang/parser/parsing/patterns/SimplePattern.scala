@@ -5,7 +5,7 @@ import org.jetbrains.plugins.scala.lang.lexer.{ScalaTokenType, ScalaTokenTypes}
 import org.jetbrains.plugins.scala.lang.parser.parsing.ParsingRule
 import org.jetbrains.plugins.scala.lang.parser.parsing.builder.ScalaPsiBuilder
 import org.jetbrains.plugins.scala.lang.parser.parsing.expressions.{Literal, Quoted}
-import org.jetbrains.plugins.scala.lang.parser.parsing.types.{CompoundType, StableId, TypeArgs}
+import org.jetbrains.plugins.scala.lang.parser.parsing.types.{CompoundType, Path, StableId, TypeArgs}
 import org.jetbrains.plugins.scala.lang.parser.parsing.xml.pattern.XmlPattern
 import org.jetbrains.plugins.scala.lang.parser.util.ParserUtils
 import org.jetbrains.plugins.scala.lang.parser.{ErrMsg, PsiBuilderExt, ScalaElementType, ScalaParserBundle}
@@ -154,7 +154,10 @@ object SimplePattern extends ParsingRule {
     }
 
     val refMarker = builder.mark()
-    if (!StableId(ScalaElementType.REFERENCE_EXPRESSION)) {
+    val parsedRef =
+      if (builder.isScala3) Path(ScalaElementType.REFERENCE_EXPRESSION)
+      else StableId(ScalaElementType.REFERENCE_EXPRESSION)
+    if (!parsedRef) {
       simplePatternMarker.rollbackTo()
       false
     } else if (startsExtractorArguments(builder.getTokenType)) {

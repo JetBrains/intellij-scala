@@ -174,7 +174,6 @@ trait TreeAdapter {
     def arg(pt: patterns.ScPattern): m.Pat = pt match {
       case _: ScSeqWildcardPattern       =>  SeqWildcard()
       case _: ScWildcardPattern   =>  Wildcard()
-      case ScStableReferencePattern(reference) => toTermName(reference)
       case t: ScPattern           => pattern(t)
     }
     pt match {
@@ -188,7 +187,7 @@ trait TreeAdapter {
       case _: ScWildcardPattern   =>  Wildcard()
       case t: ScCompositePattern  =>  compose(t.subpatterns.toList)
       case t: ScInfixPattern      =>  ExtractInfix(pattern(t.left), toTermName(t.operation), t.rightOption.map(pt => List(pattern(pt))).getOrElse(Nil))
-      case ScStableReferencePattern(reference) => toTermName(reference)
+      case ScStableReferencePattern(reference: ScReferenceExpression) => toTermName(reference)
       case t: ScPattern => t ?!
     }
   }

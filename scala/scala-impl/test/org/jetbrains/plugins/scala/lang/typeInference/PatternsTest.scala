@@ -110,6 +110,15 @@ class PatternsTest extends TypeInferenceTestBase {
 class PatternsTest_Scala3 extends TypeInferenceTestBase {
   override protected def supportedIn(version: ScalaVersion): Boolean = version.isScala3
 
+  def testThisPatternBindings(): Unit = checkTextHasNoErrors(
+    """class C {
+      |  def self(x: Any): this.type = x match { case s @ this => s }
+      |  class Nested {
+      |    def outer(x: Any): C.this.type = x match { case c @ C.this => c }
+      |  }
+      |}""".stripMargin
+  )
+
   def testUnapplyWithUsing(): Unit = doTest(
     s"""
        |object Test {
