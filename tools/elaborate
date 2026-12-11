@@ -34,7 +34,7 @@ jbr="$(grep -oP '<option name="ALTERNATIVE_JRE_PATH" value="\K[^"]*' "$idea/runC
 
 java="$jbr/bin/java"
 
-echo 'Starting...'
+echo 'Initializing...'
 {
     # Print stderr only on error
     stderr="$("$java" \
@@ -43,5 +43,4 @@ echo 'Starting...'
                 org.junit.runner.JUnitCore \
                 org.jetbrains.plugins.scala.semantic.ElaborateCommand \
                 2>&1 1>&3)" || printf '%s\n' "$stderr" >&2
-} 3>&1
-
+} 3>&1 | sed -u '/^JUnit version/d; /^Test log file:/d; s/^\.//; /^Time:/d; /OK (1 test)/d; /^$/d'
