@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+#
+# Elaborates a given Scala source file, SCL-26370
+#
+# Usage: elaborate <Example.scala>
+#
+# Given Example.scala, generates:
+#   Example-compiler.scala
+#   Example-plugin.scala
+#   Example.diff
+#
+# See: sbt elaborate, ElaborateCodeAction
+
+set -euo pipefail
+
+[[ $# == 1 ]] || { echo "Usage: elaborate <Example.scala>" >&2; exit 1; }
+
+[[ -e "$1" ]] || { echo "Error: $1 not found" >&2; exit 1; }
+
+idea="$(realpath -- "${BASE_DIR:-"$(dirname -- "$0")"/..}"/.idea)"
+
+ensure_exists() {
+    [[ -e "$1" ]] || { echo "Error: $1 not found" >&2; exit 1; }
+}
+
+for f in "$idea" "$idea/runConfigurations/_template__of_JUnit.xml" "$idea/runConfigurations/junit_template_argfile.txt"; do
+    ensure_exists "$f"
+done
+
+jbr="$(grep -oP '<option name="ALTERNATIVE_JRE_PATH" value="\K[^"]*' "$idea/runConfigurations/_template__of_JUnit.xml" || true)"
+
+[[ -n "$jbr" ]] || { echo "Error: Cannot read JBR path from $idea/runConfigurations/_template__of_JUnit.xml" >&2; exit 1; }
+[[ -e "$jbr" ]] || { echo "Error: JBR not found: $jbr" >&2; exit 1; }
+
+java="$jbr/bin/java"
+
+echo 'Starting...'
+{
+    # Print stderr only on error
+    stderr="$("$java" \
+                "@$idea/runConfigurations/junit_template_argfile.txt" \
+                -Dsource.file="$1" \
+                org.junit.runner.JUnitCore \
+                org.jetbrains.plugins.scala.semantic.ElaborateCommand \
+                2>&1 1>&3)" || printf '%s\n' "$stderr" >&2
+} 3>&1
+

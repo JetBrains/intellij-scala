@@ -1,7 +1,9 @@
 package org.jetbrains.plugins.scala.semantic
 
 import dotty.tools.dotc
+import dotty.tools.dotc.Compiler
 import dotty.tools.dotc.ast.Positioned
+import dotty.tools.dotc.config.ScalaSettings
 import dotty.tools.dotc.core.*
 import dotty.tools.dotc.core.Comments.{ContextDoc, ContextDocstrings}
 import dotty.tools.dotc.core.Contexts.*
@@ -10,6 +12,7 @@ import dotty.tools.dotc.core.Scopes.newScope
 import dotty.tools.dotc.decompiler.PartialTASTYDecompiler
 import dotty.tools.dotc.quoted.MacroExpansion
 import dotty.tools.dotc.reporting.*
+import dotty.tools.dotc.transform.Pickler
 import dotty.tools.io.{AbstractFile, VirtualFile}
 
 import java.io.File
@@ -23,11 +26,15 @@ import scala.quoted.runtime.impl.printers.SyntaxHighlight
  *
  * Implements org.jetbrains.plugins.scala.semantic.Decompiler
  */
-class DecompilerImpl(classpath: Array[String]) extends dotc.Driver {
+class DecompilerImpl(classpath: Array[String], fromTasty: Boolean) extends dotc.Driver {
   private val myInitCtx: Context = {
     val rootCtx = initCtx.fresh.addMode(Mode.Interactive | Mode.ReadPositions)
-    rootCtx.setSetting(rootCtx.settings.fromTasty, true)
     rootCtx.setSetting(rootCtx.settings.classpath, classpath.mkString(File.pathSeparator))
+    if (fromTasty) {
+      rootCtx.setSetting(rootCtx.settings.fromTasty, true)
+    } else {
+      rootCtx.setSetting(ScalaSettings.YstopBefore, List(Pickler.name))
+    }
     val ctx = setup(rootCtx)
     ctx.initialize()(using ctx)
     ctx
@@ -50,7 +57,7 @@ class DecompilerImpl(classpath: Array[String]) extends dotc.Driver {
     }
   }
 
-  private val decompiler = new PartialTASTYDecompiler()
+  private val decompiler = if (fromTasty) new PartialTASTYDecompiler() else new Compiler()
 
   // Implements.jetbrains.plugins.scala.semantic.Decompiler.decompile
   def decompile(fileName: String, contents: Seq[Byte]): String =

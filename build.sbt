@@ -1532,6 +1532,29 @@ lazy val runtimeDependencies = project.in(file("target/tools/runtime-dependencie
   )
   .settings(compilationCacheSettings)
 
+/**
+ * Elaborates a given Scala source file, SCL-26370
+ *
+ * Usage: elaborate Example.scala
+ *
+ * Given Example.scala, generates:
+ *   Example-compiler.scala
+ *   Example-plugin.scala
+ *   Example.diff
+ *
+ * @see tools/elaborate, ElaborateCodeAction
+ */
+Global / commands += Command.args("elaborate", "Usage: elaborate <Example.scala>") { (state, args) =>
+  args match {
+    case Seq(sourceFile) =>
+      val state2 = Project.extract(state).appendWithSession(Seq(Test / javaOptions += s"-Dsource.file=$sourceFile"), state)
+      "testOnly org.jetbrains.plugins.scala.semantic.ElaborateCommand" :: state2
+    case _ =>
+      state.log.error("Usage: elaborate <Example.scala>")
+      state.fail
+  }
+}
+
 //lazy val jmhBenchmarks =
 //  newProject("benchmarks", file("scala/benchmarks"))
 //    .dependsOn(scalaImpl % "test->test")
