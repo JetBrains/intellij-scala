@@ -7,17 +7,24 @@ import org.jetbrains.annotations.{ApiStatus, TestOnly}
 /**
  * The [[ScalaFeatures]] that apply to a file, for lexing, parsing and highlighting.
  *
- * They come from the project model (the file's module and what the project model stores on its directory), which is
- * backend data, so the language layer only knows this interface. Without an implementation (e.g. on a frontend) there
- * are no file features, and callers fall back to the features of the file's language.
+ * They come from the project model (the file's module, or what the project model stores for the file's location),
+ * which is backend data, so the language layer only knows this interface. Without an implementation (e.g. on a
+ * frontend) there are no file features, and callers fall back to the features of the file's language.
  */
 @ApiStatus.Internal
 trait ScalaFileFeatures {
-  /** The features of the file's module, if it belongs to a Scala module */
-  def moduleFeatures(file: PsiFile): Option[ScalaFeatures]
+  /**
+   * For lexing and parsing: the features of the file's module, or else those stored for the file's location
+   * (e.g. for library sources, see `ScalaFeaturePusher`)
+   */
+  def features(file: PsiFile): Option[ScalaFeatures]
 
-  /** The features of the file/directory; cheaper than [[moduleFeatures]] */
-  def fileFeatures(file: PsiFile): Option[ScalaFeatures]
+  /**
+   * For PSI (resolve, types, synthetic elements): the features of the file's module only.
+   * The features stored for a location are meant for parsing sources, e.g. they enable capture checking for the
+   * sources of any Scala 3 library, so they don't apply here.
+   */
+  def moduleFeatures(file: PsiFile): Option[ScalaFeatures]
 }
 
 object ScalaFileFeatures {
@@ -34,8 +41,8 @@ object ScalaFileFeatures {
     }
 
   private object NoFileFeatures extends ScalaFileFeatures {
-    override def moduleFeatures(file: PsiFile): Option[ScalaFeatures] = None
+    override def features(file: PsiFile): Option[ScalaFeatures] = None
 
-    override def fileFeatures(file: PsiFile): Option[ScalaFeatures] = None
+    override def moduleFeatures(file: PsiFile): Option[ScalaFeatures] = None
   }
 }

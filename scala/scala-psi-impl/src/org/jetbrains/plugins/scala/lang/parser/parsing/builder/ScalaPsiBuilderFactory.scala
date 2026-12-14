@@ -24,10 +24,7 @@ object ScalaPsiBuilderFactory {
       }
 
       containingFile
-        .flatMap { file =>
-          val fileFeatures = ScalaFileFeatures.instance
-          fileFeatures.moduleFeatures(file).orElse(fileFeatures.fileFeatures(file))
-        }
+        .flatMap(ScalaFileFeatures.instance.features)
         .getOrElse(featuresByVersion)
     }
 

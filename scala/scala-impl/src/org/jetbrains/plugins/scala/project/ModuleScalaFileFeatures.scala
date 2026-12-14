@@ -2,10 +2,11 @@ package org.jetbrains.plugins.scala.project
 
 import com.intellij.psi.PsiFile
 
-/** [[ScalaFileFeatures]] from the project model: the file's module and [[ScalaFeaturePusher]] */
+/** [[ScalaFileFeatures]] from the project model: the file's module, else [[ScalaFeaturePusher]] */
 final class ModuleScalaFileFeatures extends ScalaFileFeatures {
 
-  override def moduleFeatures(file: PsiFile): Option[ScalaFeatures] = file.module.map(_.features)
+  override def features(file: PsiFile): Option[ScalaFeatures] =
+    moduleFeatures(file).orElse(ScalaFeaturePusher.getFeatures(file))
 
-  override def fileFeatures(file: PsiFile): Option[ScalaFeatures] = ScalaFeaturePusher.getFeatures(file)
+  override def moduleFeatures(file: PsiFile): Option[ScalaFeatures] = file.module.map(_.features)
 }
