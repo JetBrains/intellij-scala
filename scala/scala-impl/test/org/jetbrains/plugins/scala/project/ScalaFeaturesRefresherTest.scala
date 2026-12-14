@@ -41,42 +41,29 @@ class ScalaFeaturesRefresherTest extends ScalaLightCodeInsightFixtureTestCase {
     assertTrue("features of the file", ScalaFeaturePusher.getFeatures(psiFile).exists(_.isSource3))
   }
 
-  def testOnlyInstalledProfilesTriggerRefresh(): Unit = {
+  def testOnlyConfigurationOperationsTriggerRefresh(): Unit = {
     val configuration = ScalaCompilerConfiguration(getProject)
-    val installed = configuration.defaultProfile
-    val draft = installed.copy
-    val settings = ScalaCompilerSettings.fromOptions(Seq("-Xsource:3"), CompileOrder.Mixed)
-    val before = configuration.getModificationCount
+    val draft = configuration.defaultProfile.copy
     val configurable = new ScalaCompilerConfigurable(getProject)
     try {
       configurable.reset()
       assertFalse(configurable.isModified)
     } finally configurable.disposeUIResources()
-    draft.setSettings(settings)
-    assertEquals(before, configuration.getModificationCount)
-    assertNull("refresh after editing a detached profile", refresherIfCreated(getProject))
+    draft.setSettings(ScalaCompilerSettings.fromOptions(Seq("-Xsource:3"), CompileOrder.Mixed))
+    assertNull("refresh after editing a copy of a profile", refresherIfCreated(getProject))
 
     configuration.defaultProfile = draft
-    assertTrue(configuration.getModificationCount > before)
     assertNotNull("refresh after installing a profile", refresherIfCreated(getProject))
     ScalaFeaturesRefresher(getProject).waitForRefresh()
-
-    // the replaced profile is detached
-    val afterInstall = configuration.getModificationCount
-    installed.setSettings(settings)
-    assertEquals(afterInstall, configuration.getModificationCount)
   }
 
-  def testEditingOtherProjectsProfileLeavesThisProjectIdle(): Unit = {
+  def testChangingOtherProjectsSettingsLeavesThisProjectIdle(): Unit = {
     val otherProject = PlatformTestUtil.loadAndOpenProject(FileUtil.createTempDirectory("other", null, true).toPath, getTestRootDisposable)
     val otherConfiguration = ScalaCompilerConfiguration(otherProject)
-    val configuration = ScalaCompilerConfiguration(getProject)
-    val before = configuration.getModificationCount
-    val otherBefore = otherConfiguration.getModificationCount
+    val profile = otherConfiguration.defaultProfile.copy
+    profile.setSettings(ScalaCompilerSettings.fromOptions(Seq("-Xsource:3"), CompileOrder.Mixed))
 
-    otherConfiguration.defaultProfile.setSettings(ScalaCompilerSettings.fromOptions(Seq("-Xsource:3"), CompileOrder.Mixed))
-    assertTrue(otherConfiguration.getModificationCount > otherBefore)
-    assertEquals(before, configuration.getModificationCount)
+    otherConfiguration.defaultProfile = profile
     assertNull(refresherIfCreated(getProject))
   }
 
