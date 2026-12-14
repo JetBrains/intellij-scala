@@ -107,6 +107,10 @@ object ScalaFeaturePusher {
     }
   }
 
+  /** @return the serialized features pushed for the directory, if any */
+  private[project] def pushedFeatures(dir: VirtualFile): Option[Int] =
+    Option(key.getPersistentValue(dir)).map(_.intValue)
+
   private def getPersistedFeatures(dir: VirtualFile): Option[ScalaFeatures] = {
     val persisted = Option(key.getPersistentValue(dir))
     persisted.map(ScalaFeatures.deserializeFromInt(_))

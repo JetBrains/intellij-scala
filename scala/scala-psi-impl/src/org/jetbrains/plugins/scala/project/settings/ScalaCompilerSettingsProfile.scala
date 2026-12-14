@@ -14,12 +14,14 @@ class ScalaCompilerSettingsProfile(name: String) {
   private var myName: String = name
   private val myModuleNames: AtomicReference[List[String]] = new AtomicReference(Nil)
   private var mySettings = ScalaCompilerSettings.fromState(new ScalaCompilerSettingsState)
+  // Only profiles installed in a project notify its configuration. The settings UI edits detached copies.
+  private[settings] var onChange: () => Unit = ScalaCompilerSettingsProfile.Detached
 
   def getName: String = myName
 
   def initFrom(profile: ScalaCompilerSettingsProfile): Unit = {
-    ScalaCompilerConfiguration.incModificationCount()
     copyFrom(profile)
+    onChange()
   }
 
   def copy: ScalaCompilerSettingsProfile = {
@@ -37,20 +39,22 @@ class ScalaCompilerSettingsProfile(name: String) {
   def moduleNames: List[String] = myModuleNames.get()
 
   def addModuleName(name: String): Unit = {
-    ScalaCompilerConfiguration.incModificationCount()
     myModuleNames.getAndUpdate(list => name :: list)
+    onChange()
   }
 
   def removeModuleName(name: String): Unit = {
-    ScalaCompilerConfiguration.incModificationCount()
-    myModuleNames.getAndUpdate(list => list.filter(_ != name))
+    val previous = myModuleNames.getAndUpdate(list => list.filter(_ != name))
+    if (previous.contains(name)) onChange()
   }
 
   def getSettings: ScalaCompilerSettings = mySettings
 
   def setSettings(settings: ScalaCompilerSettings): Unit = {
-    ScalaCompilerConfiguration.incModificationCount()
-    mySettings = settings
+    if (mySettings != settings) {
+      mySettings = settings
+      onChange()
+    }
   }
 
   // BAD! don't rely on toString for user presentation
@@ -58,6 +62,8 @@ class ScalaCompilerSettingsProfile(name: String) {
 }
 
 object ScalaCompilerSettingsProfile {
+  private[settings] val Detached: () => Unit = () => ()
+
   def forElement(e: PsiElement): Option[ScalaCompilerSettingsProfile] = e.getContainingFile match {
     case null => None
     case file => forFile(file)

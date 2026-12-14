@@ -2,7 +2,7 @@ package org.jetbrains.plugins.scala.project.settings
 
 import com.intellij.configurationStore.StoreUtil
 import com.intellij.openapi.progress.CoroutinesKt
-import com.intellij.openapi.project.{Project, ProjectUtil}
+import com.intellij.openapi.project.{Project, ProjectManager, ProjectUtil}
 import com.intellij.openapi.util.text.Strings
 import com.intellij.project.ProjectStoreOwner
 import com.intellij.testFramework.{FixtureRuleKt, JavaModuleTestCase}
@@ -106,7 +106,7 @@ class ScalaCompilerConfigurationTest extends JavaModuleTestCase with ScalaSdkOwn
 
       val compilerConfiguration = ScalaCompilerConfiguration.instanceIn(getProject)
 
-      val expectedCompilerConfiguration = new ScalaCompilerConfiguration(null)
+      val expectedCompilerConfiguration = new ScalaCompilerConfiguration(ProjectManager.getInstance.getDefaultProject)
       initTestCompilerConfiguration(expectedCompilerConfiguration)
 
       assertEquals(expectedCompilerConfiguration.incrementalityType, compilerConfiguration.incrementalityType)

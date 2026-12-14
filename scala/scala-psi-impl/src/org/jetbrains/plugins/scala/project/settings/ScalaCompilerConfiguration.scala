@@ -5,6 +5,7 @@ import com.intellij.openapi.module.{Module, ModuleManager}
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.roots.ProjectRootManager
 import com.intellij.openapi.util.{ModificationTracker, SimpleModificationTracker}
+import com.intellij.util.messages.Topic
 import com.intellij.util.xmlb.{SkipDefaultValuesSerializationFilters, XmlSerializer}
 import org.jdom.Element
 import org.jetbrains.annotations.TestOnly
@@ -25,9 +26,33 @@ class ScalaCompilerConfiguration(project: Project) extends PersistentStateCompon
 
   var incrementalityType: IncrementalityType = IncrementalityType.SBT
 
-  var defaultProfile: ScalaCompilerSettingsProfile = new ScalaCompilerSettingsProfile(DefaultProfileName)
+  private val profileModifications = new SimpleModificationTracker
+  private def profilesChanged(): Unit = {
+    profileModifications.incModificationCount()
+    if (!project.isDisposed && !project.isDefault)
+      project.getMessageBus.syncPublisher(ScalaCompilerConfiguration.SettingsTopic).settingsChanged()
+  }
 
-  var customProfiles: Seq[ScalaCompilerSettingsProfile] = Seq.empty
+  private var myDefaultProfile = new ScalaCompilerSettingsProfile(DefaultProfileName)
+  myDefaultProfile.onChange = profilesChanged
+  private var myCustomProfiles = Seq.empty[ScalaCompilerSettingsProfile]
+
+  def defaultProfile: ScalaCompilerSettingsProfile = myDefaultProfile
+  def defaultProfile_=(profile: ScalaCompilerSettingsProfile): Unit = if (profile ne myDefaultProfile) {
+    myDefaultProfile.onChange = ScalaCompilerSettingsProfile.Detached
+    myDefaultProfile = profile
+    profile.onChange = profilesChanged
+    profilesChanged()
+  }
+
+  def customProfiles: Seq[ScalaCompilerSettingsProfile] = myCustomProfiles
+  def customProfiles_=(profiles: Seq[ScalaCompilerSettingsProfile]): Unit = if (profiles != myCustomProfiles) {
+    val retained = profiles.toSet
+    myCustomProfiles.filterNot(retained).foreach(_.onChange = ScalaCompilerSettingsProfile.Detached)
+    myCustomProfiles = profiles
+    profiles.foreach(_.onChange = profilesChanged)
+    profilesChanged()
+  }
 
   /**
    * Indicates whether the main/test modules feature is enabled.
@@ -54,7 +79,6 @@ class ScalaCompilerConfiguration(project: Project) extends PersistentStateCompon
     profile.addModuleName(moduleName)
     customProfiles = customProfiles :+ profile
     allProfiles.foreach(_.removeModuleName(moduleName))
-    ScalaCompilerConfiguration.incModificationCount()
     profile
   }
 
@@ -171,7 +195,7 @@ class ScalaCompilerConfiguration(project: Project) extends PersistentStateCompon
   }
 
   override def getModificationCount: Long =
-    ScalaCompilerConfiguration.getModificationCount + ProjectRootManager.getInstance(project).getModificationCount
+    profileModifications.getModificationCount + ScalaCompilerConfiguration.getModificationCount + ProjectRootManager.getInstance(project).getModificationCount
 }
 
 object ScalaCompilerConfiguration extends SimpleModificationTracker {
@@ -188,4 +212,10 @@ object ScalaCompilerConfiguration extends SimpleModificationTracker {
   //to call as static method from java
   override def incModificationCount(): Unit = super.incModificationCount()
 
+  /** Project-level changes to the installed compiler profiles. */
+  private[project] trait SettingsListener {
+    def settingsChanged(): Unit
+  }
+
+  private val SettingsTopic: Topic[SettingsListener] = new Topic(classOf[SettingsListener], Topic.BroadcastDirection.NONE)
 }
