@@ -3,6 +3,7 @@ package org.jetbrains.plugins.scala.util
 import com.intellij.openapi.application.{ApplicationManager, ModalityState, TransactionGuard}
 import com.intellij.openapi.progress._
 import org.jetbrains.annotations.ApiStatus
+import org.jetbrains.plugins.scala.extensions.ToNullSafe
 
 import java.util.concurrent.atomic.AtomicLong
 import scala.annotation.nowarn
@@ -108,7 +109,16 @@ object UIFreezingGuard {
     }
   }
 
+  /** Returns the registered [[UIFreezingWatcher]], or a watcher that sees no user input and dumps no threads. */
   private def watcher: UIFreezingWatcher = ApplicationManager.getApplication.getService(classOf[UIFreezingWatcher])
+    .nullSafe.getOrElse(EmptyUIFreezingWatcher)
+
+  /** Only the backend module registers [[UIFreezingWatcher]]; the basic plugin runs without it. */
+  private object EmptyUIFreezingWatcher extends UIFreezingWatcher {
+    override def hasPendingUserInput: Boolean = false
+
+    override def dumpThreads(): Unit = ()
+  }
 
   /**
    * If there are user input events which have not been processed by the UI thread yet,
