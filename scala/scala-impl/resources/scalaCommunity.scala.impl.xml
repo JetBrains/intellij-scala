@@ -187,9 +187,10 @@
         <iconProvider implementation="org.jetbrains.plugins.scala.projectView.ScalaIconProvider"/>
         <editorSmartKeysConfigurable instance="org.jetbrains.plugins.scala.settings.ScalaEditorSmartKeysConfigurable"/>
 
-        <!--suppress SplitModeXmlApiUsage -->
         <!--scalafmt configurable can only be constructed on the backend, see ScalaFmtSettingsPanel-->
-        <langCodeStyleSettingsProvider implementation="org.jetbrains.plugins.scala.lang.formatting.settings.ScalaBackendLanguageCodeStyleSettingsProvider"/>
+        <applicationService serviceInterface="org.jetbrains.plugins.scala.lang.formatting.settings.ScalaCodeStyleConfigurableFactory"
+                            serviceImplementation="org.jetbrains.plugins.scala.lang.formatting.settings.ScalaBackendCodeStyleConfigurableFactory"
+                            overrides="true"/>
 
         <projectConfigurable id="configurable.scala.root"
                              groupId="language"

@@ -32,6 +32,10 @@ class ScalaLanguageCodeStyleSettingsProvider extends LanguageCodeStyleSettingsPr
 
   override def createCustomSettings(settings: CodeStyleSettings): ScalaCodeStyleSettings = new ScalaCodeStyleSettings(settings)
 
+  // The platform creates the custom settings only for a provider with a settings page, so the provider always has one.
+  override def createConfigurable(baseSettings: CodeStyleSettings, modelSettings: CodeStyleSettings): CodeStyleConfigurable =
+    ScalaCodeStyleConfigurableFactory.getInstance.createConfigurable(baseSettings, modelSettings)
+
   override def getCodeSample(settingsType: SettingsType): String =
     settingsType match {
       case SettingsType.INDENT_SETTINGS              => IndentsCodeSample

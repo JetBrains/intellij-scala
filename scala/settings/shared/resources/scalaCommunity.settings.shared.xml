@@ -19,6 +19,9 @@
 
     <extensions defaultExtensionNs="com.intellij">
         <applicationService serviceImplementation="org.jetbrains.plugins.scala.settings.ScalaApplicationSettings"/>
+        <applicationService serviceImplementation="org.jetbrains.plugins.scala.lang.formatting.settings.ScalaCodeStyleConfigurableFactory" open="true"/>
+
+        <langCodeStyleSettingsProvider implementation="org.jetbrains.plugins.scala.lang.formatting.settings.ScalaLanguageCodeStyleSettingsProvider"/>
 
         <projectService serviceImplementation="org.jetbrains.plugins.scala.settings.ScalaProjectSettings"/>
     </extensions>
