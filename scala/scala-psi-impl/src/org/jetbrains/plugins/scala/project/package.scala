@@ -244,9 +244,6 @@ package object project {
     def scalaMinorVersionOrDefault: ScalaVersion =
       scalaMinorVersion.getOrElse(ScalaVersion.default)
 
-    def isCompilerStrictMode: Boolean =
-      scalaModuleSettings.exists(_.isCompilerStrictMode)
-
 
     def literalTypesEnabled: Boolean =
       scalaModuleSettings.exists(_.literalTypesEnabled)
@@ -549,8 +546,6 @@ package object project {
     def isInScala3Module: Boolean =
       Option(element.getContainingFile).exists(file => file.getName.endsWith(".tasty")) ||
         module.exists(_.hasScala3)
-
-    def isCompilerStrictMode: Boolean = module.exists(_.isCompilerStrictMode)
 
     def scalaLanguageLevel: Option[ScalaLanguageLevel] =
       fromFeaturesOrModule(_.languageLevel, _.scalaLanguageLevel)

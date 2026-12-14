@@ -18,9 +18,6 @@ trait ScalaFileFeatures {
 
   /** The features of the file/directory; cheaper than [[moduleFeatures]] */
   def fileFeatures(file: PsiFile): Option[ScalaFeatures]
-
-  /** Whether the file's module is compiled in the compiler's strict mode */
-  def isCompilerStrictMode(file: PsiFile): Boolean
 }
 
 object ScalaFileFeatures {
@@ -40,7 +37,5 @@ object ScalaFileFeatures {
     override def moduleFeatures(file: PsiFile): Option[ScalaFeatures] = None
 
     override def fileFeatures(file: PsiFile): Option[ScalaFeatures] = None
-
-    override def isCompilerStrictMode(file: PsiFile): Boolean = false
   }
 }
