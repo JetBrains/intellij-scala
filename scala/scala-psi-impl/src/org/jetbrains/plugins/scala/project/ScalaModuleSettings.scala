@@ -217,8 +217,15 @@ object ScalaModuleSettings {
     def compilerVersion: Option[String]
   }
   object ScalaVersionProvider {
+    /**
+     * Without the backend modules, the kind of the Scala SDK is not registered, and the library has no [[ScalaLibraryProperties]].
+     * Then the language level comes from the library version.
+     */
     case class FromScalaSdk(library: LibraryEx) extends ScalaVersionProvider {
-      override def languageLevel: ScalaLanguageLevel = library.properties.languageLevel
+      override def languageLevel: ScalaLanguageLevel = library.getProperties match {
+        case properties: ScalaLibraryProperties => properties.languageLevel
+        case _ => compilerVersion.flatMap(ScalaLanguageLevel.findByVersion).getOrElse(ScalaLanguageLevel.getDefault)
+      }
       override def compilerVersion: Option[String] = library.libraryVersion
     }
     case class Explicit(languageLevel: ScalaLanguageLevel, compilerVersion: Option[String]) extends ScalaVersionProvider
