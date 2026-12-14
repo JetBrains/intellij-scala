@@ -9,8 +9,8 @@ import com.intellij.openapi.project.{DumbService, Project, ProjectUtil}
 import com.intellij.openapi.roots.*
 import com.intellij.openapi.roots.impl.libraries.LibraryEx
 import com.intellij.openapi.roots.libraries.{Library, LibraryTablesRegistrar}
-import com.intellij.openapi.util.{Key, UserDataHolder, UserDataHolderEx}
-import com.intellij.openapi.vfs.VirtualFile
+import com.intellij.openapi.util.{Key, ModificationTracker, UserDataHolder, UserDataHolderEx}
+import com.intellij.openapi.vfs.{VirtualFile, VirtualFileManager}
 import com.intellij.psi.{LanguageSubstitutors, PsiElement, PsiFile}
 import org.jetbrains.annotations.TestOnly
 import org.jetbrains.plugins.scala.caches.cachedInUserData
@@ -479,28 +479,27 @@ package object project {
 
     /** TODO: document, maybe even rename to something better, like "actual module", "effective module" */
     def module: Option[Module] = attachedFileModule.orElse {
-      cachedInUserData("module", file, ProjectRootManager.getInstance(file.getProject)) {
+      // Not `CachedValuesManager.getCachedValue`: for non-physical copies the result isn't idempotent
+      // (e.g. completion and template copies), which its random idempotence check in tests reports.
+      cachedInUserData("module", file, moduleDependency(file.getProject)) {
         inReadAction { // assuming that most of the time it will be read from cache
-          val module = {
-            val virtualFile = if (file.getVirtualFile != null) file.getVirtualFile else file.getOriginalFile.getVirtualFile
-            val isFileInLibrary = virtualFile != null && ScalaFileLocation.instance.isInLibrary(virtualFile, file.getProject)
-            if (isFileInLibrary)
-              null // We do not search for the containing module of library sources in this method implementation.
-            else
-              ModuleUtilCore.findModuleForPsiElement(file)
+          val virtualFile = if (file.getVirtualFile != null) file.getVirtualFile else file.getOriginalFile.getVirtualFile
+          val isFileInLibrary = virtualFile != null && ScalaFileLocation.instance.isInLibrary(virtualFile, file.getProject)
+          // We do not search for the containing module of library sources in this method implementation.
+          val module = if (isFileInLibrary) None else Option(ModuleUtilCore.findModuleForPsiElement(file))
+          file match {
+            // for build.sbt files the appropriate module is the one with `-build` suffix
+            case sbtFile: SbtFile => module.flatMap(sbtFile.findBuildModule)
+            case _                => module
           }
-          // for build.sbt files the appropriate module is the one with `-build` suffix
-          //noinspection ApiStatus
-          if (module != null) {
-            file match {
-              case sbtFile: SbtFile =>
-                sbtFile.findBuildModule(module)
-              case _ =>
-                Some(module)
-            }
-          } else None
         }
       }
+    }
+
+    /** Moving the file or an ancestor can change its module without changing the project roots */
+    private def moduleDependency(project: Project): ModificationTracker = {
+      val roots = ProjectRootManager.getInstance(project)
+      () => roots.getModificationCount + VirtualFileManager.VFS_STRUCTURE_MODIFICATIONS.getModificationCount
     }
 
     def scratchFileModule: Option[Module] =
