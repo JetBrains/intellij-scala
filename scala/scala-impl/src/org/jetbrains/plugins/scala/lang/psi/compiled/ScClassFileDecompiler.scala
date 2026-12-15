@@ -63,7 +63,7 @@ object ScClassFileDecompiler {
      * @see [[https://plugins.jetbrains.com/docs/intellij/stub-indexes.html#serializing-data Stub versioning in the Platform SDK]]
      * @see [[https://youtrack.jetbrains.com/issue/SCL-23120 Proposal to split the shared version counter]]
      */
-    override val getStubVersion = 488
+    override val getStubVersion = 489
 
     override def buildFileStub(content: FileContent): stubs.PsiFileStubImpl[? <: PsiFile] = {
       val psiFile = decompiledScalaFile(content)
