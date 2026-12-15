@@ -7,7 +7,8 @@ import org.jetbrains.plugins.scala.lang.psi.api.base.literals.ScStringLiteral
 import org.jetbrains.plugins.scala.lang.psi.api.expr._
 import org.jetbrains.plugins.scala.lang.psi.api.statements.ScFunction
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.{ScClass, ScTrait, ScTypeDefinition}
-import org.jetbrains.plugins.scala.project.{ProjectContext, ProjectPsiElementExt}
+import org.jetbrains.plugins.scala.lang.psi.impl.base.literals.escapers.ScalaStringParser
+import org.jetbrains.plugins.scala.project.ProjectContext
 
 import scala.util.matching.Regex
 
@@ -156,9 +157,8 @@ object FormattedStringParser extends StringParser {
     val regexParts = FormatSpecifierAcceptingInvalidTypePattern.split(formatString)
 
     assert(!literal.is[ScInterpolatedStringLiteral])
-    val isRawContent = literal.isMultiLineString
     val texts: List[Text] = regexParts.map { s0 =>
-      val s = ScalaStringUtils.unescapeStringCharacters(s0, isRawContent, noUnicodeEscapesInRawStrings = literal.noUnicodeEscapesInRawStrings)
+      val s = ScalaStringParser.unescape(s0, literal)
       Text(s)
     }.toList
 

@@ -33,6 +33,25 @@ class ScalaSyntaxHighlighterProjectModelChangeIntegrationTest
   override protected def sharedProjectToken: SharedTestProjectToken =
     SharedTestProjectToken.DoNotShare
 
+  def testSpaceEscapeHighlightingFollowsScalaSdkChange(): Unit = {
+    import StringEscapesTokenTypes.{INVALID_CHARACTER_ESCAPE_TOKEN as Invalid, VALID_STRING_ESCAPE_TOKEN as Valid}
+
+    val source = """object Test { val x = ('\s', "\s", s"\s", raw"\s") }"""
+    val file = createScalaFileInModuleSourceRoot(source)
+    val highlighter = ScalaSyntaxHighlighterFactory.createScalaSyntaxHighlighter(getProject, file, ScalaLanguage.INSTANCE)
+
+    def check(version: String, ordinary: IElementType, interpolated: IElementType): Unit = {
+      replaceScalaSdkWith(ScalaVersion.fromString(version).get)
+      val escapeTokens = collectAllLexerTokens(highlighter, source).collect { case (token, "\\s") => token }
+      assertCollectionEquals(version, Seq(ordinary, ordinary, interpolated, ScalaTokenTypes.tINTERPOLATED_STRING), escapeTokens)
+    }
+
+    check("3.3.9", Invalid, Invalid)
+    check("3.3.10", Valid, Invalid)
+    check("3.9.0", Invalid, Invalid)
+    check("3.10.0", Valid, Valid)
+  }
+
   def testRawUnicodeEscapeHighlightingFollowsScalaSdkChange(): Unit = {
     val fileText = "raw\"\\u0041\""
     val scala2ExpectedHighlightingTokens = Seq(

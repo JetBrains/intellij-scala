@@ -32,6 +32,7 @@ final class ScalaStringParser private(
   sourceOffsets: Array[Int],
   isRaw: Boolean,
   noUnicodeEscapesInRawStrings: Boolean,
+  supportsSpaceEscape: Boolean,
   exitOnEscapingWrongSymbol: Boolean
 ) {
 
@@ -110,7 +111,7 @@ final class ScalaStringParser private(
     index += 1
 
     val newIndex =
-      if (!onlyUnicode && ScalaStringParser.parseEscapedChar(c, outChars))
+      if (!onlyUnicode && ScalaStringParser.parseEscapedChar(c, outChars, supportsSpaceEscape))
         index
       else if (c == 'u' && !(isRaw && noUnicodeEscapesInRawStrings))
         parseUnicodeEscape(chars, outChars, index - 1)
@@ -186,14 +187,26 @@ object ScalaStringParser {
     exitOnEscapingWrongSymbol: Boolean,
   ): (Boolean, Array[Int]) = {
     val sourceOffsets = new Array[Int](chars.length + 1)
-    val parser = new ScalaStringParser(
-      sourceOffsets,
-      isRaw = literal.isRaw,
-      noUnicodeEscapesInRawStrings = literal.noUnicodeEscapesInRawStrings,
-      exitOnEscapingWrongSymbol = exitOnEscapingWrongSymbol,
-    )
+    val parser = forLiteral(literal, sourceOffsets, exitOnEscapingWrongSymbol)
     val success = parser.parse(chars, outBuilder)
     (success, sourceOffsets)
+  }
+
+  private def forLiteral(literal: ScStringLiteral, sourceOffsets: Array[Int], exitOnEscapingWrongSymbol: Boolean): ScalaStringParser = {
+    val features = literal.features
+    new ScalaStringParser(
+      sourceOffsets,
+      isRaw = literal.isRaw,
+      noUnicodeEscapesInRawStrings = features.noUnicodeEscapesInRawStrings,
+      supportsSpaceEscape = features.supportsSpaceEscape(inInterpolation = !literal.isSimpleLiteral),
+      exitOnEscapingWrongSymbol = exitOnEscapingWrongSymbol,
+    )
+  }
+
+  def unescape(chars: String, literal: ScStringLiteral): String = {
+    val builder = new JStringBuilder()
+    forLiteral(literal, sourceOffsets = null, exitOnEscapingWrongSymbol = false).parse(chars, builder)
+    builder.toString
   }
 
   /**
@@ -208,7 +221,7 @@ object ScalaStringParser {
     exitOnEscapingWrongSymbol: Boolean = false
   ): String = {
     val builder = new JStringBuilder()
-    val parser = new ScalaStringParser(null, isRaw, noUnicodeEscapesInRawStrings, exitOnEscapingWrongSymbol = exitOnEscapingWrongSymbol)
+    val parser = new ScalaStringParser(null, isRaw, noUnicodeEscapesInRawStrings, supportsSpaceEscape = false, exitOnEscapingWrongSymbol = exitOnEscapingWrongSymbol)
     parser.parse(chars, builder)
     builder.toString
   }
@@ -218,19 +231,9 @@ object ScalaStringParser {
     content: String,
     isRaw: Boolean,
     noUnicodeEscapesInRawStrings: Boolean
-  ): String = {
-    val parser = new ScalaStringParser(
-      sourceOffsets = null,
-      isRaw = isRaw,
-      noUnicodeEscapesInRawStrings = noUnicodeEscapesInRawStrings,
-      exitOnEscapingWrongSymbol = false
-    )
-    val builder = new java.lang.StringBuilder()
-    parser.parse(content, builder)
-    builder.toString
-  }
+  ): String = unescape(content, isRaw, noUnicodeEscapesInRawStrings)
 
-  private def parseEscapedChar(c: Char, outChars: JStringBuilder): Boolean =
+  private def parseEscapedChar(c: Char, outChars: JStringBuilder, supportsSpaceEscape: Boolean): Boolean =
     c match {
       case 'b'  =>
         outChars.append('\b')
@@ -247,7 +250,9 @@ object ScalaStringParser {
       case 'r'  =>
         outChars.append('\r')
         true
-      //case 's'  => // supported since Java 15, but not in Scala
+      case 's' if supportsSpaceEscape =>
+        outChars.append(' ')
+        true
       case '\\' =>
         outChars.append('\\')
         true

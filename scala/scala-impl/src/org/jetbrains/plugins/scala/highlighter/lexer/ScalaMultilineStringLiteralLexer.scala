@@ -13,6 +13,7 @@ final class ScalaMultilineStringLiteralLexer(
   quoteChar,
   originalLiteralToken,
   supportsUnicodeEscapeSequence = !noUnicodeEscapesInRawStrings, //SCL-18631
+  supportsSpaceEscape = false,
   canEscapeEolOrFramingSpaces = true
 ) {
 

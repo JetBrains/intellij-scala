@@ -11,7 +11,6 @@ import org.jetbrains.plugins.scala.lang.psi.api.base.literals.ScStringLiteral
 import org.jetbrains.plugins.scala.lang.psi.impl.base.literals.QuotedLiteralImplBase
 import org.jetbrains.plugins.scala.lang.psi.impl.base.literals.escapers.{ScLiteralEscaper, ScalaStringParser}
 import org.jetbrains.plugins.scala.lang.psi.types._
-import org.jetbrains.plugins.scala.project.ProjectPsiElementExt
 
 // todo: move to "literals" subpackage, but check usages
 
@@ -29,10 +28,8 @@ class ScStringLiteralImpl(node: ASTNode,
     else if (hasValidClosingQuotes) SingleLineQuote
     else ""
 
-  override protected final def toValue(text: String): String = {
-    val noUnicodeEscapesInRawStrings = this.noUnicodeEscapesInRawStrings
-    ScalaStringParser.unescape(text, isRaw, noUnicodeEscapesInRawStrings)
-  }
+  override protected final def toValue(text: String): String =
+    ScalaStringParser.unescape(text, this)
 
   override protected final def wrappedValue(value: String): ScLiteral.Value[String] =
     Value(value)

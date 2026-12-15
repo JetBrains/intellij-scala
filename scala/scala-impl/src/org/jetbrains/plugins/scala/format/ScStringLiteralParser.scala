@@ -2,7 +2,7 @@ package org.jetbrains.plugins.scala.format
 
 import org.jetbrains.plugins.scala.lang.psi.api.base.ScInterpolatedStringLiteral
 import org.jetbrains.plugins.scala.lang.psi.api.base.literals.ScStringLiteral
-import org.jetbrains.plugins.scala.project.ProjectPsiElementExt
+import org.jetbrains.plugins.scala.lang.psi.impl.base.literals.escapers.ScalaStringParser
 
 object ScStringLiteralParser {
 
@@ -13,8 +13,7 @@ object ScStringLiteralParser {
       case _ =>
         val content = Option(literal.contentText)
         content.map { s0 =>
-          val isRawContent = literal.isMultiLineString
-          val s = ScalaStringUtils.unescapeStringCharacters(s0, isRaw = isRawContent, noUnicodeEscapesInRawStrings = literal.noUnicodeEscapesInRawStrings)
+          val s = ScalaStringParser.unescape(s0, literal)
           Text(s) :: Nil
         }
     }
