@@ -1,9 +1,11 @@
 package org.jetbrains.bsp.project.importing
 
+import ch.epfl.scala.bsp4j.BspConnectionDetails
 import com.intellij.ide.impl.ProjectUtilKt
 import com.intellij.ide.util.projectWizard.{ModuleWizardStep, WizardContext}
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.externalSystem.action.DetachExternalProjectAction
 import com.intellij.openapi.externalSystem.importing.ImportSpecBuilder
 import com.intellij.openapi.externalSystem.model.internal.InternalExternalProjectInfo
 import com.intellij.openapi.externalSystem.model.project.ProjectData
@@ -14,7 +16,7 @@ import com.intellij.openapi.externalSystem.service.project.wizard.{AbstractExter
 import com.intellij.openapi.externalSystem.service.project.{ExternalProjectRefreshCallback, ProjectDataManager}
 import com.intellij.openapi.externalSystem.service.settings.AbstractImportFromExternalSystemControl
 import com.intellij.openapi.externalSystem.service.ui.ExternalProjectDataSelectorDialog
-import com.intellij.openapi.externalSystem.util.{ExternalSystemSettingsControl, ExternalSystemUtil}
+import com.intellij.openapi.externalSystem.util.{ExternalSystemApiUtil, ExternalSystemSettingsControl, ExternalSystemUtil}
 import com.intellij.openapi.module.{ModifiableModuleModel, Module}
 import com.intellij.openapi.project.{Project, ProjectManager}
 import com.intellij.openapi.roots.ui.configuration.ModulesProvider
@@ -25,7 +27,7 @@ import com.intellij.packaging.artifacts.ModifiableArtifactModel
 import com.intellij.platform.eel.provider.EelProviderUtil
 import com.intellij.projectImport.{ProjectImportBuilder, ProjectImportProvider, ProjectOpenProcessor}
 import org.jetbrains.bsp.*
-import org.jetbrains.bsp.project.importing.BspOpenProjectProvider.shouldGenerateBspConfig
+import org.jetbrains.bsp.project.importing.BspOpenProjectProvider.{connectionFileCandidates, shouldGenerateBspConfig}
 import org.jetbrains.bsp.project.importing.BspProjectOpenProcessor.hasBspConfiguration
 import org.jetbrains.bsp.project.importing.BspSetupConfigStep.BspConfigSetupTask
 import org.jetbrains.bsp.project.importing.bspConfigSteps.*
@@ -62,9 +64,21 @@ class BspProjectImportBuilder
     preImportConfig = AutoPreImport
     serverConfig = AutoConfig
     bspConfigGenerated = false
+    autoConfiguredFor = None
   }
 
+  /** The workspace [[autoConfigure]] last ran for; `None` after [[reset]]. */
+  private var autoConfiguredFor: Option[Path] = None
+
+  /**
+   * The directory being imported. Wizard steps must read it from here, not from the wizard context:
+   * Project Structure > Modules > Import Module creates the steps with the host project's directory
+   * and sets the imported directory only afterwards.
+   */
+  private[importing] def workspace: Path = Path.of(getFileToImport)
+
   private[importing] def autoConfigure(workspace: Path): Unit = {
+    autoConfiguredFor = Some(workspace)
     val configSetups = bspConfigSteps.configSetupChoices(workspace)
     if (configSetups.size == 1)
       BspJdkUtil.findOrCreateBestJdkForProject(None, EelProviderUtil.getEelDescriptor(workspace)).foreach(bspConfigSteps.configureBuilder(_, this, workspace, configSetups.head))
@@ -101,6 +115,11 @@ class BspProjectImportBuilder
     Option(file).foreach { f =>
       val path = ProjectImportProvider.getDefaultPath(f)
       super.setFileToImport(path)
+      // The builder settings are detected again when the platform sets a different directory after creating the steps
+      if (!autoConfiguredFor.contains(workspace)) {
+        reset()
+        autoConfigure(workspace)
+      }
     }
   }
 
@@ -159,17 +178,67 @@ class BspOpenProjectProvider extends AbstractBuildToolOpenProjectProvider {
       new ImportSpecBuilder(project, BSP.ProjectSystemId)
         .usePreviewMode()
         .use(ProgressExecutionMode.MODAL_SYNC))
+    // The callback is deferred, so a wizard import has already applied its chosen server config
+    // (`BspProjectImportBuilder.commit`) when it runs, and the connection file dialog is skipped.
     ExternalProjectsManagerImpl.getInstance(project).runWhenInitialized { () =>
-      val setupChoices = bspConfigSteps.workspaceSetupChoices(workspace)
-      if (shouldGenerateBspConfig(setupChoices, workspace, settings.serverConfig))
-        generateBspConfig(workspace, setupChoices, project, settings)
-
-      ExternalSystemUtil.refreshProject(
-        externalProjectPath,
-        new ImportSpecBuilder(project, BSP.ProjectSystemId)
-          .withCallback(new FinalImportCallback(project, settings))
-          .withImportProjectData(false)
+      configureAndRefreshAfterLink(
+        project,
+        workspace,
+        settings,
+        chooseServer = ChooseBspConnectionFileDialog.show(project, _),
+        fullRefresh = () => ExternalSystemUtil.refreshProject(
+          externalProjectPath,
+          new ImportSpecBuilder(project, BSP.ProjectSystemId)
+            .withCallback(new FinalImportCallback(project, settings))
+            .withImportProjectData(false)
+        )
       )
+    }
+  }
+
+  /**
+   * Prepares the server config of a newly linked project, then runs the full refresh.
+   * Generates a connection file if none exists. If there are several connection files and none is chosen yet,
+   * `chooseServer` asks which one, or Bloop, to use. If it returns `None` (Cancel), the import stops
+   * before the full refresh and the project is unlinked, so that the user can link it again and choose.
+   */
+  private[importing] def configureAndRefreshAfterLink(
+    project: Project,
+    workspace: Path,
+    settings: BspProjectSettings,
+    chooseServer: List[(String, ServerChoice)] => Option[ServerChoice],
+    fullRefresh: () => Unit
+  ): Unit = {
+    val setupChoices = bspConfigSteps.workspaceSetupChoices(workspace)
+    if (shouldGenerateBspConfig(setupChoices, workspace, settings.serverConfig)) {
+      generateBspConfig(workspace, setupChoices, project, settings)
+      fullRefresh()
+    } else {
+      val candidates = connectionFileCandidates(workspace, settings.serverConfig)
+      val choice =
+        if candidates.isEmpty then Some(ServerChoice(settings.serverConfig, None))
+        else chooseServer(serverChoices(workspace, candidates))
+      choice match {
+        case Some(ServerChoice(serverConfig, preImportConfig)) =>
+          settings.serverConfig = serverConfig
+          preImportConfig.foreach(settings.preImportConfig = _)
+          fullRefresh()
+        case None =>
+          unlinkProject(project, settings.getExternalProjectPath)
+      }
+    }
+  }
+
+  /**
+   * Undoes [[doLinkProject]]: removes the linked settings and the module created by the preview refresh.
+   * Like the Unlink action, and like `GradleOpenProjectProvider.unlinkProject`.
+   */
+  private def unlinkProject(project: Project, externalProjectPath: String): Unit = {
+    Option(ExternalSystemApiUtil.findProjectNode(project, BSP.ProjectSystemId, externalProjectPath)) match {
+      case Some(projectNode) =>
+        DetachExternalProjectAction.detachProject(project, BSP.ProjectSystemId, projectNode.getData, null)
+      case None =>
+        BspUtil.bspSettings(project).unlinkExternalProject(externalProjectPath)
     }
   }
 
@@ -274,6 +343,18 @@ private[importing] object BspOpenProjectProvider {
    */
   def shouldGenerateBspConfig(setupChoices: List[ConfigSetup], workspace: Path, serverConfig: BspServerConfig): Boolean =
     setupChoices.nonEmpty && serverConfig != BloopConfig && !hasBspConfiguration(workspace)
+
+  /**
+   * Returns the readable workspace connection files to offer in the chooser.
+   * Returns `Nil` unless the server config is [[AutoConfig]] and there are at least 2 such files.
+   */
+  def connectionFileCandidates(workspace: Path, serverConfig: BspServerConfig): List[(Path, BspConnectionDetails)] = {
+    if (serverConfig != AutoConfig) Nil
+    else {
+      val configs = BspConnectionConfig.workspaceBspConfigs(workspace)
+      if configs.size > 1 then configs else Nil
+    }
+  }
 }
 
 class BspImportControl extends AbstractImportFromExternalSystemControl[BspProjectSettings, BspProjectSettingsListener, BspSettings](
@@ -304,11 +385,10 @@ class BspProjectImportProvider(builder: BspProjectImportBuilder)
 
   override def createSteps(context: WizardContext): Array[ModuleWizardStep] = {
     builder.reset()
-    builder.autoConfigure(context.getProjectDirectory)
     builder.setFileToImport(context.getProjectDirectory.toString)
     Array(
-      new BspSetupConfigStep(context, builder, context.getProjectDirectory),
-      new BspChooseConfigStep(context, builder)
+      new BspSetupConfigStep(context, builder),
+      new BspChooseConfigStep(builder)
     )
   }
 
