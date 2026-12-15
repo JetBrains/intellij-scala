@@ -7,8 +7,9 @@ abstract class ScalaStringLiteralRawAwareLexer(
   quoteChar: Char,
   originalLiteralToken: IElementType,
   supportsUnicodeEscapeSequence: Boolean,
+  supportsSpaceEscape: Boolean,
   canEscapeEolOrFramingSpaces: Boolean = false,
-) extends ScalaStringLiteralLexer(quoteChar, originalLiteralToken, canEscapeEolOrFramingSpaces) {
+) extends ScalaStringLiteralLexer(quoteChar, originalLiteralToken, supportsSpaceEscape, canEscapeEolOrFramingSpaces) {
 
   /**
    * NOTE: since 2.13.0 octal escape sequences are dropped, and we don't handle them for < 2.13.0

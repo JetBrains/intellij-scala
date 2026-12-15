@@ -49,12 +49,11 @@ object ScalaSyntaxHighlighterFactory {
     def createScalaLexer(): ScalaSyntaxHighlighter.CustomScalaLexer = {
       val featuresFromFile = getScalaFeaturesForFile(project, file)
       val features = featuresFromFile.getOrElse(ScalaFeatures.defaultForLanguage(language))
-      val noUnicodeEscapesInRawStrings = features.noUnicodeEscapesInRawStrings
 
       new ScalaSyntaxHighlighter.CustomScalaLexer(
         parserDefinition.createLexer(project).asInstanceOf[ScalaLexer],
         isScala3 = isScala3,
-        noUnicodeEscapesInRawStrings = noUnicodeEscapesInRawStrings
+        features = features
       )
     }
 

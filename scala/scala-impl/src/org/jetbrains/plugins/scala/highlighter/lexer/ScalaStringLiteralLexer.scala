@@ -9,8 +9,9 @@ import com.intellij.psi.tree.IElementType
 class ScalaStringLiteralLexer(
   quoteChar: Char,
   originalLiteralToken: IElementType,
+  supportsSpaceEscape: Boolean,
   canEscapeEolOrFramingSpaces: Boolean = false
-) extends StringLiteralLexer(quoteChar, originalLiteralToken, canEscapeEolOrFramingSpaces, null) {
+) extends StringLiteralLexer(quoteChar, originalLiteralToken, canEscapeEolOrFramingSpaces, if (supportsSpaceEscape) "s" else null) {
 
   override protected def getUnicodeEscapeSequenceType: IElementType = {
     var start = myStart + 2
