@@ -10,7 +10,7 @@ import org.jetbrains.plugins.scala.lang.parser.parsing.builder.ScalaPsiBuilder
 object AnnotationExpr {
   def apply(forConstructor: Boolean)(implicit builder: ScalaPsiBuilder): Boolean = {
     val annotExprMarker = builder.mark()
-    if (Constructor.parse(isAnnotation = true, stopBeforeNonEmptyParameterClause = forConstructor)) {
+    if (Constructor.parse(isAnnotation = true, isConstructorAnnotation = forConstructor)) {
       annotExprMarker.done(ScalaElementType.ANNOTATION_EXPR)
       true
     } else {

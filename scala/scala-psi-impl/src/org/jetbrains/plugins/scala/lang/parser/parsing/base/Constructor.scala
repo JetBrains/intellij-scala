@@ -13,9 +13,9 @@ import org.jetbrains.plugins.scala.lang.parser.{PsiBuilderExt, ScalaElementType}
  */
 object Constructor extends ParsingRule {
 
-  override def parse(implicit builder: ScalaPsiBuilder): Boolean = parse(isAnnotation = false, stopBeforeNonEmptyParameterClause = false)
+  override def parse(implicit builder: ScalaPsiBuilder): Boolean = parse(isAnnotation = false, isConstructorAnnotation = false)
 
-  def parse(isAnnotation: Boolean, stopBeforeNonEmptyParameterClause: Boolean)(implicit builder: ScalaPsiBuilder): Boolean = {
+  def parse(isAnnotation: Boolean, isConstructorAnnotation: Boolean)(implicit builder: ScalaPsiBuilder): Boolean = {
     val constrMarker = builder.mark()
     val latestDoneMarker = builder.getLatestDoneMarker
 
@@ -41,23 +41,21 @@ object Constructor extends ParsingRule {
 
       while (
         builder.getTokenType == ScalaTokenTypes.tLPARENTHESIS &&
-          (!stopBeforeNonEmptyParameterClause || !isParameter(first)) &&
+          (!isConstructorAnnotation || !isParameter(first)) &&
           ArgumentExprs()
       ) {
         first = false
       }
 
-    } else {
-      if (builder.getTokenType == ScalaTokenTypes.tLPARENTHESIS) {
-        if (ArgumentExprs()) {
-          while (
-            builder.getTokenType == ScalaTokenTypes.tLPARENTHESIS &&
-              (!isAnnotation || annotationAllowed) &&
-              ArgumentExprs()
-          ) {
-            // already parsed ArgumentExprs
-          }
-        }
+    } else if (builder.getTokenType == ScalaTokenTypes.tLPARENTHESIS && ArgumentExprs()) {
+      // Scala 2 constructor annotations take a single argument list.
+      while (
+        !isConstructorAnnotation &&
+          builder.getTokenType == ScalaTokenTypes.tLPARENTHESIS &&
+          (!isAnnotation || annotationAllowed) &&
+          ArgumentExprs()
+      ) {
+        // already parsed ArgumentExprs
       }
     }
 
