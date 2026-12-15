@@ -41,11 +41,13 @@ class ScalaFeaturePusher extends com.intellij.FilePropertyPusherBase[SerializedS
 
   override def propertyChanged(project: Project, fileOrDir: VirtualFile, actualProperty: SerializedScalaFeatures): Unit = {
     PushedFilePropertiesUpdater.getInstance(project).filePropertiesChanged(fileOrDir, isScalaLike)
+    val publisher = project.getMessageBus.syncPublisher(ScalaFileFeaturesListener.Topic)
     fileOrDir.getChildren
       .iterator
       .filter(c => !c.isDirectory && isScalaLike(c))
       .foreach { child =>
         PushedFilePropertiesUpdater.getInstance(project).filePropertiesChanged(child): @nowarn("cat=deprecation")
+        publisher.pushedFeaturesChanged(child)
       }
   }
 

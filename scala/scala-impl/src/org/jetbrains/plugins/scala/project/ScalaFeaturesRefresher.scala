@@ -23,7 +23,8 @@ import java.util.concurrent.TimeUnit
  *
  * Settings change many times in a row (e.g. once per module during an import), and pushing scans the whole project
  * in dumb mode, so the changes are debounced, and the features are pushed only if a module's features differ from
- * the pushed ones.
+ * the pushed ones. Then it notifies [[ScalaFileFeaturesListener.compilerSettingsChanged]], since the features are pushed
+ * only to the source content, but the other files of a module also have its features.
  */
 @Service(Array(Service.Level.PROJECT))
 final class ScalaFeaturesRefresher(project: Project) extends Disposable {
@@ -44,6 +45,7 @@ final class ScalaFeaturesRefresher(project: Project) extends Disposable {
       val pusher = FilePropertyPusher.EP_NAME.findExtensionOrFail(classOf[ScalaFeaturePusher])
       PushedFilePropertiesUpdater.getInstance(project).pushAll(pusher)
     }
+    project.getMessageBus.syncPublisher(ScalaFileFeaturesListener.Topic).compilerSettingsChanged()
   }
 
   /** Every directory in the source content of a module gets the module's features, so it's enough to check the source roots */

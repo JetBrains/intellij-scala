@@ -384,6 +384,13 @@ object ScalaFeatures {
   def getAttachedScalaFeatures(file: PsiFile): Option[ScalaFeatures] =
     Option(file.getUserData(CreatedWithScalaFeatures))
 
+  @scala.annotation.tailrec
+  def serializable(features: ScalaFeatures): Option[SerializableScalaFeatures] = features match {
+    case s: SerializableScalaFeatures    => Some(s)
+    case PsiContextFeatures(_, delegate) => serializable(delegate)
+    case _                               => None
+  }
+
   def setAttachedScalaFeatures(file: PsiFile, features: ScalaFeatures): Unit =
     file.putUserData(CreatedWithScalaFeatures, features)
 

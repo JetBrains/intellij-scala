@@ -312,6 +312,7 @@ lazy val scalaFrontend = newProject("scala-frontend", file("scala/scala-frontend
   .dependsOn(
     scalaApi,
     editorShared,
+    testUtilsPlatform % "test->test",
   )
   .settings(
     packageMethod := PackagingMethod.PluginModule("scalaCommunity.scala.frontend"),

@@ -673,14 +673,10 @@ package object project {
 
     private def featuresOpt: Option[SerializableScalaFeatures] = {
       val file = Option(element.getContainingFile)
-      val featuresFromFile = file.flatMap(ScalaFeatures.getAttachedScalaFeatures)
-      val featuresFromFileSerializable = featuresFromFile match {
-        case Some(s: SerializableScalaFeatures) => Some(s)
-        case _ => None
-      }
+      val featuresFromFileSerializable = file.flatMap(ScalaFeatures.getAttachedScalaFeatures).flatMap(ScalaFeatures.serializable)
 
       val featuresFromFileOrModule = featuresFromFileSerializable
-        .orElse(inThisModuleOrProject(_.features))
+        .orElse(moduleFeaturesOrProject)
 
       // As a final fallback, if there are no attached features and no Scala module, use the file language.
       // It can be used in some lightweight tests that don't create any Scala SDK and just specify the language,
@@ -719,14 +715,28 @@ package object project {
 
     // TODO Predicates are not applicable to library files, because they have neither module nor project, SCL-20935
     // TODO Library source files are not compiled, SCL-20935
-    private def inThisModuleOrProject[T](predicate: Module => T): Option[T] = {
-      // Handle classes from libraries
-      val isDecompiledScalaFile = element.getContainingFile.asOptionOf[ScalaFile].exists(_.isCompiled)
+    private def inThisModuleOrProject[T](predicate: Module => T): Option[T] =
       if (isDecompiledScalaFile)
         None
       else
         module.orElse(element.getProject.anyScalaModule).map(predicate)
-    }
+
+    /**
+     * Like [[inThisModuleOrProject]], but takes the module features from [[ScalaFileFeatures]],
+     * which also works without a project model (on a frontend)
+     */
+    private def moduleFeaturesOrProject: Option[SerializableScalaFeatures] =
+      if (isDecompiledScalaFile)
+        None
+      else
+        Option(element.getContainingFile)
+          .flatMap(ScalaFileFeatures.instance.moduleFeatures)
+          .flatMap(ScalaFeatures.serializable)
+          .orElse(element.getProject.anyScalaModule.map(_.features))
+
+    // Handle classes from libraries
+    private def isDecompiledScalaFile: Boolean =
+      element.getContainingFile.asOptionOf[ScalaFile].exists(_.isCompiled)
   }
 
 }

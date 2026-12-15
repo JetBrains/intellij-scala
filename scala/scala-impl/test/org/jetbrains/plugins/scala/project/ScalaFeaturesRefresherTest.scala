@@ -15,16 +15,26 @@ import org.jetbrains.plugins.scala.extensions.inWriteAction
 import org.jetbrains.plugins.scala.project.settings.{ScalaCompilerConfigurable, ScalaCompilerConfiguration, ScalaCompilerSettings}
 import org.junit.Assert.{assertEquals, assertFalse, assertNotNull, assertNull, assertTrue}
 
-/** Compiler settings changes update the features that [[ScalaFeaturePusher]] stores */
+import java.util.concurrent.ConcurrentLinkedQueue
+import scala.jdk.CollectionConverters._
+
+/** Compiler settings changes update the features that [[ScalaFeaturePusher]] stores, and notify [[ScalaFileFeaturesListener]] */
 class ScalaFeaturesRefresherTest extends ScalaLightCodeInsightFixtureTestCase {
 
   override protected def loadScalaLibrary: Boolean = false
 
   override protected def sharedProjectToken: SharedTestProjectToken = SharedTestProjectToken.DoNotShare
 
+  private val events = new ConcurrentLinkedQueue[String]()
+
   override def setUp(): Unit = {
     super.setUp()
     ScalaFeaturesRefresher.enableInTests(getProject, getTestRootDisposable)
+
+    getProject.getMessageBus.connect(getTestRootDisposable).subscribe(ScalaFileFeaturesListener.Topic, new ScalaFileFeaturesListener {
+      override def pushedFeaturesChanged(file: VirtualFile): Unit = events.add(s"pushedFeaturesChanged(${file.getName})")
+      override def compilerSettingsChanged(): Unit = events.add("compilerSettingsChanged")
+    })
   }
 
   def testCompilerSettingsChange(): Unit = {
@@ -34,11 +44,19 @@ class ScalaFeaturesRefresherTest extends ScalaLightCodeInsightFixtureTestCase {
     assertFalse(getModule.features.isSource3)
     assertEquals(Some(getModule.features.serializeToInt), ScalaFeaturePusher.pushedFeatures(sourceRoot))
 
+    events.clear()
     setCompilerOptions("-Xsource:3")
     assertTrue(getModule.features.isSource3)
     assertEquals("pushed features", Some(getModule.features.serializeToInt), ScalaFeaturePusher.pushedFeatures(sourceRoot))
     val psiFile = PsiManager.getInstance(getProject).findFile(file)
     assertTrue("features of the file", ScalaFeaturePusher.getFeatures(psiFile).exists(_.isSource3))
+    assertTrue(s"events: $events", events.contains("compilerSettingsChanged"))
+    assertTrue(s"events: $events", events.contains("pushedFeaturesChanged(A.scala)"))
+
+    // the pushed features are up to date, so nothing is pushed
+    events.clear()
+    setCompilerOptions("-Xsource:3")
+    assertEquals(Seq("compilerSettingsChanged"), events.asScala.toSeq.distinct)
   }
 
   def testOnlyConfigurationOperationsTriggerRefresh(): Unit = {
@@ -55,6 +73,7 @@ class ScalaFeaturesRefresherTest extends ScalaLightCodeInsightFixtureTestCase {
     configuration.defaultProfile = draft
     assertNotNull("refresh after installing a profile", refresherIfCreated(getProject))
     ScalaFeaturesRefresher(getProject).waitForRefresh()
+    assertTrue(s"events: $events", events.contains("compilerSettingsChanged"))
   }
 
   def testChangingOtherProjectsSettingsLeavesThisProjectIdle(): Unit = {

@@ -1,8 +1,12 @@
 <?xml version="1.0" encoding="iso-8859-1"?>
 <idea-plugin visibility="public">
     <dependencies>
+        <module name="intellij.libraries.kotlinx.serialization.json"/>
+        <module name="intellij.platform.analysis"/>
         <module name="intellij.platform.analysis.impl"/>
+        <module name="intellij.platform.concurrency"/>
         <module name="intellij.platform.core"/>
+        <module name="intellij.platform.core.impl"/>
         <module name="intellij.platform.core.ui"/>
         <module name="intellij.platform.editor.ui"/>
         <module name="intellij.platform.frontend"/>
@@ -20,5 +24,13 @@
     <extensions defaultExtensionNs="com.intellij">
         <autoImportOptionsProvider instance="org.jetbrains.plugins.scala.editor.autoimport.ScalaAutoImportOptionsProvider"/>
         <codeFoldingOptionsProvider instance="org.jetbrains.plugins.scala.editor.codeFolding.ScalaCodeFoldingOptionsProvider"/>
+
+        <!--receives the Scala features of files in split mode, see ScalaFileFeaturesDataProvider-->
+        <virtualFileCustomDataConsumer implementation="org.jetbrains.plugins.scala.frontend.features.ScalaFileFeaturesDataConsumer"/>
     </extensions>
+
+    <projectListeners>
+        <listener topic="com.intellij.openapi.fileEditor.FileOpenedSyncListener"
+                  class="org.jetbrains.plugins.scala.frontend.features.ScalaFileFeaturesDataConsumer$EditorOpened"/>
+    </projectListeners>
 </idea-plugin>

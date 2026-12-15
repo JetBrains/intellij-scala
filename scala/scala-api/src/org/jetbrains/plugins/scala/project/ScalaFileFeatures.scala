@@ -8,8 +8,9 @@ import org.jetbrains.annotations.{ApiStatus, TestOnly}
  * The [[ScalaFeatures]] that apply to a file, for lexing, parsing and highlighting.
  *
  * They come from the project model (the file's module, or what the project model stores for the file's location),
- * which is backend data, so the language layer only knows this interface. Without an implementation (e.g. on a
- * frontend) there are no file features, and callers fall back to the features of the file's language.
+ * which is backend data, so the language layer only knows this interface. Without an implementation (on a frontend in
+ * split mode) they are the features the backend sent for the file (see [[ScalaFileFeaturesSync]]); until they arrive,
+ * or if the backend sent none, there are no file features, and callers fall back to the features of the file's language.
  */
 @ApiStatus.Internal
 trait ScalaFileFeatures {
@@ -36,13 +37,20 @@ object ScalaFileFeatures {
 
   def instance: ScalaFileFeatures =
     ApplicationManager.getApplication.getService(classOf[ScalaFileFeatures]) match {
-      case null    => NoFileFeatures
+      case null    => SyncedFileFeatures
       case service => service
     }
 
-  private object NoFileFeatures extends ScalaFileFeatures {
-    override def features(file: PsiFile): Option[ScalaFeatures] = None
+  /**
+   * Not a service on the frontend: frontend modules are loaded in the monolith too,
+   * where the project model implementation is registered.
+   *
+   * The backend sends only [[ScalaFileFeatures.features]], which are also used for PSI here.
+   */
+  private[project] object SyncedFileFeatures extends ScalaFileFeatures {
+    override def features(file: PsiFile): Option[ScalaFeatures] =
+      ScalaFileFeaturesSync.syncedData(file).flatMap(_.features)
 
-    override def moduleFeatures(file: PsiFile): Option[ScalaFeatures] = None
+    override def moduleFeatures(file: PsiFile): Option[ScalaFeatures] = features(file)
   }
 }
