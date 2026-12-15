@@ -5,8 +5,8 @@ import org.jetbrains.plugins.scala.extensions.PsiElementExt
 import org.jetbrains.plugins.scala.lang.lexer.ScalaTokenTypes
 import org.jetbrains.plugins.scala.lang.psi.api.base.ScInterpolatedStringLiteral
 import org.jetbrains.plugins.scala.lang.psi.api.expr.{ScBlockExpr, ScExpression}
+import org.jetbrains.plugins.scala.lang.psi.impl.base.literals.escapers.ScalaStringParser
 
-import org.jetbrains.plugins.scala.project.ProjectPsiElementExt
 import scala.collection.mutable
 import scala.util.matching.Regex
 
@@ -35,14 +35,12 @@ object InterpolatedStringParser extends StringParser {
 
   private def parseLiteral(literal: ScInterpolatedStringLiteral): Seq[StringPart] = {
     val formatted = literal.firstChild.exists(_.textMatches("f"))
-    val noUnicodeEscapesInRawStrings = literal.noUnicodeEscapesInRawStrings
 
     val pairs: Seq[(PsiElement, Option[PsiElement])] = {
       val elements = literal.children.toList.drop(1)
       elements.zipAll(elements.drop(1).map(Some(_)), null, None)
     }
 
-    val isRaw = literal.kind == ScInterpolatedStringLiteral.Kind.Raw
     val parts = pairs.collect {
       // `str` or `{2 + 2}`
       // in input: s"$str ${2 + 2}"
@@ -56,7 +54,7 @@ object InterpolatedStringParser extends StringParser {
         }
         val specifier = if (!formatted) None else nextOpt match {
           case Some(next) if isTextElement(next) =>
-            val nextText = textIn(next, isRaw = isRaw, noUnicodeEscapesInRawStrings = noUnicodeEscapesInRawStrings)
+            val nextText = ScalaStringParser.unescape(next.getText, literal)
             val matched = FormatSpecifierStartPattern.findFirstIn(nextText)
             matched.map { format =>
               Specifier(Span(next, 0, format.length), format)
@@ -69,7 +67,7 @@ object InterpolatedStringParser extends StringParser {
       // in input: s"${a}text${b}"
       case (e, _) if isTextElement(e) =>
         val text: String = {
-          val value = textIn(e, isRaw = isRaw, noUnicodeEscapesInRawStrings = noUnicodeEscapesInRawStrings)
+          val value = ScalaStringParser.unescape(e.getText, literal)
           // specifier was already handled in the previous step, when handling injection, so drop it here
           if (formatted) FormatSpecifierStartPattern.replaceFirstIn(value, "")
           else value
@@ -104,11 +102,6 @@ object InterpolatedStringParser extends StringParser {
     val elementType = e.getNode.getElementType
     elementType == ScalaTokenTypes.tINTERPOLATED_STRING ||
       elementType == ScalaTokenTypes.tINTERPOLATED_MULTILINE_STRING
-  }
-
-  private def textIn(part: PsiElement, isRaw: Boolean, noUnicodeEscapesInRawStrings: Boolean): String = {
-    val text = part.getText
-    ScalaStringUtils.unescapeStringCharacters(text, isRaw, noUnicodeEscapesInRawStrings)
   }
 
   private val SpecialEscapeRegex = "(%%|%n)".r

@@ -6,6 +6,7 @@ import com.intellij.openapi.project.Project
 import com.intellij.psi.impl.source.tree.java.PsiLiteralExpressionImpl
 import org.jetbrains.plugins.scala.lang.psi.api.base.{ScLiteral, literals}
 import org.jetbrains.plugins.scala.lang.psi.types.{ScType, api}
+import org.jetbrains.plugins.scala.project.ProjectPsiElementExt
 
 final class ScCharLiteralImpl(node: ASTNode,
                               override val toString: String)
@@ -20,6 +21,9 @@ final class ScCharLiteralImpl(node: ASTNode,
   override protected def fallbackType: ScType = api.Char
 
   override protected def toValue(chars: String): Character = {
+    if (chars == "\\s" && !this.features.supportsSpaceEscape(inInterpolation = false))
+      return null
+
     val outChars = new java.lang.StringBuilder
     val success = PsiLiteralExpressionImpl.parseStringCharacters(
       chars,

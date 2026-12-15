@@ -59,6 +59,7 @@ trait ScalaFeatures extends Any {
   def usingInArgumentsEnabled: Boolean
   def `new context bounds and givens`: Boolean
   def noUnicodeEscapesInRawStrings: Boolean
+  def supportsSpaceEscape(inInterpolation: Boolean): Boolean
   def `supports 'into' modifier`: Boolean
   def `parses capture checking`: Boolean
 }
@@ -132,6 +133,10 @@ object ScalaFeatures {
 
     override def noUnicodeEscapesInRawStrings: Boolean = Bits.noUnicodeEscapesInRawStrings.read(bits)
 
+    override def supportsSpaceEscape(inInterpolation: Boolean): Boolean =
+      languageLevel >= ScalaLanguageLevel.Scala_3_10 ||
+        (!inInterpolation && Bits.hasLtsSpaceEscape.read(bits))
+
     def `optional braces for method arguments`: Boolean =
       indentationBasedSyntaxEnabled && languageLevel >= ScalaLanguageLevel.Scala_3_3
 
@@ -202,6 +207,7 @@ object ScalaFeatures {
     override def `case in pattern bindings`: Boolean             = delegate.`case in pattern bindings`
     override def usingInArgumentsEnabled: Boolean                = delegate.usingInArgumentsEnabled
     override def noUnicodeEscapesInRawStrings: Boolean           = delegate.noUnicodeEscapesInRawStrings
+    override def supportsSpaceEscape(inInterpolation: Boolean): Boolean = delegate.supportsSpaceEscape(inInterpolation)
     override def `optional braces for method arguments`: Boolean = delegate.`optional braces for method arguments`
     override def `named tuples`: Boolean                         = delegate.`named tuples`
     override def `new context bounds and givens`: Boolean        = delegate.`named tuples`
@@ -212,6 +218,7 @@ object ScalaFeatures {
   private val minorVersion2  = Version("2")
   private val minorVersion6  = Version("6")
   private val minorVersion9  = Version("9")
+  private val minorVersion10 = Version("10")
   private val minorVersion12 = Version("12")
   private val minorVersion14 = Version("14")
   private val minorVersion16 = Version("16")
@@ -284,6 +291,8 @@ object ScalaFeatures {
     val usingInArgumentsEnabled = forMinorVersion(version, isScala3, _ >= minorVersion18, _ >= minorVersion12)
 
     val noUnicodeEscapesInRawStrings = forMinorVersion(version, isScala3, _ => false, _ >= minorVersion14 && isSource3 && isSource3UnicodeEscapesRaw)
+    
+    val hasLtsSpaceEscape = languageLevel == ScalaLanguageLevel.Scala_3_3 && version.minorVersion >= minorVersion10
 
     create(
       languageLevel = languageLevel,
@@ -304,6 +313,7 @@ object ScalaFeatures {
       `in >= 2.12.16 or 2.13.9 or 3` = `in >= 2.12.16 or 2.13.9 or 3`,
       usingInArgumentsEnabled = usingInArgumentsEnabled,
       noUnicodeEscapesInRawStrings = noUnicodeEscapesInRawStrings,
+      hasLtsSpaceEscape = hasLtsSpaceEscape,
       hasCaptureCheckingEnabled = hasCaptureCheckingEnabled,
       hasRelaxedLambdaSyntaxFlag = hasRelaxedLambdaSyntaxFlag,
     )
@@ -428,6 +438,7 @@ object ScalaFeatures {
     `in >= 2.12.16 or 2.13.9 or 3`:                 Boolean,
     usingInArgumentsEnabled:                        Boolean,
     noUnicodeEscapesInRawStrings:                   Boolean,
+    hasLtsSpaceEscape:                              Boolean,
     hasCaptureCheckingEnabled:                      Boolean,
     hasRelaxedLambdaSyntaxFlag:                     Boolean,
   ): SerializableScalaFeatures = {
@@ -451,6 +462,7 @@ object ScalaFeatures {
     Bits.`in >= 2.12.16 or 2.13.9 or 3`.write(bits, `in >= 2.12.16 or 2.13.9 or 3`)
     Bits.usingInArgumentsEnabled.write(bits, usingInArgumentsEnabled)
     Bits.noUnicodeEscapesInRawStrings.write(bits, noUnicodeEscapesInRawStrings)
+    Bits.hasLtsSpaceEscape.write(bits, hasLtsSpaceEscape)
     Bits.hasCaptureCheckingEnabled.write(bits, hasCaptureCheckingEnabled)
     Bits.hasRelaxedLambdaSyntaxFlag.write(bits, hasRelaxedLambdaSyntaxFlag)
 
@@ -484,6 +496,7 @@ object ScalaFeatures {
     val noUnicodeEscapesInRawStrings = bool("noUnicodeEscapesInRawStrings")
     val hasCaptureCheckingEnabled = bool("hasCaptureCheckingEnabled")
     val hasRelaxedLambdaSyntaxFlag = bool("hasRelaxedLambdaSyntaxFlag")
+    val hasLtsSpaceEscape = bool("hasLtsSpaceEscape")
 
     override val version: Int = finishAndMakeVersion()
   }

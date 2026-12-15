@@ -2,7 +2,6 @@ package org.jetbrains.plugins.scala.format
 
 import com.intellij.openapi.util.text.StringUtil
 import com.intellij.util.text.CharSequenceSubSequence
-import org.jetbrains.plugins.scala.lang.psi.impl.base.literals.escapers.ScalaStringParser
 import org.jetbrains.plugins.scala.util.MultilineStringUtil.MultilineQuotes
 
 import java.lang
@@ -11,9 +10,6 @@ import java.lang
  * @see [[org.jetbrains.plugins.scala.lang.psi.impl.base.literals.escapers.ScalaStringParser]]
  */
 private object ScalaStringUtils {
-
-  def unescapeStringCharacters(content: String, isRaw: Boolean, noUnicodeEscapesInRawStrings: Boolean): String =
-    ScalaStringParser.unescape(content, isRaw, noUnicodeEscapesInRawStrings)
 
   // just run the tests...
   def escapePlainText(
