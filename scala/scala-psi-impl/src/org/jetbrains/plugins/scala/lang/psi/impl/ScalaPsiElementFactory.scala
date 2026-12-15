@@ -1,21 +1,17 @@
 package org.jetbrains.plugins.scala.lang.psi.impl
 
-import com.intellij.lang.{ASTNode, LanguageParserDefinitions, PsiBuilder, PsiBuilderFactory}
+import com.intellij.lang.ASTNode
 import com.intellij.openapi.diagnostic.ControlFlowException
 import com.intellij.openapi.progress.ProcessCanceledException
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.Key
-import com.intellij.openapi.util.text.StringUtil.convertLineSeparators
 import com.intellij.pom.java.LanguageLevel
 import com.intellij.psi._
 import com.intellij.psi.impl.compiled.ClsParameterImpl
-import com.intellij.psi.impl.source.codeStyle.CodeEditUtil
-import com.intellij.psi.impl.source.tree.TreeElement
 import com.intellij.psi.javadoc.PsiDocComment
 import com.intellij.psi.search.GlobalSearchScope
-import com.intellij.psi.tree.{IElementType, IFileElementType}
+import com.intellij.psi.tree.IElementType
 import com.intellij.psi.util.PsiTreeUtil
-import com.intellij.testFramework.LightVirtualFile
 import com.intellij.util.IncorrectOperationException
 import org.apache.commons.lang3.{ObjectUtils, StringUtils}
 import org.jetbrains.annotations.{NonNls, Nullable}
@@ -24,7 +20,7 @@ import org.jetbrains.plugins.scala.lang.lexer.ScalaIdentifiers.isIdentifier
 import org.jetbrains.plugins.scala.lang.lexer.{ScalaKeywordTokenType, ScalaModifier, ScalaTokenType, ScalaTokenTypes}
 import org.jetbrains.plugins.scala.lang.parser.{ScalaElementType, ScalaPsiBuilderExt}
 import org.jetbrains.plugins.scala.lang.parser.parsing.base.Import
-import org.jetbrains.plugins.scala.lang.parser.parsing.builder.{ScalaPsiBuilder, ScalaPsiBuilderFactory}
+import org.jetbrains.plugins.scala.lang.parser.parsing.builder.ScalaPsiBuilder
 import org.jetbrains.plugins.scala.lang.parser.parsing.top.TmplDef
 import org.jetbrains.plugins.scala.lang.parser.parsing.top.params.ClassParamClauses
 import org.jetbrains.plugins.scala.lang.psi.api.base._
@@ -49,11 +45,9 @@ import org.jetbrains.plugins.scala.lang.psi.types.result._
 import org.jetbrains.plugins.scala.lang.scaladoc.psi.api.{ScDocComment, ScDocParagraph, ScDocResolvableCodeReference, ScDocSyntaxElement}
 import org.jetbrains.plugins.scala.project.ProjectContext.toManager
 import org.jetbrains.plugins.scala.project.{ProjectContext, ProjectExt, ScalaFeatures, ScalaFeaturesProvider}
-import org.jetbrains.plugins.scala.{Scala3Language, ScalaLanguage}
 import org.jetbrains.plugins.scalaDirective.psi.api.ScDirective
 
 import java.{util => ju}
-import scala.annotation.tailrec
 import scala.reflect.ClassTag
 
 //noinspection NotImplementedCode
@@ -1469,79 +1463,13 @@ object ScalaPsiElementFactory {
   )(implicit
     ctx: ProjectContext
   ): R = {
-    val text1 = convertLineSeparators(text)
-    val text2 = if (shouldTrimText) text1.trim else text1
-    val textFinal = text2
-
-    val language = if (features.isScala3) Scala3Language.INSTANCE else ScalaLanguage.INSTANCE
-    val lightVirtualFile = new LightVirtualFile("dummy.scala", "")
-    val fileViewProviderFactory = LanguageFileViewProviders.INSTANCE.forLanguage(language)
-
-    val viewProvider =
-      fileViewProviderFactory.createFileViewProvider(lightVirtualFile, language, PsiManager.getInstance(ctx.getProject), eventSystemEnabled)
-
-    val scalaFile = new ScalaFileImpl(viewProvider)
-    // Otherwise the view provider creates and parses a file of its own when asked for its PSI,
-    // for example by a LocalSearchScope, and that file would not have these features.
-    viewProvider match {
-      case provider: SingleRootFileViewProvider => provider.forceCachedPsi(scalaFile)
-      case _ =>
+    ScalaSyntheticFile.parse(ctx.getProject, features, features.psiContext, text, shouldTrimText, eventSystemEnabled)(parse) { (file, source) =>
+      val result = getResult(file)
+      if (checkLength && file.getTextLength != source.length)
+        throw new ScalaPsiElementCreationException(s"Text length differs; actual: ${file.getText}, expected: $source", null)
+      result
     }
-    scalaFile.putUserData(SyntheticFileKey, true)
-
-    val project = ctx.getProject
-    val parserDefinition = LanguageParserDefinitions.INSTANCE.forLanguage(language)
-
-    val chameleon = scalaFile.getTreeElement
-
-    val delegate = PsiBuilderFactory.getInstance.createBuilder(
-      project,
-      chameleon,
-      parserDefinition.createLexer(project),
-      language,
-      textFinal
-    )
-
-    val scalaPsiBuilder = ScalaPsiBuilderFactory.create(delegate, features.isScala3, Some(features))
-    val marker = scalaPsiBuilder.mark()
-    parse(scalaPsiBuilder)
-    advanceLexer(scalaPsiBuilder)(marker, parserDefinition.getFileNodeType)
-
-    val first = scalaPsiBuilder.getTreeBuilt.getFirstChildNode.asInstanceOf[TreeElement]
-    chameleon.getFirstChildNode
-
-    if (first ne null) {
-      val valueBefore = scalaFile.incrementModificationCounterOnSubtreeChange
-      scalaFile.incrementModificationCounterOnSubtreeChange = false
-      try chameleon.rawAddChildren(first) finally {
-        scalaFile.incrementModificationCounterOnSubtreeChange = valueBefore
-      }
-    }
-
-    val result = getResult(scalaFile)
-    if (checkLength && chameleon.getTextLength != text2.length) {
-      throw new ScalaPsiElementCreationException(
-        s"Text length differs; actual: ${chameleon.getText}, expected: $text2",
-        null
-      )
-    }
-
-    CodeEditUtil.setNodeGeneratedRecursively(chameleon, true)
-    ScalaFeatures.setAttachedScalaFeatures(scalaFile, features)
-    features.psiContext.foreach(scalaFile.context = _)
-    result
   }
-
-  @tailrec
-  private def advanceLexer(psiBuilder: PsiBuilder)
-                                (marker: PsiBuilder.Marker,
-                                 fileNodeType: IFileElementType): Unit =
-    if (psiBuilder.eof()) {
-      marker.done(fileNodeType)
-    } else {
-      psiBuilder.advanceLexer()
-      advanceLexer(psiBuilder)(marker, fileNodeType)
-    }
 
   def createTypeElementFromText(
     @NonNls text: String,
@@ -1848,5 +1776,5 @@ object ScalaPsiElementFactory {
     }
   }
 
-  val SyntheticFileKey: Key[true] = Key.create("SCALA_SYNTHETIC_FILE_KEY")
+  val SyntheticFileKey: Key[true] = ScalaSyntheticFile.SyntheticFileKey
 }

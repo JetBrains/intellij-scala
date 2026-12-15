@@ -6,7 +6,7 @@ import org.jetbrains.plugins.scala.extensions.{ObjectExt, PsiElementExt}
 import org.jetbrains.plugins.scala.lang.psi.api.base.ScInterpolatedStringLiteral
 import org.jetbrains.plugins.scala.lang.psi.api.base.literals._
 import org.jetbrains.plugins.scala.lang.psi.api.expr._
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.{ScalaPsiElementFactory, ScalaPsiFactory}
 import org.jetbrains.plugins.scala.project.ScalaFeatures
 import org.jetbrains.plugins.scala.util.NotNothing
 import org.jetbrains.plugins.scala.{LatestScalaVersions, ScalaVersion}
@@ -223,6 +223,8 @@ abstract class ScalaPsiElementFactoryTestBase extends ScalaLightCodeInsightFixtu
 
   private def doCheckCreateExprFromText(text: String)(extraValidation: ScExpression => Unit): Unit = {
     val expr = ScalaPsiElementFactory.createExpressionFromText(text, features)(using getProject)
+    val actual = ScalaPsiFactory.detached(getProject, features).createExpression(text)
+    ScalaPsiFactoryParity.assertSameTree(expr, actual)
     assertNotNull(expr)
 
     val containingFile = expr.getContainingFile
