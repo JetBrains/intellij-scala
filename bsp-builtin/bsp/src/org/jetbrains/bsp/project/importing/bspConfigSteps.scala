@@ -57,6 +57,36 @@ object bspConfigSteps {
   private[importing] def configName(config: BspConnectionDetails) =
     s"${config.getName} ${config.getVersion}"
 
+  /** Label of a connection file in a chooser. The file name tells apart files that launch the same server. */
+  private[importing] def connectionFileLabel(file: Path, details: BspConnectionDetails): String =
+    s"${configName(details)} (${file.getFileName})"
+
+  /**
+   * What choosing an entry of a connection chooser saves.
+   *
+   * @param preImportConfig `None` keeps the current pre-import task
+   */
+  private[importing] final case class ServerChoice(serverConfig: BspServerConfig, preImportConfig: Option[PreImportConfig])
+
+  /**
+   * Returns the labelled entries of a connection chooser: the given connection files, then the Bloop setups
+   * of the workspace ([[BloopSetup]], [[BloopSbtSetup]]). Bloop is offered only next to at least 2 files:
+   * with 1 file, that file is used without asking, and with none, the setup step offers Bloop.
+   */
+  private[importing] def serverChoices(
+    workspace: Path,
+    files: List[(Path, BspConnectionDetails)]
+  ): List[(String, ServerChoice)] = {
+    val fileChoices = files.map((file, details) => connectionFileLabel(file, details) -> ServerChoice(BspConfigFile(file), None))
+    val bloopChoices =
+      if (files.size < 2) Nil
+      else workspaceSetupChoices(workspace).collect {
+        case BloopSetup => configChoiceName(BloopSetup) -> ServerChoice(BloopConfig, Some(NoPreImport))
+        case BloopSbtSetup => configChoiceName(BloopSbtSetup) -> ServerChoice(BloopConfig, Some(BloopSbtPreImport))
+      }
+    fileChoices ++ bloopChoices
+  }
+
   private[importing] def withTooltip(component: JComponent, @Nls tooltip: String) =
     UI.PanelFactory.panel(component).withTooltip(tooltip).createPanel(): @nowarn("cat=deprecation")
 
@@ -121,6 +151,10 @@ object bspConfigSteps {
    * Computes [[BuilderConfigurationParameters]] for initial project setup/wizard flows.
    * If exactly one BSP config file exists, it returns early with `NoConfigSetup` pointing to that file.
    *
+   * If several BSP config files exist, the user chooses one of them ([[BspChooseConfigStep]] in the wizard,
+   * [[ChooseBspConnectionFileDialog]] on Open/Link). Nothing is generated, and the server config is left unchanged,
+   * so the build tool does not override the chosen file.
+   *
    * @todo the requirement for the JDK to be present seems unnecessary for all use cases.
    *       For example, Mill or Scala CLI config setups don't require the JDK.
    */
@@ -134,6 +168,8 @@ object bspConfigSteps {
     val (setup, preImport, server) =
       if workspaceBspConfigs.size == 1 then
         (NoConfigSetup, Some(NoPreImport), Some(BspConfigFile(workspaceBspConfigs.head._1)))
+      else if workspaceBspConfigs.size > 1 then
+        (NoConfigSetup, Some(NoPreImport), None)
       else
         computeConfigurationTuple(jdk, workspace, configSetup)
 
@@ -204,20 +240,36 @@ object bspConfigSteps {
   }
 }
 
-class BspSetupConfigStep(wizardContext: WizardContext, builder: BspProjectImportBuilder, setupTaskWorkspace: Path)
+class BspSetupConfigStep(wizardContext: WizardContext, builder: BspProjectImportBuilder)
   extends ModuleWizardStep {
 
   private var runSetupTask: BspConfigSetup = NoConfigSetup
 
-  private val workspaceBspConfigs = BspConnectionConfig.workspaceBspConfigs(setupTaskWorkspace)
-  private lazy val workspaceSetupConfigs: List[ConfigSetup] = workspaceSetupChoices(setupTaskWorkspace)
-  private val existingJdk = BspJdkUtil.findOrCreateBestJdkForProject(Option(wizardContext.getProject), EelProviderUtil.getEelDescriptor(setupTaskWorkspace))
-
-  private val configSetupChoices: List[ConfigSetup] = {
-    if (workspaceBspConfigs.size == 1) List(NoSetup)
-    else if (workspaceSetupConfigs.nonEmpty) workspaceSetupConfigs
-    else List(NoSetup)
+  /** Connection files and setup choices of one workspace, computed on first use. */
+  private class WorkspaceSetup(val path: Path) {
+    lazy val bspConfigs: List[(Path, BspConnectionDetails)] = BspConnectionConfig.workspaceBspConfigs(path)
+    lazy val setupChoices: List[ConfigSetup] = {
+      lazy val toolChoices = workspaceSetupChoices(path)
+      if (bspConfigs.size == 1) List(NoSetup)
+      else if (toolChoices.nonEmpty) toolChoices
+      else List(NoSetup)
+    }
   }
+
+  private var currentSetup = new WorkspaceSetup(builder.workspace)
+
+  /** Follows the builder's workspace, which the platform can change after creating this step. */
+  private def workspaceSetup: WorkspaceSetup = {
+    if (currentSetup.path != builder.workspace)
+      currentSetup = new WorkspaceSetup(builder.workspace)
+    currentSetup
+  }
+
+  private def setupTaskWorkspace: Path = workspaceSetup.path
+  private def workspaceBspConfigs: List[(Path, BspConnectionDetails)] = workspaceSetup.bspConfigs
+  private def configSetupChoices: List[ConfigSetup] = workspaceSetup.setupChoices
+
+  private val existingJdk = BspJdkUtil.findOrCreateBestJdkForProject(Option(wizardContext.getProject), EelProviderUtil.getEelDescriptor(setupTaskWorkspace))
 
   private val bspSetupConfigStepUi = new BspSetupConfigStepUi(BspBundle.message("bsp.config.steps.setup.config.choose.tool"), configSetupChoices, existingJdk.isEmpty, Option(wizardContext.getProject))
 
@@ -364,7 +416,7 @@ final class BspSetupConfigStepUi(
     else true
 }
 
-class BspChooseConfigStep(context: WizardContext, builder: BspProjectImportBuilder)
+class BspChooseConfigStep(builder: BspProjectImportBuilder)
   extends ModuleWizardStep {
 
   private val myComponent = {
@@ -377,7 +429,11 @@ class BspChooseConfigStep(context: WizardContext, builder: BspProjectImportBuild
   chooseBspConfig.setSelectionMode(ListSelectionModel.SINGLE_SELECTION)
   chooseBspConfig.setModel(chooseBspSetupModel)
 
-  private def bspConfigs = BspConnectionConfig.allBspConfigs(context.getProjectDirectory)
+  /** Entries shown in the list; the selected index always refers to this list. */
+  private var choices: List[(String, ServerChoice)] = Nil
+
+  /** The entry chosen in [[updateDataModel]]. */
+  private var chosen: Option[ServerChoice] = None
 
   {
     val chooseSetupTitle = new TitledSeparator(BspBundle.message("bsp.config.steps.choose.config.title"))
@@ -399,10 +455,9 @@ class BspChooseConfigStep(context: WizardContext, builder: BspProjectImportBuild
   }
 
   override def updateStep(): Unit = {
+    choices = serverChoices(builder.workspace, BspConnectionConfig.allBspConfigs(builder.workspace))
     chooseBspSetupModel.clear()
-    bspConfigs
-      .map { case (_,details) => configName(details) }
-      .foreach(chooseBspSetupModel.addElement)
+    choices.map(_._1).foreach(chooseBspSetupModel.addElement)
   }
 
   override def updateDataModel(): Unit = {
@@ -411,23 +466,35 @@ class BspChooseConfigStep(context: WizardContext, builder: BspProjectImportBuild
       else chooseBspConfig.getSelectedIndex
 
     if (configIndex >= 0) {
-      val (file,_) = bspConfigs(configIndex)
-      val config = BspConfigFile(file)
-      builder.setServerConfig(config)
+      val (_, choice) = choices(configIndex)
+      chosen = Some(choice)
+      applyChoice(choice)
     }
   }
 
   override def onWizardFinished(): Unit = {
+    // `BspSetupConfigStep.onWizardFinished` runs first and resets the pre-import task, so apply the choice again
+    chosen.foreach(applyChoice)
     updateStep()
     if (builder.serverConfig == AutoConfig && chooseBspConfig.getItemsCount == 1) {
-      val (file,_) = bspConfigs.head
-      val config = BspConfigFile(file)
-      builder.setServerConfig(config)
+      val (_, choice) = choices.head
+      applyChoice(choice)
     }
+  }
+
+  private def applyChoice(choice: ServerChoice): Unit = {
+    builder.setServerConfig(choice.serverConfig)
+    choice.preImportConfig.foreach(builder.setPreImportConfig)
   }
 
   override def isStepVisible: Boolean = {
     updateStep()
     builder.serverConfig == AutoConfig && chooseBspConfig.getItemsCount > 1
   }
+
+  private[importing] def items: Seq[String] =
+    (0 until chooseBspSetupModel.size()).map(chooseBspSetupModel.get)
+
+  private[importing] def select(index: Int): Unit =
+    chooseBspConfig.setSelectedIndex(index)
 }
