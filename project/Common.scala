@@ -149,13 +149,11 @@ object Common {
   lazy val KotlinAnalysisApiIdeSourcesDependencies_ProvidedScope: Seq[ModuleID] =
     KotlinAnalysisApiIdeSourcesDependencies.map(_ % Provided)
 
-  private val NewProjectBaseSettings: Seq[Setting[?]] = Seq(
+  private val LanguageAndTestSettings: Seq[Setting[?]] = Seq(
     scalaVersion := Versions.scala3Version,
     (Compile / javacOptions) := globalJavacOptions,
     (Compile / scalacOptions) := globalScala3ScalacOptions,
     updateOptions := updateOptions.value.withCachedResolution(true),
-    instrumentThreadingAnnotations := true,
-    instrumentNotNullAnnotations := true,
     libraryDependencies ++= Seq(
       //jetbrains annotations library is quite minimalistic, it's required for @Nullable/@NotNull/@Nls/etc.. annotations
       Dependencies.jetbrainsAnnotations % Provided,
@@ -164,7 +162,12 @@ object Common {
       Dependencies.junitInterface % Test,
       Dependencies.jupiterInterface(JupiterKeys.jupiterVersion.value) % Test,
       Dependencies.junitJupiterParams(JupiterKeys.junitJupiterVersion.value) % Test
-    ),
+    )
+  )
+
+  private val NewProjectBaseSettings: Seq[Setting[?]] = LanguageAndTestSettings ++ Seq(
+    instrumentThreadingAnnotations := true,
+    instrumentNotNullAnnotations := true,
     // There is no need to mark this as a % Test dependency, it is marked as a dependency of an internal config
     // of sbt-idea-plugin. These libraries are intentionally added only to the generated JUnit test templates classpath,
     // but not to the sbt test classpath. #SCL-25373
@@ -235,6 +238,16 @@ object Common {
       intellijTestJars := Seq.empty,
       intellijPlugins := Seq.empty,
     )
+
+  /** A test project without sbt-idea-plugin's packaging, SDK, and runtime setup. */
+  def newStandaloneTestProject(projectName: String, base: File): Project =
+    Project(projectName, base)
+      .disablePlugins(SbtIdeaPluginExtension)
+      .settings(LanguageAndTestSettings ++ projectDirectoriesSettings ++ compilationCacheSettings)
+      .settings(
+        name := projectName,
+        Test / fork := true,
+      )
 
   def newProject(projectName: String, base: File): Project =
     Project(projectName, base).settings(

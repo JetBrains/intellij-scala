@@ -1,7 +1,7 @@
 package org.jetbrains.plugins.scala.internal.bundle
 
-import org.jetbrains.plugins.scala.extensions.PathExt
-import org.jetbrains.plugins.scala.util.TestUtils
+import org.jetbrains.plugins.scala.util.CheckoutPaths
+import org.jetbrains.plugins.scala.util.PathOperations.syntax._
 import org.jetbrains.plugins.scala.util.internal.I18nBundleContent
 import org.jetbrains.plugins.scala.util.internal.I18nBundleContent._
 
@@ -49,7 +49,7 @@ object ScalaBundleSorting {
     def bundleAbsolutePath: Path = (messagesPath / bundleMessagesRelativePath).normalize()
   }
 
-  val communityDir: Path = TestUtils.findCommunityRootPath
+  val communityDir: Path = CheckoutPaths.communityRoot(getClass)
   val scalaModDir: Path = communityDir / "scala"
   val sbtModDir: Path = communityDir / "sbt"
   val scalaImplDir: Path = scalaModDir / "scala-impl"

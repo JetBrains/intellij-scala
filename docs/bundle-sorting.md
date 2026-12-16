@@ -17,7 +17,15 @@ This selects both sorting tests:
 - `ScalaBundleSortingTest` for Community bundles
 - `ScalaUltimateBundleSortingTest` for Ultimate bundles
 
-In a standalone Community checkout, run from the Community root:
+For lightweight checks, use the standalone aliases:
+
+- `sbt --client "runBundleSortingTestsStandaloneAll"`: Community and Ultimate, from the full checkout root.
+- `sbt --client "runBundleSortingTestsStandaloneUltimate"`: Ultimate only, from the full checkout root.
+- `sbt --client "runBundleSortingTestsStandaloneCommunity"`: Community only, from either checkout root.
+
+The aliases explicitly select the current classes; update them if more classes are added to the bundle-sorting category.
+
+In a standalone Community checkout, the original category command is:
 
 ```bash
 sbt --client ";project scalaCommunity; runBundleSortingTests"
@@ -92,9 +100,9 @@ before adding a deliberately excluded bundle.
 
 The Community implementation and tests are in:
 
-- [`ScalaBundleSorting.scala`](../scala/scala-impl/test/org/jetbrains/plugins/scala/internal/bundle/ScalaBundleSorting.scala)
-- [`ScalaBundleSortingTest.scala`](../scala/scala-impl/test/org/jetbrains/plugins/scala/internal/bundle/ScalaBundleSortingTest.scala)
-- [`ScalaBundleCoverageTest.scala`](../scala/scala-impl/test/org/jetbrains/plugins/scala/internal/bundle/ScalaBundleCoverageTest.scala)
+- [`ScalaBundleSorting.scala`](../scala/community-meta-tests-standalone/test/org/jetbrains/plugins/scala/internal/bundle/ScalaBundleSorting.scala)
+- [`ScalaBundleSortingTest.scala`](../scala/community-meta-tests-standalone/test/org/jetbrains/plugins/scala/internal/bundle/ScalaBundleSortingTest.scala)
+- [`ScalaBundleCoverageTest.scala`](../scala/community-meta-tests-standalone/test/org/jetbrains/plugins/scala/internal/bundle/ScalaBundleCoverageTest.scala)
 
-The corresponding Ultimate classes are under `duplicateDetector/test/org/jetbrains/plugins/scala/internal/bundle/` in the
+The corresponding Ultimate classes are under `ultimate-meta-tests-standalone/test/org/jetbrains/plugins/scala/internal/bundle/` in the
 full checkout.
