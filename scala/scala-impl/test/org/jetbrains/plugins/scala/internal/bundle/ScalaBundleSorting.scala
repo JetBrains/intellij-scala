@@ -265,13 +265,16 @@ object ScalaBundleSorting {
     println()
   }
 
-  def findKeyUsages(moduleInfo: ModuleWithBundleInfo): Map[String, List[Finding]] = {
+  def findKeyUsages(
+    moduleInfo: ModuleWithBundleInfo,
+    scanModule: ModuleInfoLike => List[Finding] = findKeysInModule
+  ): Map[String, List[Finding]] = {
     println(s"Find keys in ${moduleInfo.rootPath}")
-    val findings = findKeysInModule(moduleInfo)
+    val findings = scanModule(moduleInfo)
 
     val findingsExtra = moduleInfo.extraUsageModules.flatMap { extraModuleInfo =>
       println(s"Find keys in extra module ${extraModuleInfo.rootPath}")
-      findKeysInModule(extraModuleInfo)
+      scanModule(extraModuleInfo)
     }
 
     val findingsAll = findings ++ findingsExtra
