@@ -67,7 +67,8 @@ private object TypeMismatchTooltipsHandler {
     }
 
     private def handleMouseMoved(e: EditorMouseEvent): Unit = {
-      if (!e.isConsumed && project.isInitialized && !project.isDisposed) {
+      // Re-check properties that can differ after the debouncing
+      if (!e.isConsumed && project.isInitialized && !project.isDisposed && !e.getEditor.isDisposed) {
         val editor = e.getEditor
 
         if (ScalaProjectSettings.getInstance(project).isTypeMismatchHints) {
@@ -82,7 +83,7 @@ private object TypeMismatchTooltipsHandler {
           }
           highlightInfoReadAction
             .coalesceBy(highlightInfoReadAction.getClass, editor)
-            .expireWhen(() => project.isDisposed)
+            .expireWhen(() => project.isDisposed || editor.isDisposed)
             .finishOnUiThread(ModalityState.nonModal, disableTooltipOnMouseHoverForTypeMismatchErrors(editor, _))
             .submit(AppExecutorUtil.getAppExecutorService)
         } else {
