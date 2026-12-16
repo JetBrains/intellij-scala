@@ -106,6 +106,7 @@ val definedTestsScopeFilter: ScopeFilter =
 lazy val scalaCommunity: sbt.Project =
   newProject("scalaCommunity", file("."))
     .dependsOn(
+      communityMetaTestsStandalone % "test->test",
       bsp % "test->test;compile->compile",
       bspJUnit % "test->test;compile->compile",
       bspTerminal % "test->test;compile->compile",
@@ -561,6 +562,19 @@ lazy val testUtilsCommon: sbt.Project =
   newPlainScalaProject("test-utils-common", file("scala/test-utils-common"))
     .dependsOn(scalaLanguageUtils)
     .projectWithTestsOnly
+
+/** Repository checks that can run without the IntelliJ SDK or a packaged plugin. */
+lazy val communityMetaTestsStandalone: sbt.Project =
+  newStandaloneTestProject("community-meta-tests-standalone", file("scala/community-meta-tests-standalone"))
+    .dependsOn(scalaLanguageUtils, testUtilsCommon % "test->test")
+    .settings(
+      packageMethod := PackagingMethod.Skip(),
+      Test / baseDirectory := {
+        val root = (LocalRootProject / baseDirectory).value
+        val community = root / "community"
+        if (community.isDirectory) community else root
+      }
+    )
 
 /**
  * This module contains common test utilities for modules that use IntelliJ platform
@@ -1484,3 +1498,9 @@ addCommandAlias("runCompilerPluginTests", "runCompilerPluginTests-2_12; runCompi
 
 // Tests that run in separate projects outside the main plugin test run.
 addCommandAlias("runStandaloneTestsCommunity", "runCompilerPluginTests")
+
+// Keep this class selection aligned with the BundleSortingTests category.
+addCommandAlias(
+  "runBundleSortingTestsStandaloneCommunity",
+  "community-meta-tests-standalone / Test / testOnly org.jetbrains.plugins.scala.internal.bundle.ScalaBundleSortingTest"
+)
