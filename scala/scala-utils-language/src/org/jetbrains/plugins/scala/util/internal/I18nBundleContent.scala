@@ -1,7 +1,6 @@
 package org.jetbrains.plugins.scala.util.internal
 
-import com.intellij.psi.PsiElement
-import org.jetbrains.plugins.scala.extensions._
+import org.jetbrains.plugins.scala.util.PathOperations
 import org.jetbrains.plugins.scala.util.internal.I18nBundleContent._
 
 import java.io.{OutputStream, PrintWriter}
@@ -106,7 +105,7 @@ object I18nBundleContent {
       val isPluginV2Xml = (line.contains("scalaUltimate.") || line.contains("scalaCommunity.")) && line.contains(".xml")
       val isNewPath = line.startsWith(prefix) &&
         (line.contains('.') && line.contains('/') || line.contains(unusedPath) || isPluginV2Xml)
-      isNewPath.option(line.substring(prefix.length))
+      Option.when(isNewPath)(line.substring(prefix.length))
     }
   }
 
@@ -116,7 +115,7 @@ object I18nBundleContent {
   /**
    * @param filePath path to the file from which "extract to bundle" action is performed
    */
-  private def findBundlePathFor(filePath: String): Option[BundleUsageInfo] =
+  def findBundlePathFor(filePath: String): Option[BundleUsageInfo] =
     for {
       moduleRoot <- moduleRootForFile(filePath)
     } yield {
@@ -147,21 +146,17 @@ object I18nBundleContent {
   private def withoutExtension(path: String): String =
     path.substring(0, path.lastIndexOf('.'))
 
-  def findBundlePathFor(element: PsiElement): Option[BundleUsageInfo] =
-    element.containingVirtualFile.map(_.getPath).flatMap(findBundlePathFor)
-
   private val bundleClassRegex =
     raw".*Bundle\.(java|scala)".r
   private def findBundleClass(_path: String): Option[Path] = {
-    Paths.get(_path)
-      .parents
+    PathOperations.parents(Paths.get(_path))
       .flatMap { path =>
-        path
-          .children()
-          .find { path =>
+        PathOperations.withChildren(path) { children =>
+          children.find { path =>
             val fileName = path.getFileName.toString
             bundleClassRegex.findFirstIn(fileName).isDefined
           }
+        }
       }
       .nextOption()
   }

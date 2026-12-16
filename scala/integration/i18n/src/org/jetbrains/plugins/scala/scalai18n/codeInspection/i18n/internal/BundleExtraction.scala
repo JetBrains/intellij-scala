@@ -25,7 +25,7 @@ object BundleExtraction {
   def executeBundleExtraction(element: PsiElement, parts: Seq[ExtractPart], project: Project)(f: BundleExtractionInfo => Unit): Unit = {
     val showErrorDialog = Messages.showErrorDialog(project, _: String, _: String)
     val BundleUsageInfo(elementPath, srcRoot, _, maybeBundlePath) =
-      I18nBundleContent.findBundlePathFor(element) match {
+      element.containingVirtualFile.flatMap(file => I18nBundleContent.findBundlePathFor(file.getPath)) match {
         case Some(info) => info
         case None =>
           val elementPath = element.containingVirtualFile.fold("<memory-only file>")(_.getCanonicalPath)

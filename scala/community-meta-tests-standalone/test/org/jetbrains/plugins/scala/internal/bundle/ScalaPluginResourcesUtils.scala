@@ -1,6 +1,6 @@
 package org.jetbrains.plugins.scala.internal.bundle
 
-import org.jetbrains.plugins.scala.extensions.PathExt
+import org.jetbrains.plugins.scala.util.PathOperations.syntax._
 
 import java.nio.file.attribute.BasicFileAttributes
 import java.nio.file.{FileVisitResult, Files, Path, SimpleFileVisitor}
