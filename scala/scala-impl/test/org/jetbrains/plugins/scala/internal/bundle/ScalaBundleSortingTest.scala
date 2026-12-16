@@ -23,27 +23,30 @@ import scala.annotation.unused
 class ScalaBundleSortingTest {
 
   @unused("used reflectively by the @Parameters annotation")
-  private def testParameters: Array[AnyRef] =
+  private def testParameters: Array[AnyRef] = {
+    val scanCache = ScalaBundleScanCache()
     ScalaBundleSorting.allModuleInfos.toArray.map { bundle =>
       val testName = bundle.bundleMessagesRelativePath.stripSuffix(".properties")
-      Array(testName, bundle)
+      Array(testName, bundle, scanCache)
     }
+  }
 
   @Test
   @Parameters(method = "testParameters")
   @TestCaseName(value = "{method}[{0}]")
   def bundleSortingTest(
     @unused("used reflectively by the @TestCaseName annotation") testName: String,
-    bundle: ModuleWithBundleInfo
+    bundle: ModuleWithBundleInfo,
+    scanCache: ScalaBundleScanCache
   ): Unit = {
-    ScalaBundleSortingTest.checkDirectory(bundle)
+    ScalaBundleSortingTest.checkDirectory(bundle, scanCache)
   }
 }
 
 object ScalaBundleSortingTest {
-  def checkDirectory(info: ModuleWithBundleInfo): Unit = {
+  def checkDirectory(info: ModuleWithBundleInfo, scanCache: ScalaBundleScanCache): Unit = {
     val keyToFindings: Map[String, List[Finding]] =
-      ScalaBundleSorting.findKeyUsages(info)
+      ScalaBundleSorting.findKeyUsages(info, scanCache.findKeysInModule)
 
     val I18nBundleContent(entries) = read(info.bundleAbsolutePath)
 
