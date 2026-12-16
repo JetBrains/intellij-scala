@@ -29,16 +29,9 @@ object ScPatternTypeUnawareAnnotator extends ElementAnnotator[ScPattern] with Du
                                         (implicit holder: ScalaAnnotationHolder): Unit =
     if (seqWildcard.getContext.is[ScPatternArgumentList] && seqWildcard.isInScala3Module) {
       val annotation = holder.createWarningAnnotation(seqWildcard, ScalaBundle.message("vararg.short.pattern.with.at.deprecated.since.scala3"))
-      annotation.setHighlightType(compatHighlightType(seqWildcard))
+      annotation.setHighlightType(ProblemHighlightType.WEAK_WARNING)
       annotation.registerFix(new ReplaceWithScala3WildcardVarargFix(seqWildcard))
     }*/
-
-  private def compatHighlightType(element: PsiElement): ProblemHighlightType =
-    if (element.isCompilerStrictMode) {
-      ProblemHighlightType.GENERIC_ERROR
-    } else {
-      ProblemHighlightType.WEAK_WARNING // TODO: in case of warning be able to mute it?
-    }
 
   private def processNamedPattern(pattern: ScNamingPattern)
                                   (implicit holder: ScalaAnnotationHolder): Unit = {
@@ -56,7 +49,7 @@ object ScPatternTypeUnawareAnnotator extends ElementAnnotator[ScPattern] with Du
             holder.createWarningAnnotation(
               binder,
               ScalaBundle.message("vararg.pattern.with.at.deprecated.since.scala3"),
-              compatHighlightType(pattern),
+              ProblemHighlightType.WEAK_WARNING, // TODO: be able to mute it?
               new ReplaceNamingPatternBindingElementInScala3Fix(pattern)
             )
           case _ =>

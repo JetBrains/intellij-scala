@@ -16,7 +16,7 @@ import scala.collection.mutable
 /**
  * Do not create via constructor, use ScalaPsiBuilderFactory instead.
  *
- * `computeFeatures` and `computeIsStrictMode` are by-name: they are evaluated lazily, on the first access
+ * `computeFeatures` is by-name: it is evaluated lazily, on the first access
  *
  * @see [[org.jetbrains.plugins.scala.lang.parser.parsing.builder.ScalaPsiBuilderFactory]]
  */
@@ -24,7 +24,6 @@ class ScalaPsiBuilderImpl @ApiStatus.Obsolete(
   delegate:                    PsiBuilder,
   override val isScala3:       Boolean,
   computeFeatures:             => ScalaFeatures,
-  computeIsStrictMode:         => Boolean = false,
   allowTrailingCommaByDefault: Boolean = false,
 ) extends PsiBuilderAdapter(delegate)
     with ScalaPsiBuilder {
@@ -41,8 +40,6 @@ class ScalaPsiBuilderImpl @ApiStatus.Obsolete(
   override def skipExternalToken(): Boolean = false
 
   override final lazy val isMetaEnabled: Boolean = features.hasMetaEnabled
-
-  override final lazy val isStrictMode: Boolean = computeIsStrictMode
 
   override final lazy val features: ScalaFeatures = computeFeatures
 

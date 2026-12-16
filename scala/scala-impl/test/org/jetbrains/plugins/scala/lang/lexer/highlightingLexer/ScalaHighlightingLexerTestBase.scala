@@ -36,11 +36,10 @@ abstract class ScalaHighlightingLexerTestBase extends ScalaLexerTestBase {
     ProjectRootManagerEx.getInstanceEx(project).makeRootsChange(() => {
       ScalaModuleSettings.TestUtils.setModuleScalaVersionForLightTests(module, scalaVersion)
 
-      if (additionalCompilerOptions.nonEmpty) {
-        val profile = ScalaCompilerSettingsProfile.forModule(module)
-        val newSettings = profile.getSettings.copy(additionalCompilerOptions = additionalCompilerOptions)
-        profile.setSettings(newSettings)
-      }
+      // Set the options even if there are none: the light project, and so its compiler profile, is shared between tests
+      val profile = ScalaCompilerSettingsProfile.forModule(module)
+      val newSettings = profile.getSettings.copy(additionalCompilerOptions = additionalCompilerOptions)
+      profile.setSettings(newSettings)
     }, RootsChangeRescanningInfo.TOTAL_RESCAN)
 
     // Ensure we wait for the files to be indexed

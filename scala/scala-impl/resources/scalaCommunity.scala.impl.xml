@@ -28,6 +28,7 @@
         <module name="intellij.libraries.fastutil"/>
         <module name="intellij.libraries.gson"/>
         <module name="intellij.libraries.kotlinx.coroutines.core"/>
+        <module name="intellij.libraries.kotlinx.serialization.json"/>
         <module name="intellij.libraries.markdown"/>
         <module name="intellij.libraries.maven.resolver.provider"/>
         <module name="intellij.libraries.protobuf"/>
@@ -717,6 +718,8 @@
         <stubIndex implementation="org.jetbrains.plugins.scala.lang.psi.stubs.index.ScGivenIndex"/>
 
         <filePropertyPusher implementation="org.jetbrains.plugins.scala.project.ScalaFeaturePusher"/>
+        <!--sends the Scala features of files to the frontend in split mode-->
+        <virtualFileCustomDataProvider implementation="org.jetbrains.plugins.scala.project.ScalaFileFeaturesDataProvider"/>
 
         <fileBasedIndex implementation="org.jetbrains.plugins.scala.lang.formatting.settings.inference.ScalaDocAsteriskAlignStyleIndexer"/>
         <fileBasedIndex implementation="org.jetbrains.plugins.scala.autoImport.ImportOrderingIndexer"/>
@@ -2166,6 +2169,8 @@
     </applicationListeners>
 
     <projectListeners>
+        <listener topic="org.jetbrains.plugins.scala.project.settings.ScalaCompilerConfiguration$SettingsListener"
+                  class="org.jetbrains.plugins.scala.project.ScalaFeaturesRefresher$CompilerSettingsListener"/>
         <listener topic="com.intellij.execution.ExecutionListener"
                   class="org.jetbrains.plugins.scala.runner.SyncOutputExecutionListener"/>
 

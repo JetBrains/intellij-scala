@@ -9,8 +9,8 @@ import com.intellij.openapi.project.{DumbService, Project, ProjectUtil}
 import com.intellij.openapi.roots.*
 import com.intellij.openapi.roots.impl.libraries.LibraryEx
 import com.intellij.openapi.roots.libraries.{Library, LibraryTablesRegistrar}
-import com.intellij.openapi.util.{Key, UserDataHolder, UserDataHolderEx}
-import com.intellij.openapi.vfs.VirtualFile
+import com.intellij.openapi.util.{Key, ModificationTracker, UserDataHolder, UserDataHolderEx}
+import com.intellij.openapi.vfs.{VirtualFile, VirtualFileManager}
 import com.intellij.psi.{LanguageSubstitutors, PsiElement, PsiFile}
 import org.jetbrains.annotations.TestOnly
 import org.jetbrains.plugins.scala.caches.cachedInUserData
@@ -244,9 +244,6 @@ package object project {
     def scalaMinorVersionOrDefault: ScalaVersion =
       scalaMinorVersion.getOrElse(ScalaVersion.default)
 
-    def isCompilerStrictMode: Boolean =
-      scalaModuleSettings.exists(_.isCompilerStrictMode)
-
 
     def literalTypesEnabled: Boolean =
       scalaModuleSettings.exists(_.literalTypesEnabled)
@@ -479,28 +476,27 @@ package object project {
 
     /** TODO: document, maybe even rename to something better, like "actual module", "effective module" */
     def module: Option[Module] = attachedFileModule.orElse {
-      cachedInUserData("module", file, ProjectRootManager.getInstance(file.getProject)) {
+      // Not `CachedValuesManager.getCachedValue`: for non-physical copies the result isn't idempotent
+      // (e.g. completion and template copies), which its random idempotence check in tests reports.
+      cachedInUserData("module", file, moduleDependency(file.getProject)) {
         inReadAction { // assuming that most of the time it will be read from cache
-          val module = {
-            val virtualFile = if (file.getVirtualFile != null) file.getVirtualFile else file.getOriginalFile.getVirtualFile
-            val isFileInLibrary = virtualFile != null && ScalaFileLocation.instance.isInLibrary(virtualFile, file.getProject)
-            if (isFileInLibrary)
-              null // We do not search for the containing module of library sources in this method implementation.
-            else
-              ModuleUtilCore.findModuleForPsiElement(file)
+          val virtualFile = if (file.getVirtualFile != null) file.getVirtualFile else file.getOriginalFile.getVirtualFile
+          val isFileInLibrary = virtualFile != null && ScalaFileLocation.instance.isInLibrary(virtualFile, file.getProject)
+          // We do not search for the containing module of library sources in this method implementation.
+          val module = if (isFileInLibrary) None else Option(ModuleUtilCore.findModuleForPsiElement(file))
+          file match {
+            // for build.sbt files the appropriate module is the one with `-build` suffix
+            case sbtFile: SbtFile => module.flatMap(sbtFile.findBuildModule)
+            case _                => module
           }
-          // for build.sbt files the appropriate module is the one with `-build` suffix
-          //noinspection ApiStatus
-          if (module != null) {
-            file match {
-              case sbtFile: SbtFile =>
-                sbtFile.findBuildModule(module)
-              case _ =>
-                Some(module)
-            }
-          } else None
         }
       }
+    }
+
+    /** Moving the file or an ancestor can change its module without changing the project roots */
+    private def moduleDependency(project: Project): ModificationTracker = {
+      val roots = ProjectRootManager.getInstance(project)
+      () => roots.getModificationCount + VirtualFileManager.VFS_STRUCTURE_MODIFICATIONS.getModificationCount
     }
 
     def scratchFileModule: Option[Module] =
@@ -550,8 +546,6 @@ package object project {
     def isInScala3Module: Boolean =
       Option(element.getContainingFile).exists(file => file.getName.endsWith(".tasty")) ||
         module.exists(_.hasScala3)
-
-    def isCompilerStrictMode: Boolean = module.exists(_.isCompilerStrictMode)
 
     def scalaLanguageLevel: Option[ScalaLanguageLevel] =
       fromFeaturesOrModule(_.languageLevel, _.scalaLanguageLevel)
@@ -679,14 +673,10 @@ package object project {
 
     private def featuresOpt: Option[SerializableScalaFeatures] = {
       val file = Option(element.getContainingFile)
-      val featuresFromFile = file.flatMap(ScalaFeatures.getAttachedScalaFeatures)
-      val featuresFromFileSerializable = featuresFromFile match {
-        case Some(s: SerializableScalaFeatures) => Some(s)
-        case _ => None
-      }
+      val featuresFromFileSerializable = file.flatMap(ScalaFeatures.getAttachedScalaFeatures).flatMap(ScalaFeatures.serializable)
 
       val featuresFromFileOrModule = featuresFromFileSerializable
-        .orElse(inThisModuleOrProject(_.features))
+        .orElse(moduleFeaturesOrProject)
 
       // As a final fallback, if there are no attached features and no Scala module, use the file language.
       // It can be used in some lightweight tests that don't create any Scala SDK and just specify the language,
@@ -725,14 +715,28 @@ package object project {
 
     // TODO Predicates are not applicable to library files, because they have neither module nor project, SCL-20935
     // TODO Library source files are not compiled, SCL-20935
-    private def inThisModuleOrProject[T](predicate: Module => T): Option[T] = {
-      // Handle classes from libraries
-      val isDecompiledScalaFile = element.getContainingFile.asOptionOf[ScalaFile].exists(_.isCompiled)
+    private def inThisModuleOrProject[T](predicate: Module => T): Option[T] =
       if (isDecompiledScalaFile)
         None
       else
         module.orElse(element.getProject.anyScalaModule).map(predicate)
-    }
+
+    /**
+     * Like [[inThisModuleOrProject]], but takes the module features from [[ScalaFileFeatures]],
+     * which also works without a project model (on a frontend)
+     */
+    private def moduleFeaturesOrProject: Option[SerializableScalaFeatures] =
+      if (isDecompiledScalaFile)
+        None
+      else
+        Option(element.getContainingFile)
+          .flatMap(ScalaFileFeatures.instance.moduleFeatures)
+          .flatMap(ScalaFeatures.serializable)
+          .orElse(element.getProject.anyScalaModule.map(_.features))
+
+    // Handle classes from libraries
+    private def isDecompiledScalaFile: Boolean =
+      element.getContainingFile.asOptionOf[ScalaFile].exists(_.isCompiled)
   }
 
 }

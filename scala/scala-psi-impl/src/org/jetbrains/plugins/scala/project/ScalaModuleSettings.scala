@@ -160,9 +160,6 @@ private class ScalaModuleSettings private(
   val hasOldSyntaxFlag: Boolean = compilerOptions.Scala3.hasOldSyntaxFlag
   val hasPreviewFlag: Boolean = compilerOptions.Scala3.hasPreviewFlag
 
-  val isCompilerStrictMode: Boolean =
-    settingsForHighlighting.exists(_.strict)
-
   val customDefaultImports: Option[Seq[String]] =
     additionalCompilerOptions.collectFirst {
       case Yimports(imports) if scalaLanguageLevel >= Scala_2_13 => imports

@@ -41,11 +41,13 @@ class ScalaFeaturePusher extends com.intellij.FilePropertyPusherBase[SerializedS
 
   override def propertyChanged(project: Project, fileOrDir: VirtualFile, actualProperty: SerializedScalaFeatures): Unit = {
     PushedFilePropertiesUpdater.getInstance(project).filePropertiesChanged(fileOrDir, isScalaLike)
+    val publisher = project.getMessageBus.syncPublisher(ScalaFileFeaturesListener.Topic)
     fileOrDir.getChildren
       .iterator
       .filter(c => !c.isDirectory && isScalaLike(c))
       .foreach { child =>
         PushedFilePropertiesUpdater.getInstance(project).filePropertiesChanged(child): @nowarn("cat=deprecation")
+        publisher.pushedFeaturesChanged(child)
       }
   }
 
@@ -106,6 +108,10 @@ object ScalaFeaturePusher {
       virtualFile.flatMap(fromVirtualFile)
     }
   }
+
+  /** @return the serialized features pushed for the directory, if any */
+  private[project] def pushedFeatures(dir: VirtualFile): Option[Int] =
+    Option(key.getPersistentValue(dir)).map(_.intValue)
 
   private def getPersistedFeatures(dir: VirtualFile): Option[ScalaFeatures] = {
     val persisted = Option(key.getPersistentValue(dir))

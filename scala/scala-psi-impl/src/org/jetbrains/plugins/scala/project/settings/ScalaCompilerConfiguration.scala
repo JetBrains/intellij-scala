@@ -5,6 +5,7 @@ import com.intellij.openapi.module.{Module, ModuleManager}
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.roots.ProjectRootManager
 import com.intellij.openapi.util.{ModificationTracker, SimpleModificationTracker}
+import com.intellij.util.messages.Topic
 import com.intellij.util.xmlb.{SkipDefaultValuesSerializationFilters, XmlSerializer}
 import org.jdom.Element
 import org.jetbrains.annotations.TestOnly
@@ -25,9 +26,32 @@ class ScalaCompilerConfiguration(project: Project) extends PersistentStateCompon
 
   var incrementalityType: IncrementalityType = IncrementalityType.SBT
 
-  var defaultProfile: ScalaCompilerSettingsProfile = new ScalaCompilerSettingsProfile(DefaultProfileName)
+  private var myDefaultProfile = new ScalaCompilerSettingsProfile(DefaultProfileName)
+  private var myCustomProfiles = Seq.empty[ScalaCompilerSettingsProfile]
 
-  var customProfiles: Seq[ScalaCompilerSettingsProfile] = Seq.empty
+  def defaultProfile: ScalaCompilerSettingsProfile = myDefaultProfile
+  def defaultProfile_=(profile: ScalaCompilerSettingsProfile): Unit = {
+    myDefaultProfile = profile
+    settingsChanged()
+  }
+
+  def customProfiles: Seq[ScalaCompilerSettingsProfile] = myCustomProfiles
+  def customProfiles_=(profiles: Seq[ScalaCompilerSettingsProfile]): Unit = {
+    myCustomProfiles = profiles
+    settingsChanged()
+  }
+
+  /**
+   * Notifies about a change of the installed profiles.
+   *
+   * Only the operations of this configuration notify, once per operation. Profiles themselves don't know whether they
+   * are installed (the settings UI edits copies), so changing an installed profile directly doesn't notify.
+   */
+  private def settingsChanged(): Unit = {
+    ScalaCompilerConfiguration.incModificationCount()
+    if (!project.isDisposed && !project.isDefault)
+      project.getMessageBus.syncPublisher(ScalaCompilerConfiguration.SettingsTopic).settingsChanged()
+  }
 
   /**
    * Indicates whether the main/test modules feature is enabled.
@@ -52,9 +76,9 @@ class ScalaCompilerConfiguration(project: Project) extends PersistentStateCompon
     val profile = new ScalaCompilerSettingsProfile(profileName)
     val moduleName = module.getName
     profile.addModuleName(moduleName)
-    customProfiles = customProfiles :+ profile
+    myCustomProfiles = myCustomProfiles :+ profile
     allProfiles.foreach(_.removeModuleName(moduleName))
-    ScalaCompilerConfiguration.incModificationCount()
+    settingsChanged()
     profile
   }
 
@@ -86,16 +110,16 @@ class ScalaCompilerConfiguration(project: Project) extends PersistentStateCompon
     configureSettingsForModule(module.getName, source, settings)
 
   def configureSettingsForModule(moduleName: String, source: String, settings: ScalaCompilerSettings): Unit = {
-    customProfiles.foreach { profile =>
+    myCustomProfiles.foreach { profile =>
       profile.removeModuleName(moduleName)
       if (profile.getName.startsWith(source) && profile.moduleNames.isEmpty) {
-        customProfiles = customProfiles.filterNot(_ == profile)
+        myCustomProfiles = myCustomProfiles.filterNot(_ == profile)
       }
     }
-    customProfiles.find(_.getSettings.toState == settings.toState) match {
+    myCustomProfiles.find(_.getSettings.toState == settings.toState) match {
       case Some(profile) => profile.addModuleName(moduleName)
       case None =>
-        val profileNames = customProfiles.iterator.map(_.getName).filter(_.startsWith(source)).toSet
+        val profileNames = myCustomProfiles.iterator.map(_.getName).filter(_.startsWith(source)).toSet
         @tailrec def firstFreeName(i: Int): String = {
           val name = source + " " + i
           if (profileNames.contains(name)) firstFreeName(i + 1) else name
@@ -103,8 +127,9 @@ class ScalaCompilerConfiguration(project: Project) extends PersistentStateCompon
         val profile = new ScalaCompilerSettingsProfile(firstFreeName(1))
         profile.setSettings(settings)
         profile.addModuleName(moduleName)
-        customProfiles = (customProfiles :+ profile).sortBy(_.getName)
+        myCustomProfiles = (myCustomProfiles :+ profile).sortBy(_.getName)
     }
+    settingsChanged()
   }
 
   override def getState: Element = {
@@ -157,7 +182,7 @@ class ScalaCompilerConfiguration(project: Project) extends PersistentStateCompon
 
     defaultProfile.setSettings(ScalaCompilerSettings.fromState(XmlSerializer.deserialize(configurationElement, classOf[ScalaCompilerSettingsState])))
 
-    customProfiles = configurationElement.getChildren(ProfileAttr).asScala.map { profileElement =>
+    myCustomProfiles = configurationElement.getChildren(ProfileAttr).asScala.map { profileElement =>
       val profile = new ScalaCompilerSettingsProfile(profileElement.getAttributeValue(NameAttr))
 
       val settings = ScalaCompilerSettings.fromState(XmlSerializer.deserialize(profileElement, classOf[ScalaCompilerSettingsState]))
@@ -168,6 +193,7 @@ class ScalaCompilerConfiguration(project: Project) extends PersistentStateCompon
 
       profile
     }.toSeq
+    settingsChanged()
   }
 
   override def getModificationCount: Long =
@@ -188,4 +214,10 @@ object ScalaCompilerConfiguration extends SimpleModificationTracker {
   //to call as static method from java
   override def incModificationCount(): Unit = super.incModificationCount()
 
+  /** Project-level changes to the installed compiler profiles. */
+  private[project] trait SettingsListener {
+    def settingsChanged(): Unit
+  }
+
+  private val SettingsTopic: Topic[SettingsListener] = new Topic(classOf[SettingsListener], Topic.BroadcastDirection.NONE)
 }

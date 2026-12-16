@@ -58,7 +58,6 @@ case class ScalaCompilerSettings(compileOrder: CompileOrder,
   //TODO: analyze other places which can call `additionalCompilerOptions` frequently and rewrite them as well to use cached value
   val languageWildcard: Boolean = additionalCompilerOptions.contains("-language:_") ||
     additionalCompilerOptions.contains("--language:_")
-  val strict: Boolean = additionalCompilerOptions.contains("-strict")
 
   def getOptionsAsStrings(forScala3Compiler: Boolean): Seq[String] = {
     val state = toState

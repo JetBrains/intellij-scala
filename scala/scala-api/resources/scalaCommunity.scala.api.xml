@@ -5,6 +5,7 @@
         <module name="intellij.java.frontback.psi.impl"/>
         <module name="intellij.java.psi"/>
         <module name="intellij.libraries.fastutil"/>
+        <module name="intellij.libraries.kotlinx.serialization.json"/>
         <module name="intellij.libraries.markdown"/>
         <module name="intellij.platform.concurrency"/>
         <module name="intellij.platform.core"/>

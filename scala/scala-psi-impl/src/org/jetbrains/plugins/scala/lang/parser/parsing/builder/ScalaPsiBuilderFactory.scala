@@ -7,7 +7,7 @@ import org.jetbrains.plugins.scala.{ScalaVersion, isUnitTestMode}
 
 object ScalaPsiBuilderFactory {
   /**
-   * `features` and `isStrictMode` are computed lazily: computing them queries (and caches) the module of the
+   * `features` are computed lazily: computing them queries (and caches) the module of the
    * containing file, which must not happen before it's actually needed (e.g. synthetic files get their context later)
    */
   final class Settings private[ScalaPsiBuilderFactory] (
@@ -24,14 +24,9 @@ object ScalaPsiBuilderFactory {
       }
 
       containingFile
-        .flatMap { file =>
-          val fileFeatures = ScalaFileFeatures.instance
-          fileFeatures.moduleFeatures(file).orElse(fileFeatures.fileFeatures(file))
-        }
+        .flatMap(ScalaFileFeatures.instance.features)
         .getOrElse(featuresByVersion)
     }
-
-    lazy val isStrictMode: Boolean = containingFile.exists(ScalaFileFeatures.instance.isCompilerStrictMode)
 
     val allowTrailingCommaByDefault: Boolean = isUnitTestMode && !ScalaFileFeatures.enableFeaturesCheckInTests
   }
@@ -54,7 +49,6 @@ object ScalaPsiBuilderFactory {
       delegate,
       isScala3,
       settings.features,
-      settings.isStrictMode,
       settings.allowTrailingCommaByDefault,
     )
   }

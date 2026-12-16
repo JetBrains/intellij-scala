@@ -43,8 +43,6 @@ trait ScalaPsiBuilder extends PsiBuilder {
 
   def isScala3: Boolean
 
-  def isStrictMode: Boolean
-
   def features: ScalaFeatures
 
   def isScala3IndentationBasedSyntaxEnabled: Boolean

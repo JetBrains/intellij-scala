@@ -45,7 +45,7 @@ object ScalaSyntaxHighlighterFactory {
     val isScala3 = language.isKindOf(Scala3Language.INSTANCE)
 
     // SyntaxHighlighter instances can outlive sbt/project model refreshes.
-    // Re-read pushed Scala features for every lexer, so raw-string highlighting follows the refreshed SDK.
+    // Re-read the file's Scala features for every lexer, so raw-string highlighting follows the refreshed SDK.
     def createScalaLexer(): ScalaSyntaxHighlighter.CustomScalaLexer = {
       val featuresFromFile = getScalaFeaturesForFile(project, file)
       val features = featuresFromFile.getOrElse(ScalaFeatures.defaultForLanguage(language))
@@ -87,7 +87,7 @@ object ScalaSyntaxHighlighterFactory {
       null
 
     if (psiFile != null)
-      ScalaFileFeatures.instance.fileFeatures(psiFile)
+      ScalaFileFeatures.instance.features(psiFile)
     else
        None
   }
