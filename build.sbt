@@ -716,6 +716,7 @@ lazy val scalaLanguageUtilsRt: sbt.Project =
  */
 lazy val testUtilsCommon: sbt.Project =
   newPlainScalaProject("test-utils-common", file("scala/test-utils-common"))
+    .dependsOn(scalaLanguageUtils)
     .projectWithTestsOnly
 
 /**
