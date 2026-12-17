@@ -1,0 +1,9 @@
+Document tests/pos/27108/S_2.scala
+(3:18..3:23) scala/Array#
+(3:24..3:30) scala/Predef.String#
+(3:34..3:38) scala/Unit#
+(4:5..4:12) scala/Predef.println(+1).
+(4:13..4:20) scala/Predef.classOf().
+(4:21..4:28) example/
+(4:29..4:32) example/A_1#
+

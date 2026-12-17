@@ -1,0 +1,61 @@
+Document tests/pos/26238.scala
+(3:8..3:12) scala/util/
+(3:13..3:24) scala/util/ChainingOps.
+(14:3..14:9) _empty_/toplevel.S.Parser# -> 10:7
+(14:10..14:11) _empty_/toplevel.S.OutliningParser#[A] -> 13:23
+(14:29..14:33) _empty_/toplevel.S.OutliningParser#[Node] -> 13:27
+(16:21..16:27) _empty_/toplevel.S.Parser# -> 10:7
+(16:28..16:30) _empty_/toplevel.S.flatMap$default$2().[R1] -> 16:12
+(16:28..16:30) _empty_/toplevel.S.flatMap().[R1] -> 16:12
+(16:28..16:30) _empty_/toplevel.S.map$default$2().[R1] -> 16:12
+(16:28..16:30) _empty_/toplevel.S.map().[R1] -> 16:12
+(17:35..17:50) _empty_/toplevel.S.ParserFlatMapOp. -> 22:8
+(17:51..17:66) _empty_/toplevel.S.ParserFlatMapOp.ISpcNdInvariant# -> 27:9
+(17:73..17:88) _empty_/toplevel.S.ParserFlatMapOp. -> 22:8
+(17:89..17:104) _empty_/toplevel.S.ParserFlatMapOp.ISpcNdInvariant# -> 27:9
+(17:108..17:120) scala/Any#asInstanceOf().
+(17:121..17:136) _empty_/toplevel.S.ParserFlatMapOp. -> 22:8
+(17:137..17:152) _empty_/toplevel.S.ParserFlatMapOp.ISpcNdInvariant# -> 27:9
+(17:171..17:173) _empty_/toplevel.S.flatMap$default$2().(g1) -> 16:17
+(17:171..17:173) _empty_/toplevel.S.map$default$2().(g1) -> 16:17
+(17:174..17:179) _empty_/toplevel.S.Parser#SpcNd# -> 11:8
+(19:33..19:35) _empty_/toplevel.S.map().[R1] -> 16:12
+(19:47..19:49) _empty_/toplevel.S.map().[R2] -> 19:25
+(19:56..19:71) _empty_/toplevel.S.OutliningParser# -> 13:6
+(19:72..19:74) _empty_/toplevel.S.map().[R2] -> 19:25
+(19:76..19:78) _empty_/toplevel.S.map().(g1) -> 16:17
+(19:79..19:84) _empty_/toplevel.S.Parser#SpcNd# -> 11:8
+(19:92..19:98) _empty_/toplevel.S.Parser# -> 10:7
+(19:99..19:102) scala/Any#
+(19:107..19:119) scala/Any#asInstanceOf().
+(20:33..20:35) _empty_/toplevel.S.flatMap().[R1] -> 16:12
+(20:40..20:46) _empty_/toplevel.S.Parser# -> 10:7
+(20:47..20:49) _empty_/toplevel.S.flatMap().[R2] -> 20:25
+(20:56..20:71) _empty_/toplevel.S.OutliningParser# -> 13:6
+(20:72..20:74) _empty_/toplevel.S.flatMap().[R2] -> 20:25
+(20:76..20:78) _empty_/toplevel.S.flatMap().(g1) -> 16:17
+(20:79..20:84) _empty_/toplevel.S.Parser#SpcNd# -> 11:8
+(20:92..20:98) _empty_/toplevel.S.Parser# -> 10:7
+(20:99..20:102) scala/Any#
+(20:107..20:119) scala/Any#asInstanceOf().
+(24:68..24:91) _empty_/toplevel.S.AllocatedNodeTypeFamily# -> 7:7
+(24:95..24:110) _empty_/toplevel.S.ParserFlatMapOp.ISpcNdInvariant# -> 27:9
+(24:129..24:130) _empty_/toplevel.S.ParserFlatMapOp.given_ISpcNdInvariant_PModAllocatedNodeTypeFamily().(x) -> 24:65
+(24:131..24:135) _empty_/toplevel.S.AllocatedNodeTypeFamily#Node# -> 8:8
+(25:9..25:24) _empty_/toplevel.S.ParserFlatMapOp.ISpcNdInvariant# -> 27:9
+(25:28..25:40) scala/Any#asInstanceOf().
+(33:5..33:11) _empty_/toplevel.S.Parser# -> 10:7
+(33:12..33:15) scala/Int#
+(34:7..34:13) _empty_/toplevel.S.Parser# -> 10:7
+(34:14..34:17) scala/Any#
+(34:22..34:34) scala/Any#asInstanceOf().
+(38:1..38:8) scala/Predef.locally().
+(39:3..39:10) scala/Predef.locally().
+(41:13..41:14) _empty_/toplevel.S. -> 5:8
+(41:13..41:31) _empty_/toplevel.S.flatMap(). -> 20:17
+(41:15..41:31) _empty_/toplevel.S.defaultIntParser(). -> 32:5
+(42:13..42:14) _empty_/toplevel.S. -> 5:8
+(42:13..42:31) _empty_/toplevel.S.map(). -> 19:21
+(42:15..42:31) _empty_/toplevel.S.defaultIntParser(). -> 32:5
+(44:4..44:12) scala/Any#toString().
+
