@@ -193,6 +193,8 @@ class ScalaInjectedLanguageEditInsideOriginalLiteralTest extends EditorActionTes
   //SCL-22507
   def testTypeColonAfterInvalidJsonProperty_InterpolatorInjection_OneLine(): Unit = {
     //TODO: patch expected data once IJPL-149605 is fixed
+    // JSON quotes the property name, but ScInterpolatedStringLiteralImpl.updateText cannot apply the unescaped quotes.
+    // Since IJPL-254708, the platform then re-injects the unchanged host, so the space after the colon is not added either.
     doTypingTestInInjection(
       ":",
       s"""object Example {
@@ -208,7 +210,7 @@ class ScalaInjectedLanguageEditInsideOriginalLiteralTest extends EditorActionTes
          |  implicit class JsonHelper(val sc: StringContext) extends AnyVal {
          |    def json(args: Any*): String = ???
          |  }
-         |  json"{\\"a\\":\\"aaa\\", b: $CARET }"
+         |  json"{\\"a\\":\\"aaa\\", b:$CARET }"
          |}
          |""".stripMargin
     )
