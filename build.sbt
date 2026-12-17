@@ -726,11 +726,6 @@ lazy val communityMetaTestsStandalone: sbt.Project =
     .dependsOn(scalaLanguageUtils, testUtilsCommon % "test->test")
     .settings(
       packageMethod := PackagingMethod.Skip(),
-      Test / baseDirectory := {
-        val root = (LocalRootProject / baseDirectory).value
-        val community = root / "community"
-        if (community.isDirectory) community else root
-      }
     )
 
 /**
