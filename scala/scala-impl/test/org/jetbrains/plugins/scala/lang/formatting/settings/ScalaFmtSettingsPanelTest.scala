@@ -1,25 +1,24 @@
 package org.jetbrains.plugins.scala.lang.formatting.settings
 
 import com.intellij.application.options.CodeStyle
+import com.intellij.openapi.Disposable
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.application.impl.NonBlockingReadActionImpl
+import com.intellij.openapi.fileChooser.*
 import com.intellij.openapi.fileEditor.FileDocumentManager
-import com.intellij.openapi.fileChooser._
 import com.intellij.openapi.project.{Project, ProjectManager}
 import com.intellij.openapi.ui.TextFieldWithBrowseButton
-import com.intellij.openapi.Disposable
 import com.intellij.openapi.util.Disposer
 import com.intellij.openapi.vfs.{LocalFileSystem, VirtualFile}
 import com.intellij.psi.codeStyle.CodeStyleSettings
 import com.intellij.testFramework.{EdtTestUtil, HeavyPlatformTestCase, PlatformTestUtil, ServiceContainerUtil}
-import com.intellij.util.Consumer
 import com.intellij.util.ui.UIUtil
-import org.jetbrains.plugins.scala.lang.formatting.ScalaFormattingBundle
-import org.jetbrains.plugins.scala.settings.ScalaSettingsBundle
-import org.jetbrains.plugins.scala.extensions.{inReadAction, inWriteAction}
+import org.jetbrains.plugins.scala.extensions.{ObjectExt, inReadAction, inWriteAction}
 import org.jetbrains.plugins.scala.lang.formatter.scalafmt.ScalaFmtForTestsSetupOps
+import org.jetbrains.plugins.scala.lang.formatting.ScalaFormattingBundle
 import org.jetbrains.plugins.scala.lang.formatting.scalafmt.ScalafmtDynamicService.DefaultVersion
-import org.junit.Assert._
+import org.jetbrains.plugins.scala.settings.ScalaSettingsBundle
+import org.junit.Assert.*
 import org.scalafmt.dynamic.ScalafmtVersion
 
 import java.awt.Component
@@ -27,7 +26,7 @@ import java.nio.file.{Files, Path}
 import java.util.concurrent.CompletableFuture
 import javax.swing.{JButton, JComponent, JLabel, JTextField}
 import scala.annotation.nowarn
-import scala.jdk.CollectionConverters._
+import scala.jdk.CollectionConverters.*
 
 // Use a real project directory: an in-memory fixture cannot exercise NIO creation and VFS refresh together.
 class ScalaFmtSettingsPanelTest extends HeavyPlatformTestCase {
@@ -188,18 +187,19 @@ class ScalaFmtSettingsPanelTest extends HeavyPlatformTestCase {
     selected: CompletableFuture[Option[VirtualFile]],
     choose: Option[VirtualFile]
   ) extends FileChooserFactory {
-    override def createPathChooser(descriptor: FileChooserDescriptor, project: Project, parent: Component): PathChooserDialog =
-      new PathChooserDialog {
-        override def choose(initialFile: VirtualFile, consumer: Consumer[? >: java.util.List[VirtualFile]]): Unit = {
+    // The platform's Browse action uses the synchronous chooser (IJPL-262212).
+    override def createFileChooser(descriptor: FileChooserDescriptor, project: Project, parent: Component): FileChooserDialog =
+      new FileChooserDialog {
+        override def choose(chooserProject: Project, toSelect: VirtualFile*): Array[VirtualFile] = {
           assertSame("Browse must use the panel's bound project", expectedProject, project)
           assertTrue("The chooser must open on EDT", ApplicationManager.getApplication.isDispatchThread)
-          selected.complete(Option(initialFile))
-          // A cancelled chooser does not invoke its selection callback.
-          RecordingChooserFactory.this.choose.foreach(file => consumer.consume(java.util.List.of(file)))
+          selected.complete(toSelect.headOption.flatMap(_.toOption))
+          // A canceled chooser returns no files.
+          RecordingChooserFactory.this.choose.toArray
         }
       }
 
-    override def createFileChooser(d: FileChooserDescriptor, p: Project, c: Component): FileChooserDialog = delegate.createFileChooser(d, p, c)
+    override def createPathChooser(d: FileChooserDescriptor, p: Project, c: Component): PathChooserDialog = delegate.createPathChooser(d, p, c)
     override def createSaveFileDialog(d: FileSaverDescriptor, p: Project): FileSaverDialog = delegate.createSaveFileDialog(d, p)
     override def createSaveFileDialog(d: FileSaverDescriptor, c: Component): FileSaverDialog = delegate.createSaveFileDialog(d, c)
     override def createFileTextField(d: FileChooserDescriptor, showHidden: Boolean, disposable: Disposable): FileTextField =
