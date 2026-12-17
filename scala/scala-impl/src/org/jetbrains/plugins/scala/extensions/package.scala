@@ -58,7 +58,7 @@ import org.jetbrains.plugins.scala.lang.psi.{ElementScope, ScalaPsiUtil}
 import org.jetbrains.plugins.scala.lang.refactoring.ScalaNamesValidator
 import org.jetbrains.plugins.scala.project.{ProjectContext, ProjectPsiElementExt}
 import org.jetbrains.plugins.scala.util.ScEquivalenceUtil.{areClassesEquivalent, couldBeTupleNTupleHListCompatibility}
-import org.jetbrains.plugins.scala.util.ScalaPluginUtils
+import org.jetbrains.plugins.scala.util.{PathOperations, ScalaPluginUtils}
 
 import java.lang.ref.Reference
 import java.lang.reflect.InvocationTargetException
@@ -75,11 +75,10 @@ import scala.collection.mutable
 import scala.collection.mutable.ArrayBuffer
 import scala.concurrent.{ExecutionContext, ExecutionContextExecutorService, Future, Promise}
 import scala.jdk.CollectionConverters._
-import scala.jdk.StreamConverters.StreamHasToScala
 import scala.reflect.ClassTag
 import scala.runtime.NonLocalReturnControl
 import scala.util.control.Exception.catching
-import scala.util.{Failure, Success, Try, Using}
+import scala.util.{Failure, Success, Try}
 
 package object extensions {
 
@@ -1901,7 +1900,7 @@ package object extensions {
 
   implicit class PathExt(private val path: Path) extends AnyVal {
     def /(subPath: Path): Path = path.resolve(subPath)
-    def /(@NonNls subPath: String): Path = path.resolve(subPath)
+    def /(@NonNls subPath: String): Path = PathOperations.resolve(path, subPath)
 
     /**
      * Returns a strict collection containing all files within a directory, by recursively listing all files within
@@ -1923,7 +1922,7 @@ package object extensions {
      *       [[scala.util.Using]].
      */
     def childrenStream(): JStream[Path] = Files.list(path)
-    def children(): Seq[Path] = Using.resource(childrenStream())(_.toScala(Seq))
+    def children(): Seq[Path] = PathOperations.children(path)
 
     def childExists(child: String): Boolean = (path / child).exists
     def exists: Boolean = Files.exists(path)
@@ -1934,10 +1933,8 @@ package object extensions {
     def nameContains(str: String): Boolean = path.getFileName.toString.contains(str)
     def nameMatches(regex: String): Boolean = path.getFileName.toString.matches(regex)
 
-    def parents: Iterator[Path] =
-      withParents.drop(1)
-    def withParents: Iterator[Path] =
-      Iterator.iterate(path)(_.getParent).takeWhile(_ != null)
+    def parents: Iterator[Path] = PathOperations.parents(path)
+    def withParents: Iterator[Path] = PathOperations.withParents(path)
     def systemIndependentPathString: String =
       path.toString.replace(java.io.File.separatorChar, '/')
 
