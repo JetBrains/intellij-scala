@@ -53,8 +53,7 @@ object TestUtils {
   @throws[IOException]
   def findCommunityRoot: String = {
     // <community-root>/scala/scala-impl/testdata/
-    val testDataPath = getTestDataPath
-    Path.of(testDataPath, "..", "..", "..").normalize.toString + "/"
+    CheckoutPaths.communityRootFromTestData(Path.of(getTestDataPath)).toString + "/"
   }
 
   def findCommunityRootPath: Path =
@@ -78,16 +77,10 @@ object TestUtils {
 
   /** Go upwards to find testdata, because when running test from IDEA, the launching dir might be some subdirectory. */
   @throws[IOException]
-  private def findTestDataDir(parent: Path, child: String): String = {
-    val testData = (parent / child).toCanonicalPath
-    if (testData.exists)
-      testData.toString
-    else {
-      val newParent = parent.toCanonicalPath.getParent
-      if (newParent == null) throw new RuntimeException("no testdata directory found")
-      else findTestDataDir(newParent, child)
-    }
-  }
+  private def findTestDataDir(parent: Path, child: String): String =
+    CheckoutPaths.findExistingChildUpwards(parent, child)
+      .getOrElse(throw new RuntimeException("no testdata directory found"))
+      .toString
 
   def removeBeginMarker(text: String): String = {
     val index = text.indexOf(BEGIN_MARKER)
