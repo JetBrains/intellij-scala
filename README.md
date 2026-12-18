@@ -88,7 +88,7 @@ To run and distribute a modified version of the plugin in a regular IntelliJ ins
 Before running tests, follow the [shared build guidance](docs/building.md) for prerequisites, build roots,
 project selection, and sbt session behavior.
 
-For message bundle checks and fixes, see the [bundle sorting guide](docs/bundle-sorting.md).
+For message bundle checks and fixes, see the [bundle grouping and normalization guide](docs/bundle-sorting.md).
 
 The sbt `test` and `testOnly` tasks automatically package the plugin as needed.
 Category commands such as `runFastTests` and `runTypeInferenceTests` use

@@ -10,7 +10,7 @@ trait ScalaBundleCoverageTestBase  {
 
   protected def ignoreRoots: Seq[Path]
 
-  protected def definedModuleInfos: Seq[ScalaBundleSorting.ModuleWithBundleInfo]
+  protected def definedModuleInfos: Seq[ScalaBundleNormalizer.ModuleWithBundleInfo]
 
   @Test
   def testAllBundlesAreCovered(): Unit = {
@@ -54,7 +54,7 @@ trait ScalaBundleCoverageTestBase  {
 }
 
 final class ScalaBundleCoverageTest extends ScalaBundleCoverageTestBase {
-  override val root: Path = ScalaBundleSorting.communityDir
+  override val root: Path = ScalaBundleNormalizer.communityDir
   override val ignoreRoots: Seq[Path] = Seq.empty
-  override val definedModuleInfos: Seq[ScalaBundleSorting.ModuleWithBundleInfo] = ScalaBundleSorting.allModuleInfos
+  override val definedModuleInfos: Seq[ScalaBundleNormalizer.ModuleWithBundleInfo] = ScalaBundleNormalizer.allModuleInfos
 }

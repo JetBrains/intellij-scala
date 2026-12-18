@@ -1,6 +1,6 @@
 package org.jetbrains.plugins.scala.internal.bundle
 
-import org.jetbrains.plugins.scala.internal.bundle.ScalaBundleSorting.{Finding, ModuleInfo, ModuleInfoLike, Searcher}
+import org.jetbrains.plugins.scala.internal.bundle.ScalaBundleNormalizer.{Finding, ModuleInfo, ModuleInfoLike, Searcher}
 import org.junit.Assert.{assertEquals, assertTrue}
 import org.junit.Test
 
