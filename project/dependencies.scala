@@ -20,7 +20,7 @@ object Versions {
   val bloopVersion = "2.1.2"
   val zincVersion = "1.13.0"
 
-  val nailgunVersion = "1.3.1"
+  val nailgunVersion = "2.0.0"
 
   /**
    * ATTENTION: check the comment in [[Common.newProjectWithKotlin]] when updating this version.
@@ -182,7 +182,7 @@ object Dependencies {
   val sprayJson: ModuleID = "io.spray" % "spray-json_3" % Versions.sprayJsonVersion
   val compilerIndicesProtocol: ModuleID = "org.jetbrains.scala" % "scala-compiler-indices-protocol_3" % compilerIndicesVersion
 
-  val nailgun = "org.jetbrains" % "nailgun-server-for-scala-plugin" % nailgunVersion
+  val nailgun = "org.jetbrains.scala" % "nailgun-server" % nailgunVersion
 
   // Zinc is assembled together with its transitive dependencies into lib/jps/incremental-compiler.jar
   // (see the repackagedZinc project). The exclusions keep out of the assembly what is either never loaded
