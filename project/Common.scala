@@ -427,7 +427,7 @@ object Common {
     val highlightingTests: String = cat("HighlightingTests")
     val randomTypingTests: String = cat("RandomTypingTests")
     val flakyTests: String = cat("FlakyTests")
-    val bundleSortingTests: String = cat("BundleSortingTests")
+    val bundleGroupingTests: String = cat("BundleGroupingTests")
     val semanticTestsCategory: String = cat("SemanticTests")
     val projectHighlightingTests: String = cat("ProjectHighlightingTests")
 

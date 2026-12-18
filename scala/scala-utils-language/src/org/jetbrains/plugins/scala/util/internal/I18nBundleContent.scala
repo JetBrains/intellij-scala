@@ -11,7 +11,7 @@ import scala.util.Using
 case class I18nBundleContent(entries: Seq[Entry]) {
   def hasKey(key: String): Boolean = entries.exists(_.key == key)
 
-  def sorted: I18nBundleContent =
+  def sortedByGroup: I18nBundleContent =
     copy(entries = entries.sorted)
 
   def withEntry(entry: Entry): I18nBundleContent = {

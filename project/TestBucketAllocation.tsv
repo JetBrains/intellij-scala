@@ -1569,9 +1569,9 @@ buckets	64
 25	org.jetbrains.plugins.scala.internal.ScalaPluginAboutPopupDescriptionProviderTest
 51	org.jetbrains.plugins.scala.internal.ScalaPluginDynamicLoadingTest
 39	org.jetbrains.plugins.scala.internal.bundle.ScalaBundleCoverageTest
-48	org.jetbrains.plugins.scala.internal.bundle.ScalaBundleSortingTest
+48	org.jetbrains.plugins.scala.internal.bundle.ScalaBundleGroupingTest
 29	org.jetbrains.plugins.scala.internal.bundle.ScalaUltimateBundleCoverageTest
-44	org.jetbrains.plugins.scala.internal.bundle.ScalaUltimateBundleSortingTest
+44	org.jetbrains.plugins.scala.internal.bundle.ScalaUltimateBundleGroupingTest
 34	org.jetbrains.plugins.scala.javaHighlighting.JavaHighlightingKotlinWithoutScalaSdkTest
 55	org.jetbrains.plugins.scala.javaHighlighting.JavaHighlightingLiteralTypesTest
 26	org.jetbrains.plugins.scala.javaHighlighting.JavaHighlightingSCL20875Test

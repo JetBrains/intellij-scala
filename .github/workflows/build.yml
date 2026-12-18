@@ -43,8 +43,8 @@ jobs:
       - uses: coursier/cache-action@v6
       - name: Compile and package
         run: sbt clean packageArtifact Test/compile
-      - name: Run internationalization bundle tests
-        run: sbt runBundleSortingTests
+      - name: Run message bundle grouping tests
+        run: sbt runBundleGroupingTests
       - name: Run typechecker tests
         run: sbt runTypeInferenceTests
       - name: Run assorted tests
