@@ -150,7 +150,7 @@ lazy val scalaCommunity: sbt.Project =
       gradleIntegration % "test->test;compile->compile",
       i18nIntegration % "test->test;compile->compile",
       intelliLangIntegration % "test->test;compile->compile",
-      languageInjectionTests % "test->teste some",
+      languageInjectionTests % "test->test",
       markdownIntegration % "test->test;compile->compile",
       mavenIntegration % "test->test;compile->compile",
       propertiesIntegration % "test->test;compile->compile",
