@@ -1,12 +1,12 @@
 package org.jetbrains.plugins.scala.internal.bundle
 
-import org.jetbrains.plugins.scala.internal.bundle.ScalaBundleSorting.{Finding, ModuleInfoLike, Searcher}
+import org.jetbrains.plugins.scala.internal.bundle.ScalaBundleNormalizer.{Finding, ModuleInfoLike, Searcher}
 
 import java.nio.file.Path
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * Reuses module scans across the parameter cases of a bundle-sorting test suite.
+ * Reuses module scans across the parameterized cases of a bundle grouping test suite.
  *
  * Several bundles can use the same source and resource directories. For example,
  * `ScalaBundle.properties` and `ScalaEditorBundle.properties` both scan `scala/scala-impl`.
@@ -21,7 +21,7 @@ import java.util.concurrent.ConcurrentHashMap
  * invalidation, so it must not be reused across runs after the scanned files change.
  *
  * Normal bundle checks create a cache with [[ScalaBundleScanCache.apply]], which uses
- * [[ScalaBundleSorting.findKeysInModule]] to search each module's source and resource directories.
+ * [[ScalaBundleNormalizer.findKeysInModule]] to search each module's source and resource directories.
  * The `scanModule` parameter exists for tests, which can use
  * [[ScalaBundleScanCache.withScannerForTesting]] to supply a stub without reading files. For example:
  * {{{
@@ -36,7 +36,7 @@ import java.util.concurrent.ConcurrentHashMap
  *
  * @param scanModule function that scans one module for key usages; customizable for tests only
  * @see [[ScalaBundleScanCacheTest]]
- * @see [[ScalaBundleSortingTest]]
+ * @see [[ScalaBundleGroupingTest]]
  */
 final class ScalaBundleScanCache private (
   scanModule: ModuleInfoLike => List[Finding]
@@ -58,7 +58,7 @@ final class ScalaBundleScanCache private (
 }
 
 object ScalaBundleScanCache {
-  def apply(): ScalaBundleScanCache = new ScalaBundleScanCache(ScalaBundleSorting.findKeysInModule)
+  def apply(): ScalaBundleScanCache = new ScalaBundleScanCache(ScalaBundleNormalizer.findKeysInModule)
 
   private[bundle] def withScannerForTesting(scanModule: ModuleInfoLike => List[Finding]): ScalaBundleScanCache =
     new ScalaBundleScanCache(scanModule)

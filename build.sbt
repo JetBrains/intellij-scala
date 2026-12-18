@@ -1622,7 +1622,7 @@ Global / commands ++= Seq(
   ("runTextToTextTests", textToTextTests),
   ("runWorksheetEvaluationTests", worksheetEvaluationTests),
   ("runHighlightingTests", highlightingTests),
-  ("runBundleSortingTests", bundleSortingTests)
+  ("runBundleGroupingTests", bundleGroupingTests)
 ).map((runRegularTestCategoryCommand _).tupled)
 
 // Special categories commands NightlyTests and FlakyTests
@@ -1694,8 +1694,12 @@ addCommandAlias("runCompilerPluginTests", "runCompilerPluginTests-2_12; runCompi
 // Tests that run in separate projects outside the main plugin test run.
 addCommandAlias("runStandaloneTestsCommunity", "runCompilerPluginTests")
 
-// Keep this class selection aligned with the BundleSortingTests category.
+// Keep this class selection aligned with the BundleGroupingTests category.
 addCommandAlias(
-  "runBundleSortingTestsStandaloneCommunity",
-  "community-meta-tests-standalone / Test / testOnly org.jetbrains.plugins.scala.internal.bundle.ScalaBundleSortingTest"
+  "runBundleGroupingTestsStandaloneCommunity",
+  "community-meta-tests-standalone / Test / testOnly org.jetbrains.plugins.scala.internal.bundle.ScalaBundleGroupingTest"
 )
+
+// TODO Remove these compatibility aliases after 2027-01-18.
+addCommandAlias("runBundleSortingTests", "runBundleGroupingTests")
+addCommandAlias("runBundleSortingTestsStandaloneCommunity", "runBundleGroupingTestsStandaloneCommunity")

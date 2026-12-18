@@ -12,12 +12,12 @@ import scala.util.Using
 
 //noinspection ScalaUnusedSymbol
 /**
- * Sorts Community message bundles. For the shared workflow, see `docs/bundle-sorting.md` in the Community checkout.
+ * Normalizes Community message bundles. For the shared workflow, see `docs/bundle-sorting.md` in the Community checkout.
  *
- * @see [[ScalaBundleSortingTest]]
+ * @see [[ScalaBundleGroupingTest]]
  * @see [[ScalaBundleCoverageTest]]
  */
-object ScalaBundleSorting {
+object ScalaBundleNormalizer {
 
   trait ModuleInfoLike {
     def rootPath: Path
@@ -225,11 +225,11 @@ object ScalaBundleSorting {
   )
 
   def main(args: Array[String]): Unit = {
-    sortAll(allModuleInfos)
+    normalizeBundles(allModuleInfos)
     new ScalaBundleCoverageTest().testAllBundlesAreCovered()
   }
 
-  def sortAll(moduleInfos: Seq[ModuleWithBundleInfo]): Unit = for (moduleInfo <- moduleInfos) {
+  def normalizeBundles(moduleInfos: Seq[ModuleWithBundleInfo]): Unit = for (moduleInfo <- moduleInfos) {
     val keyToFindings: Map[String, List[Finding]] =
       findKeyUsages(moduleInfo)
 
@@ -259,7 +259,7 @@ object ScalaBundleSorting {
     println(s"$changed entries changed...")
     println(s"Write bundle $bundlePath")
     I18nBundleContent(entriesWithPath)
-      .sorted
+      .sortedByGroup
       .writeTo(bundlePath)
     println("Done.")
     println()

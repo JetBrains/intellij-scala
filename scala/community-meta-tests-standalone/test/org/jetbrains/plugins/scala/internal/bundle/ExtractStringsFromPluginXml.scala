@@ -14,8 +14,8 @@ object ExtractStringsFromPluginXml {
     def absoluteBundlePath: Path = resourcePath / (bundleQualifiedPath.replace(".", "/") + ".properties")
   }
 
-  val scalaModDir: Path = ScalaBundleSorting.scalaModDir
-  val sbtModDir: Path = ScalaBundleSorting.sbtModDir
+  val scalaModDir: Path = ScalaBundleNormalizer.scalaModDir
+  val sbtModDir: Path = ScalaBundleNormalizer.sbtModDir
 
   val scalaImplPluginXml: PluginXmlInfo = PluginXmlInfo(
     resourcePath = scalaModDir / "scala-impl/resources",
@@ -66,7 +66,7 @@ object ExtractStringsFromPluginXml {
     ))
 
     val newBundle = I18nBundleContent(bundle.entries ++ newEntries.result())
-    newBundle.sorted.writeTo(info.absoluteBundlePath)
+    newBundle.sortedByGroup.writeTo(info.absoluteBundlePath)
 
     val output = new PrintWriter(Files.newBufferedWriter(info.absoluteXmlPath))
     try newContext.foreach(output.println)
