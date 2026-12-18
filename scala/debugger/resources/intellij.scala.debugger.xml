@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+<idea-plugin>
+    <dependencies>
+        <module name="intellij.java"/>
+        <module name="intellij.java.debugger"/>
+        <module name="intellij.java.debugger.impl"/>
+        <module name="intellij.java.debugger.impl.shared"/>
+        <module name="intellij.java.frontback.psi"/>
+        <module name="intellij.java.psi"/>
+        <module name="intellij.java.psi.impl"/>
+        <module name="intellij.libraries.kotlinx.coroutines.core"/>
+        <module name="intellij.platform.backend"/>
+        <module name="intellij.platform.codeStyle"/>
+        <module name="intellij.platform.concurrency"/>
+        <module name="intellij.platform.core"/>
+        <module name="intellij.platform.core.impl"/>
+        <module name="intellij.platform.core.ui"/>
+        <module name="intellij.platform.debugger"/>
+        <module name="intellij.platform.debugger.impl"/>
+        <module name="intellij.platform.debugger.impl.shared"/>
+        <module name="intellij.platform.editor.ui"/>
+        <module name="intellij.platform.eel.provider"/>
+        <module name="intellij.platform.ide"/>
+        <module name="intellij.platform.ide.core"/>
+        <module name="intellij.platform.indexing"/>
+        <module name="intellij.platform.indexing.impl"/>
+        <module name="intellij.platform.projectModel"/>
+        <module name="intellij.platform.util.ui"/>
+        <module name="intellij.scala.api"/>
+        <module name="intellij.scala.compiler.serverManagement"/>
+        <module name="intellij.scala.dependencyManager"/>
+        <module name="intellij.scala.editor.shared"/>
+        <module name="intellij.scala.impl"/>
+        <module name="intellij.scala.psi.api"/>
+        <module name="intellij.scala.psi.impl"/>
+    </dependencies>
+
+    <extensionPoints>
+        <extensionPoint qualifiedName="org.intellij.scala.evaluatorCompileHelper" interface="org.jetbrains.plugins.scala.debugger.evaluation.EvaluatorCompileHelper" dynamic="true"/>
+    </extensionPoints>
+
+    <extensions defaultExtensionNs="com.intellij">
+        <debugger.codeFragmentFactory implementation="org.jetbrains.plugins.scala.debugger.evaluation.ScalaCodeFragmentFactory"/>
+        <debugger.positionManagerFactory implementation="org.jetbrains.plugins.scala.debugger.ScalaPositionManagerFactory"/>
+        <debuggerEditorTextProvider language="Scala" implementationClass="org.jetbrains.plugins.scala.debugger.evaluation.ScalaEditorTextProvider"/>
+        <debugger.nodeRenderer implementation="org.jetbrains.plugins.scala.debugger.ui.ScalaRuntimeRefRenderer"/>
+        <debugger.compoundRendererProvider implementation="org.jetbrains.plugins.scala.debugger.ui.ScalaCollectionRendererProvider"/>
+        <debugger.compoundRendererProvider implementation="org.jetbrains.plugins.scala.debugger.ui.ScalaClassRendererProvider"/>
+        <debugger.syntheticProvider implementation="org.jetbrains.plugins.scala.debugger.ScalaSyntheticProvider"/>
+        <debugger.frameExtraVarsProvider implementation="org.jetbrains.plugins.scala.debugger.ScalaFrameExtraVariablesProvider"/>
+        <debugger.extraSteppingFilter implementation="org.jetbrains.plugins.scala.debugger.ScalaSyntheticSteppingFilter"/>
+        <debugger.simplePropertyGetterProvider implementation="org.jetbrains.plugins.scala.debugger.ScalaSimpleGetterProvider"/>
+        <debugger.sourcePositionProvider implementation="org.jetbrains.plugins.scala.debugger.ScalaSourcePositionProvider"/>
+        <debugger.javaBreakpointHandlerFactory implementation="org.jetbrains.plugins.scala.debugger.breakpoints.ScalaBreakpointHandlerFactory"/>
+        <debugger.sourcePositionHighlighter implementation="org.jetbrains.plugins.scala.debugger.ScalaSourcePositionHighlighter"/>
+        <debugger.nodeNameAdjuster implementation="org.jetbrains.plugins.scala.debugger.ui.ScalaFieldNameAdjuster"/>
+        <debugger.nodeNameAdjuster implementation="org.jetbrains.plugins.scala.debugger.ui.ScalaParameterNameAdjuster"/>
+        <xdebugger.breakpointType implementation="org.jetbrains.plugins.scala.debugger.breakpoints.ScalaLineBreakpointType"/>
+        <debuggerClassFilterProvider implementation="org.jetbrains.plugins.scala.debugger.filters.ScalaDebuggerClassFilterProvider"/>
+        <xdebugger.settings implementation="org.jetbrains.plugins.scala.debugger.filters.ScalaDebuggerSettings"/>
+        <debugger.jvmSmartStepIntoHandler implementation="org.jetbrains.plugins.scala.debugger.smartStepInto.ScalaSmartStepIntoHandler"/>
+        <projectService serviceImplementation="org.jetbrains.plugins.scala.debugger.evaluation.ScalaEvaluatorCache"/>
+        <projectService serviceImplementation="org.jetbrains.plugins.scala.debugger.evaluation.ScalaEvaluatorCompileHelper"/>
+    </extensions>
+
+    <projectListeners>
+        <listener topic="com.intellij.debugger.impl.DebuggerManagerListener"
+                  class="org.jetbrains.plugins.scala.debugger.evaluation.ScalaEvaluatorCache"/>
+
+        <listener topic="com.intellij.debugger.impl.DebuggerManagerListener"
+                  class="org.jetbrains.plugins.scala.debugger.evaluation.ScalaEvaluatorCompileHelper$Listener"/>
+
+        <listener topic="com.intellij.debugger.impl.DebuggerManagerListener"
+                  class="org.jetbrains.plugins.scala.debugger.evaluation.ExpressionCompilerResolverListener"/>
+    </projectListeners>
+</idea-plugin>

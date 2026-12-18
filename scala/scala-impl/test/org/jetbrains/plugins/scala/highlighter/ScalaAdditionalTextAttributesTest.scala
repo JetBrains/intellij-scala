@@ -11,7 +11,7 @@ import scala.jdk.CollectionConverters.CollectionHasAsScala
 import scala.util.Using
 
 /**
- * Checks that the `additionalTextAttributes` registered in `scalaCommunity.editor.shared` are applied
+ * Checks that the `additionalTextAttributes` registered in `intellij.scala.editor.shared` are applied
  * to the bundled color schemes.
  */
 @TestApplication

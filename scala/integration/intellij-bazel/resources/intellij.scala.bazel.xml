@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+<idea-plugin>
+    <dependencies>
+        <module name="intellij.bazel.backend"/>
+        <module name="intellij.bazel.commons"/>
+        <module name="intellij.bazel.core"/>
+        <module name="intellij.java.execution.impl"/>
+        <module name="intellij.java.psi"/>
+        <module name="intellij.platform.backend"/>
+        <module name="intellij.platform.backend.workspace"/>
+        <module name="intellij.platform.core"/>
+        <module name="intellij.platform.core.impl"/>
+        <module name="intellij.platform.core.ui"/>
+        <module name="intellij.platform.editor.ui"/>
+        <module name="intellij.platform.execution"/>
+        <module name="intellij.platform.workspace.jps"/>
+        <module name="intellij.platform.workspace.storage"/>
+        <module name="intellij.scala.api"/>
+        <module name="intellij.scala.impl"/>
+        <module name="intellij.scala.psi.impl"/>
+        <module name="intellij.scala.sbt.impl"/>
+        <module name="intellij.scala.settings.shared"/>
+        <module name="intellij.scala.testingSupport"/>
+    </dependencies>
+
+    <extensions defaultExtensionNs="org.jetbrains.bazel">
+        <projectPostSyncHook implementation="org.jetbrains.plugins.scala.bazel.ScalaProjectSettingsConfigurePostSyncHook"/>
+        <projectPostSyncHook implementation="org.jetbrains.plugins.scala.bazel.BazelScalaModuleConfiguratorPostSyncHook"/>
+    </extensions>
+    <extensions defaultExtensionNs="org.jetbrains.sbt">
+        <buildToolModuleHandler implementation="org.jetbrains.plugins.scala.bazel.BazelModuleHandler"/>
+    </extensions>
+    <extensions defaultExtensionNs="org.intellij.scala">
+        <newScalaFileActionExtension implementation="org.jetbrains.plugins.scala.bazel.BazelNewScalaFileActionExtension"/>
+    </extensions>
+    <extensions defaultExtensionNs="com.intellij">
+        <!-- order="first" here to override zio-intellij's runLineMarkerContributor -->
+        <runConfigurationProducer implementation="org.jetbrains.plugins.scala.bazel.BazelScalaRunConfigurationProducer" order="first"/>
+        <runConfigurationProducerSuppressor implementation="org.jetbrains.plugins.scala.bazel.BazelScalaRunConfigurationSuppressor"/>
+    </extensions>
+</idea-plugin>

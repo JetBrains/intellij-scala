@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+<idea-plugin>
+    <dependencies>
+        <module name="intellij.java.compiler"/>
+        <module name="intellij.java.compiler.impl"/>
+        <module name="intellij.java.psi"/>
+        <module name="intellij.java.syntax"/>
+        <module name="intellij.libraries.asm"/>
+        <module name="intellij.platform.analysis"/>
+        <module name="intellij.platform.analysis.impl"/>
+        <module name="intellij.platform.backend"/>
+        <module name="intellij.platform.backend.workspace"/>
+        <module name="intellij.platform.buildView"/>
+        <module name="intellij.platform.consoleView"/>
+        <module name="intellij.platform.core"/>
+        <module name="intellij.platform.core.impl"/>
+        <module name="intellij.platform.core.ui"/>
+        <module name="intellij.platform.editor.ui"/>
+        <module name="intellij.platform.execution"/>
+        <module name="intellij.platform.externalSystem"/>
+        <module name="intellij.platform.externalSystem.impl"/>
+        <module name="intellij.platform.ide"/>
+        <module name="intellij.platform.ide.core"/>
+        <module name="intellij.platform.ide.core.impl"/>
+        <module name="intellij.platform.ide.impl"/>
+        <module name="intellij.platform.ide.observable"/>
+        <module name="intellij.platform.indexing"/>
+        <module name="intellij.platform.jps.build"/>
+        <module name="intellij.platform.lang.impl"/>
+        <module name="intellij.platform.projectModel"/>
+        <module name="intellij.platform.projectModel.impl"/>
+        <module name="intellij.platform.refactoring"/>
+        <module name="intellij.platform.util.ui"/>
+        <module name="intellij.platform.workspace.jps"/>
+        <module name="intellij.platform.workspace.storage"/>
+        <module name="intellij.scala.api"/>
+        <module name="intellij.scala.bsp"/>
+        <module name="intellij.scala.compiler.serverManagement"/>
+        <module name="intellij.scala.impl"/>
+        <module name="intellij.scala.psi.impl"/>
+        <module name="intellij.scala.sbt.api"/>
+        <module name="intellij.scala.sbt.impl"/>
+    </dependencies>
+    <extensionPoints>
+        <extensionPoint qualifiedName="org.intellij.scala.buildToolProjectSyncHelper" interface="org.jetbrains.plugins.scala.compiler.sync.BuildToolProjectSyncHelper" dynamic="true"/>
+    </extensionPoints>
+
+    <extensions defaultExtensionNs="com.intellij">
+        <compiler.task execute="BEFORE" implementation="org.jetbrains.plugins.scala.compiler.charts.CompilationChartsBuildManagerListener"/>
+
+        <compiler.buildIssueContributor implementation="org.jetbrains.plugins.scala.compiler.sync.MissingScalaSdkBuildIssueContributor"/>
+
+        <buildProcess.parametersProvider implementation="org.jetbrains.plugins.scala.compiler.ScalaBuildProcessParametersProvider"/>
+
+        <compiler.task execute="BEFORE" implementation="org.jetbrains.plugins.scala.compiler.EnsureModulesHaveDifferentProdAndTestOutputsTask"/>
+
+        <compiler.task execute="BEFORE" implementation="org.jetbrains.plugins.scala.compiler.WriteScalaJpsProjectMetadataCompileTask"/>
+
+        <compiler.isUpToDateCheckConsumer implementation="org.jetbrains.plugins.scala.compiler.references.compilation.IsUpToDateChecker"/>
+
+        <projectService serviceInterface="org.jetbrains.plugins.scala.compiler.CompileServerClient"
+                        serviceImplementation="org.jetbrains.plugins.scala.compiler.CompileServerClientImpl"/>
+
+        <buildProcess.parametersProvider implementation="org.jetbrains.plugins.scala.compiler.references.CompilerIndicesBuildProcessParametersProvider"/>
+
+        <projectConfigurable id="Bytecode Indices"
+                             parentId="scala.compiler"
+                             bundle="messages.CompilerIntegrationBundle"
+                             key="bytecode.indices"
+                             instance="org.jetbrains.plugins.scala.compiler.references.settings.CompilerIndicesConfigurable"/>
+        <codeUsageScopeOptimizer implementation="org.jetbrains.plugins.scala.compiler.references.ScalaCompilerReferenceScopeOptimizer"/>
+
+        <postStartupActivity implementation="org.jetbrains.plugins.scala.compiler.charts.ui.CompilationChartsBuildToolWindowNodeFactory" />
+        <postStartupActivity implementation="org.jetbrains.plugins.scala.compiler.references.ScalaCompilerReferenceService$Startup"/>
+    </extensions>
+
+    <extensions defaultExtensionNs="org.intellij.scala">
+        <findUsages.externalReferenceSearcher implementation="org.jetbrains.plugins.scala.compiler.references.search.CompilerIndicesReferencesSearch$"/>
+        <findUsages.externalInheritorsSearcher implementation="org.jetbrains.plugins.scala.compiler.references.search.CompilerIndicesInheritorsSearch$"/>
+        <findUsages.externalSearchScopeChecker implementation="org.jetbrains.plugins.scala.compiler.references.search.CompilerIndicesReferencesSearcher$"/>
+
+        <buildToolProjectSyncHelper implementation="org.jetbrains.plugins.scala.compiler.sync.SbtProjectSyncHelper"/>
+    </extensions>
+
+    <applicationListeners>
+        <listener topic="com.intellij.compiler.server.BuildManagerListener"
+                  class="org.jetbrains.plugins.scala.compiler.charts.CompilationChartsBuildManagerListener"/>
+    </applicationListeners>
+
+    <projectListeners>
+        <listener topic="org.jetbrains.plugins.scala.compiler.CompilerEventListener"
+                  class="org.jetbrains.plugins.scala.compiler.charts.UpdateCompilationProgressListener"/>
+
+        <listener topic="com.intellij.compiler.server.CustomBuilderMessageHandler"
+                  class="org.jetbrains.plugins.scala.compiler.CompilerEventFromCustomBuilderMessageListener"/>
+    </projectListeners>
+
+    <actions>
+        <action id="Scala.CollectShortTroubleshootingInfo"
+                internal="true"
+                class="org.jetbrains.plugins.scala.compiler.actions.internal.ScalaCollectShortTroubleshootingInfoAction">
+            <keyboard-shortcut keymap="$default" first-keystroke="ctrl alt shift P"/>
+            <keyboard-shortcut keymap="Mac OS X" first-keystroke="ctrl alt shift P"/>
+        </action>
+        <action id="Scala.ShowScalaCompilerTreeForFileAction"
+                class="org.jetbrains.plugins.scala.compiler.actions.internal.compilertrees.ShowScalaCompilerTreeAction"
+                internal="true"/>
+    </actions>
+</idea-plugin>

@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+<idea-plugin visibility="public">
+    <dependencies>
+        <module name="intellij.java.frontback.psi"/>
+        <module name="intellij.java.frontback.psi.impl"/>
+        <module name="intellij.java.psi"/>
+        <module name="intellij.java.psi.impl"/>
+        <module name="intellij.java.syntax"/>
+        <module name="intellij.libraries.commons.lang3"/>
+        <module name="intellij.libraries.commons.text"/>
+        <module name="intellij.libraries.fastutil"/>
+        <module name="intellij.libraries.markdown"/>
+        <module name="intellij.platform.analysis"/>
+        <module name="intellij.platform.analysis.impl"/>
+        <module name="intellij.platform.codeStyle"/>
+        <module name="intellij.platform.concurrency"/>
+        <module name="intellij.platform.core"/>
+        <module name="intellij.platform.core.impl"/>
+        <module name="intellij.platform.editor.ui"/>
+        <module name="intellij.platform.ide.core"/>
+        <module name="intellij.platform.lang"/>
+        <module name="intellij.platform.lang.core"/>
+        <module name="intellij.platform.markdown.utils"/>
+        <module name="intellij.platform.projectModel"/>
+        <module name="intellij.scala.api"/>
+        <module name="intellij.scala.psi.api"/>
+        <module name="intellij.scala.sbt.core"/>
+        <module name="intellij.scala.settings.shared"/>
+        <module name="intellij.xml.parser"/>
+    </dependencies>
+
+    <extensionPoints>
+        <extensionPoint qualifiedName="org.intellij.scala.syntheticMemberInjector" interface="org.jetbrains.plugins.scala.lang.psi.impl.toplevel.typedef.SyntheticMembersInjector" dynamic="true"/>
+        <extensionPoint qualifiedName="org.intellij.scala.scalaDynamicTypeResolver" interface="org.jetbrains.plugins.scala.lang.resolve.DynamicTypeReferenceResolver" dynamic="true"/>
+        <extensionPoint qualifiedName="org.intellij.scala.interpolatedStringMacroTypeProvider" interface="org.jetbrains.plugins.scala.lang.psi.impl.base.InterpolatedStringMacroTypeProvider" dynamic="true"/>
+        <extensionPoint qualifiedName="org.intellij.scala.fileDeclarationsContributor" interface="org.jetbrains.plugins.scala.lang.psi.api.FileDeclarationsContributor" dynamic="true"/>
+
+        <extensionPoint qualifiedName="org.intellij.scala.compilerSettingsProfileProvider" interface="org.jetbrains.plugins.scala.project.settings.ScalaCompilerSettingsProfileProvider" dynamic="true"/>
+    </extensionPoints>
+
+    <extensions defaultExtensionNs="com.intellij">
+        <generation.topLevelFactory language="Scala" implementationClass="org.jetbrains.plugins.scala.lang.psi.impl.ScalaFactoryProvider"/>
+
+        <lang.parserDefinition language="Scala" implementationClass="org.jetbrains.plugins.scala.lang.parser.ScalaParserDefinition"/>
+        <lang.parserDefinition language="Scala 3" implementationClass="org.jetbrains.plugins.scala.lang.parser.Scala3ParserDefinition"/>
+        <lang.parserDefinition language="ScalaDoc" implementationClass="org.jetbrains.plugins.scalaDoc.lang.parser.ScalaDocParserDefinition"/>
+        <lang.parserDefinition language="ScalaDirective" implementationClass="org.jetbrains.plugins.scalaDirective.lang.parser.ScalaDirectiveParserDefinition"/>
+        <lang.parserDefinition language="ScalaDocRefLink" implementationClass="org.jetbrains.plugins.scala.lang.scaladoc.reflinks.ScalaDocRefLinkParserDefinition"/>
+        <lang.ast.factory language="Scala" implementationClass="org.jetbrains.plugins.scala.lang.parser.ScalaASTFactory"/>
+        <lang.ast.factory language="ScalaDoc" implementationClass="org.jetbrains.plugins.scala.lang.parser.ScalaASTFactory"/>
+        <lang.ast.factory language="ScalaDirective" implementationClass="org.jetbrains.plugins.scala.lang.parser.ScalaASTFactory"/>
+        <lang.ast.factory language="ScalaDocRefLink" implementationClass="org.jetbrains.plugins.scala.lang.parser.ScalaASTFactory"/>
+
+        <java.elementFinder implementation="org.jetbrains.plugins.scala.lang.psi.impl.toplevel.synthetic.SyntheticClassElementFinder"/>
+
+        <stubElementTypeHolder class="org.jetbrains.plugins.scala.lang.parser.ScalaParserDefinition$"/>
+        <stubElementTypeHolder class="org.jetbrains.plugins.scala.lang.parser.Scala3ParserDefinition$"/>
+        <!-- the stub definitions and serializers are registered in intellij.scala.impl: stubs exist only on the backend -->
+
+        <projectService serviceImplementation="org.jetbrains.plugins.scala.lang.macros.evaluator.ScalaMacroEvaluator"/>
+        <projectService serviceImplementation="org.jetbrains.plugins.scala.lang.psi.types.api.StdTypes"/>
+        <projectService serviceImplementation="org.jetbrains.plugins.scala.project.settings.ScalaCompilerConfiguration"/>
+        <projectService serviceImplementation="org.jetbrains.plugins.scala.externalLibraries.bm4.BetterMonadicForSupport"/>
+        <projectService serviceImplementation="org.jetbrains.plugins.scala.externalLibraries.kindProjector.KindProjectorUtil"/>
+
+        <applicationService serviceImplementation="org.jetbrains.plugins.scala.lang.psi.impl.expr.ExpectedTypesImpl"
+                            serviceInterface="org.jetbrains.plugins.scala.lang.psi.api.expr.ExpectedTypes"/>
+
+        <psi.treeChangeListener implementation="org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiChangeListener" />
+
+        <!-- read by the shared code, so they are registered in a shared module -->
+        <registryKey key="scala.highlighting.tracing" defaultValue="false" description="Trace resolve and type inference"/>
+        <registryKey key="scala.highlighting.tracing.in.editor" defaultValue="true" description="Also trace resolve and type inference in editor"/>
+        <registryKey key="scala.enable.match.type.intrinsics" defaultValue="true"  restartRequired="false"
+                     description="If enabled, certain match types are reduced via special case intrinsics, rather than through general compiler algorithm"/>
+        <registryKey key="scala.type.presentation.debug.type.param.id" defaultValue="false" restartRequired="false"
+                     description="If enabled, type text rendering includes `typeParamId` suffix for type-parameter-backed types (debug only)"/>
+    </extensions>
+</idea-plugin>

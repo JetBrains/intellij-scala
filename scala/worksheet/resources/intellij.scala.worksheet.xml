@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+<idea-plugin>
+    <dependencies>
+        <module name="intellij.java.compiler"/>
+        <module name="intellij.java.compiler.impl"/>
+        <module name="intellij.java.execution"/>
+        <module name="intellij.java.frontback.psi"/>
+        <module name="intellij.java.psi"/>
+        <module name="intellij.libraries.commons.lang3"/>
+        <module name="intellij.libraries.miglayout.swing"/>
+        <module name="intellij.platform.analysis"/>
+        <module name="intellij.platform.analysis.impl"/>
+        <module name="intellij.platform.backend"/>
+        <module name="intellij.platform.concurrency"/>
+        <module name="intellij.platform.core"/>
+        <module name="intellij.platform.core.impl"/>
+        <module name="intellij.platform.core.ui"/>
+        <module name="intellij.platform.diff.impl"/>
+        <module name="intellij.platform.editor.ui"/>
+        <module name="intellij.platform.eel.provider"/>
+        <module name="intellij.platform.execution"/>
+        <module name="intellij.platform.externalSystem"/>
+        <module name="intellij.platform.ide"/>
+        <module name="intellij.platform.ide.core"/>
+        <module name="intellij.platform.ide.core.impl"/>
+        <module name="intellij.platform.ide.errorTreeView"/>
+        <module name="intellij.platform.ide.impl"/>
+        <module name="intellij.platform.indexing"/>
+        <module name="intellij.platform.lang"/>
+        <module name="intellij.platform.lang.core"/>
+        <module name="intellij.platform.lang.impl"/>
+        <module name="intellij.platform.projectModel"/>
+        <module name="intellij.platform.scratch"/>
+        <module name="intellij.platform.util.ui"/>
+        <module name="intellij.scala.api"/>
+        <module name="intellij.scala.bsp"/>
+        <module name="intellij.scala.compiler.highlighting"/>
+        <module name="intellij.scala.compiler.serverManagement"/>
+        <module name="intellij.scala.editor.shared"/>
+        <module name="intellij.scala.impl"/>
+        <module name="intellij.scala.psi.impl"/>
+        <module name="intellij.scala.repl"/>
+        <module name="intellij.scala.sbt.impl"/>
+        <module name="intellij.scala.settings.shared"/>
+        <module name="intellij.scala.worksheet.shared"/>
+    </dependencies>
+
+    <extensions defaultExtensionNs="com.intellij">
+
+        <internalFileTemplate name="Scala Worksheet"/>
+
+        <!-- the worksheet file type, its parser definitions, file view providers and syntax highlighters are in intellij.scala.worksheet.shared -->
+
+        <todoIndexer filetype="Scala Worksheet" implementationClass="org.jetbrains.plugins.scala.editor.todo.ScalaTodoIndexer"/>
+
+        <languageStubDefinition language="Scala Worksheet" implementationClass="org.jetbrains.plugins.scala.worksheet.WorksheetLanguageStubDefinition"/>
+        <languageStubDefinition language="Scala 3 Worksheet" implementationClass="org.jetbrains.plugins.scala.worksheet.Worksheet3LanguageStubDefinition"/>
+        <stubElementRegistryExtension implementation="org.jetbrains.plugins.scala.worksheet.WorksheetStubRegistryExtension"/>
+
+        <lang.substitutor language="Scala Worksheet" implementationClass="org.jetbrains.plugins.scala.worksheet.WorksheetLanguageSubstitutor"/>
+
+        <applicationService serviceInterface="org.jetbrains.plugins.scala.worksheet.WorksheetReplMode"
+                            serviceImplementation="org.jetbrains.plugins.scala.worksheet.settings.WorksheetSettingsReplMode"/>
+
+        <scratch.creationHelper language="Scala" implementationClass="org.jetbrains.plugins.scala.worksheet.ScalaScratchFileCreationHelper"/>
+
+        <localInspection implementationClass="org.jetbrains.plugins.scala.worksheet.inspections.WorksheetPackageDeclarationInspection"
+                         bundle="messages.ScalaWorksheetBundle"
+                         key="displayname.worksheet.package.declaration"
+                         groupPath="Scala" groupKey="group.worksheet"
+                         level="ERROR" enabledByDefault="true" language="Scala"/>
+
+        <gotoDeclarationHandler implementation="org.jetbrains.plugins.scala.worksheet.actions.repl.WorksheetResNGotoHandler" order="first"/>
+
+        <projectService serviceImplementation="org.jetbrains.plugins.scala.worksheet.interactive.WorksheetAutoRunner"/>
+
+        <registryKey key="scala.worksheet.continue.repl.evaluation.on.first.expression.failure" defaultValue="false" restartRequired="false"
+                     description="Allow to continue worksheet evaluation even if some expression failed in REPL mode"/>
+        <registryKey key="scala.worksheet.show.repl.errors.in.editor" defaultValue="false" restartRequired="false"
+                     description="Display REPL errors in worksheet viewer editor"/>
+        <registryKey key="scala.worksheet.show.repl.errors.in.editor.in.interactive.mode" defaultValue="false" restartRequired="false"
+                     description="Display REPL errors in worksheet viewer editor (only when interactive move is enabled)"/>
+
+        <codeInsight.lineMarkerProvider language="Scala" implementationClass="org.jetbrains.plugins.scala.worksheet.runconfiguration.WorksheetLineMarkerProvider"/>
+
+        <highlightUsagesHandlerFactory implementation="org.jetbrains.plugins.scala.worksheet.actions.repl.WorksheetResNHighlightFactory"
+                                       order="before ScalaHighlightUsagesHandlerFactory"/>
+
+        <actionPromoter implementation="org.jetbrains.plugins.scala.worksheet.actions.repl.WorksheetReplRunActionPromoter"/>
+        <actionPromoter implementation="org.jetbrains.plugins.scala.worksheet.actions.topmenu.RunWorksheetActionPromoter"/>
+
+        <resolveScopeProvider implementation="org.jetbrains.plugins.scala.worksheet.ScalaOutOfSourcesResolveScopeProvider" order="first"/>
+
+        <!--suppress PluginXmlCapitalization -->
+        <notificationGroup id="scala.worksheet" displayType="BALLOON" bundle="messages.ScalaWorksheetBundle" key="scala.worksheet.notification.group.display.name"/>
+    </extensions>
+
+    <extensions defaultExtensionNs="org.intellij.scala">
+        <compilerSettingsProfileProvider implementation="org.jetbrains.plugins.scala.worksheet.WorksheetScalaCompilerSettingsProfileProvider"/>
+        <worksheetHighlightingCompiler implementation="org.jetbrains.plugins.scala.worksheet.processor.WorksheetHighlightingCompilerImpl"/>
+
+        <fileDeclarationsContributor implementation="org.jetbrains.plugins.scala.worksheet.WorksheetFileDeclarationsContributor"/>
+    </extensions>
+
+    <projectListeners>
+        <listener topic="com.intellij.openapi.fileEditor.FileEditorManagerListener"
+                  class="org.jetbrains.plugins.scala.worksheet.actions.WorksheetFileHook$WorksheetEditorListener"/>
+        <listener topic="com.intellij.openapi.fileEditor.FileEditorManagerListener$Before"
+                  class="org.jetbrains.plugins.scala.worksheet.actions.WorksheetFileHook$WorksheetBeforeEditorOpenedOrClosedListener"/>
+        <listener topic="com.intellij.openapi.project.DumbService$DumbModeListener"
+                  class="org.jetbrains.plugins.scala.worksheet.actions.WorksheetFileHook$WorksheetDumbModeListener"/>
+    </projectListeners>
+
+    <actions>
+        <action id="Scala.NewScalaWorksheet" class="org.jetbrains.plugins.scala.worksheet.actions.NewScalaWorksheetAction">
+            <add-to-group group-id="NewGroup" anchor="before" relative-to-action="NewFromTemplate"/>
+        </action>
+        <action id="Scala.CreateLightWorksheetAction" class="org.jetbrains.plugins.scala.worksheet.actions.CreateLightWorksheetAction">
+            <keyboard-shortcut first-keystroke="control alt shift X" keymap="$default"/>
+            <keyboard-shortcut keymap="Mac OS X" first-keystroke="ctrl shift M"/>
+        </action>
+        <action id="Scala.RunWorksheet" class="org.jetbrains.plugins.scala.worksheet.actions.topmenu.RunWorksheetAction">
+            <keyboard-shortcut first-keystroke="control alt W" keymap="$default"/>
+            <add-to-group group-id="RunContextPopupGroup" anchor="last"/>
+        </action>
+        <action id="Scala.CleanWorksheet" class="org.jetbrains.plugins.scala.worksheet.actions.topmenu.CleanWorksheetAction" />
+        <action id="Scala.CopyWorksheet" class="org.jetbrains.plugins.scala.worksheet.actions.topmenu.CopyWorksheetAction" />
+    </actions>
+</idea-plugin>

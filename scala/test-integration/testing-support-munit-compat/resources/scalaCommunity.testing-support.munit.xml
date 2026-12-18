@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+<!--
+  Deprecated compatibility module, see SCL-26358. It keeps the content module name released in 2026.3 so that
+  third-party plugins declaring <module name="scalaCommunity.testing-support.munit"/> still load. It has no code; its dependency gives them
+  the classes of intellij.scala.testingSupport.munit. New plugins should depend on intellij.scala.testingSupport.munit. To be removed in a later release.
+-->
+<idea-plugin visibility="public">
+    <dependencies>
+        <module name="intellij.scala.testingSupport.munit"/>
+    </dependencies>
+</idea-plugin>

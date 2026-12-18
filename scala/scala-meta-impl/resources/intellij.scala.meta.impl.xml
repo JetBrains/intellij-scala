@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+<idea-plugin>
+    <dependencies>
+        <module name="intellij.java.psi"/>
+        <module name="intellij.platform.core"/>
+        <module name="intellij.scala.api"/>
+        <module name="intellij.scala.impl"/>
+        <module name="intellij.scala.psi.impl"/>
+    </dependencies>
+
+    <extensions defaultExtensionNs="com.intellij">
+        <applicationService
+                serviceInterface="org.jetbrains.plugins.scala.scalaMeta.ScalaMetaApi"
+                serviceImplementation="scala.meta.intellij.ScalaMetaApiImpl"
+        />
+    </extensions>
+</idea-plugin>

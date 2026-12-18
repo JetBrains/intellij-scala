@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+<idea-plugin>
+    <dependencies>
+        <plugin id="com.intellij.copyright"/>
+        <module name="intellij.platform.backend"/>
+        <module name="intellij.platform.core"/>
+        <module name="intellij.scala.api"/>
+        <module name="intellij.scala.psi.api"/>
+        <module name="intellij.scala.psi.impl"/>
+    </dependencies>
+
+    <extensions defaultExtensionNs="com.intellij.copyright">
+        <updater filetype="Scala" implementationClass="org.jetbrains.plugins.scala.copyright.UpdateScalaCopyrightsProvider"/>
+        <variablesProvider filetype="Scala" implementationClass="org.jetbrains.plugins.scala.copyright.ScalaCopyrightVariablesProvider"/>
+    </extensions>
+</idea-plugin>

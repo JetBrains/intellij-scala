@@ -49,58 +49,63 @@
     </dependencies>
 
     <content namespace="jetbrains">
-        <module name="scalaCommunity.scala.api" loading="embedded"/>
-        <module name="scalaCommunity.settings.shared" loading="embedded"/>
-        <module name="scalaCommunity.scala.psi.api" loading="embedded"/>
-        <module name="scalaCommunity.scala.psi.impl" loading="embedded"/>
-        <module name="scalaCommunity.formatting.shared" loading="embedded"/>
-        <module name="scalaCommunity.editor.shared" loading="embedded"/>
-        <module name="scalaCommunity.sbt.core" loading="embedded"/>
-        <module name="scalaCommunity.sbt.api" loading="embedded"/>
+        <module name="intellij.scala.api" loading="embedded"/>
+        <module name="intellij.scala.settings.shared" loading="embedded"/>
+        <module name="intellij.scala.psi.api" loading="embedded"/>
+        <module name="intellij.scala.psi.impl" loading="embedded"/>
+        <module name="intellij.scala.formatting.shared" loading="embedded"/>
+        <module name="intellij.scala.editor.shared" loading="embedded"/>
+        <module name="intellij.scala.sbt.core" loading="embedded"/>
+        <module name="intellij.scala.sbt.api" loading="embedded"/>
 
-        <module name="scalaCommunity.scala.frontend" required-if-available="intellij.platform.frontend"/>
+        <module name="intellij.scala.frontend" required-if-available="intellij.platform.frontend"/>
 
-        <module name="scalaCommunity.dependency.manager" required-if-available="intellij.platform.backend"/>
-        <module name="scalaCommunity.formatting.backend" required-if-available="intellij.platform.backend"/>
-        <module name="scalaCommunity.scala.impl" required-if-available="intellij.platform.backend"/>
-        <module name="scalaCommunity.sbt.impl" required-if-available="intellij.platform.backend"/>
-        <module name="scalaCommunity.codeInsight" required-if-available="intellij.platform.backend"/>
+        <module name="intellij.scala.dependencyManager" required-if-available="intellij.platform.backend"/>
+        <module name="intellij.scala.formatting.backend" required-if-available="intellij.platform.backend"/>
+        <module name="intellij.scala.impl" required-if-available="intellij.platform.backend"/>
+        <module name="intellij.scala.sbt.impl" required-if-available="intellij.platform.backend"/>
+        <module name="intellij.scala.codeInsight" required-if-available="intellij.platform.backend"/>
 
-        <module name="scalaCommunity.bsp"/>
-        <module name="scalaCommunity.bsp-junit"/>
-        <module name="scalaCommunity.bsp-terminal"/>
-        <module name="scalaCommunity.sbt-kotlin-ij-plugin-interop"/>
+        <module name="intellij.scala.bsp"/>
+        <module name="intellij.scala.bsp.junit"/>
+        <module name="intellij.scala.bsp.terminal"/>
+        <module name="intellij.scala.sbt.kotlinInterop"/>
 
-        <module name="scalaCommunity.testing-support"/>
-        <module name="scalaCommunity.testing-support.munit"/>
-        <module name="scalaCommunity.scala-cli"/>
-        <module name="scalaCommunity.worksheet.shared"/>
-        <module name="scalaCommunity.worksheet"/>
-        <module name="scalaCommunity.debugger"/>
-        <module name="scalaCommunity.compiler-integration-server-management"/>
-        <module name="scalaCommunity.compiler-integration"/>
-        <module name="scalaCommunity.compiler-highlighting"/>
-        <module name="scalaCommunity.conversion"/>
-        <module name="scalaCommunity.repl"/>
-        <module name="scalaCommunity.scala-meta-impl"/>
-        <module name="scalaCommunity.structural-search"/>
-        <module name="scalaCommunity.structure-view"/>
-        <module name="scalaCommunity.uast"/>
+        <module name="intellij.scala.testingSupport"/>
+        <module name="intellij.scala.testingSupport.munit"/>
+        <module name="intellij.scala.scalaCli"/>
+        <module name="intellij.scala.worksheet.shared"/>
+        <module name="intellij.scala.worksheet"/>
+        <module name="intellij.scala.debugger"/>
+        <module name="intellij.scala.compiler.serverManagement"/>
+        <module name="intellij.scala.compiler.integration"/>
+        <module name="intellij.scala.compiler.highlighting"/>
+        <module name="intellij.scala.conversion"/>
+        <module name="intellij.scala.repl"/>
+        <module name="intellij.scala.meta.impl"/>
+        <module name="intellij.scala.structuralSearch"/>
+        <module name="intellij.scala.structureView"/>
+        <module name="intellij.scala.uast"/>
 
         <!-- integrations -->
-        <module name="scalaCommunity.copyright"/>
-        <module name="scalaCommunity.devkit"/>
-        <module name="scalaCommunity.featuresTrainer"/>
-        <module name="scalaCommunity.gradle"/>
-        <module name="scalaCommunity.i18n"/>
-        <module name="scalaCommunity.intellij-bazel"/>
-        <module name="scalaCommunity.javaDecompiler"/>
-        <module name="scalaCommunity.markdown"/>
-        <module name="scalaCommunity.maven"/>
-        <module name="scalaCommunity.properties"/>
-        <module name="scalaCommunity.scalastyle"/>
-        <module name="scalaCommunity.textAnalysis"/>
-        <module name="scalaCommunity.intelliLang"/>
+        <module name="intellij.scala.copyright"/>
+        <module name="intellij.scala.devkit"/>
+        <module name="intellij.scala.featuresTrainer"/>
+        <module name="intellij.scala.gradle"/>
+        <module name="intellij.scala.i18n"/>
+        <module name="intellij.scala.bazel"/>
+        <module name="intellij.scala.javaDecompiler"/>
+        <module name="intellij.scala.markdown"/>
+        <module name="intellij.scala.maven"/>
+        <module name="intellij.scala.properties"/>
+        <module name="intellij.scala.scalastyle"/>
+        <module name="intellij.scala.textAnalysis"/>
+        <module name="intellij.scala.intelliLang"/>
+
+        <!-- deprecated compatibility modules with the public names released in 2026.3 (SCL-26358) -->
+        <module name="scalaCommunity.bsp"/>
+        <module name="scalaCommunity.testing-support"/>
+        <module name="scalaCommunity.testing-support.munit"/>
     </content>
 
     <!-- Include the ultimate part of our plugin -->

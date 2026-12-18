@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+<idea-plugin visibility="public">
+    <dependencies>
+        <module name="intellij.java"/>
+        <module name="intellij.java.analysis.impl"/>
+        <module name="intellij.java.execution"/>
+        <module name="intellij.java.execution.impl"/>
+        <module name="intellij.java.frontback.psi"/>
+        <module name="intellij.java.impl"/>
+        <module name="intellij.java.indexing"/>
+        <module name="intellij.java.psi"/>
+        <module name="intellij.libraries.commons.lang3"/>
+        <module name="intellij.platform.analysis"/>
+        <module name="intellij.platform.backend"/>
+        <module name="intellij.platform.concurrency"/>
+        <module name="intellij.platform.consoleView"/>
+        <module name="intellij.platform.consoleView.impl"/>
+        <module name="intellij.platform.core"/>
+        <module name="intellij.platform.core.impl"/>
+        <module name="intellij.platform.core.ui"/>
+        <module name="intellij.platform.editor.ui"/>
+        <module name="intellij.platform.eel.provider"/>
+        <module name="intellij.platform.execution"/>
+        <module name="intellij.platform.execution.impl"/>
+        <module name="intellij.platform.externalSystem"/>
+        <module name="intellij.platform.ide"/>
+        <module name="intellij.platform.ide.core"/>
+        <module name="intellij.platform.ide.core.impl"/>
+        <module name="intellij.platform.ide.impl"/>
+        <module name="intellij.platform.lang"/>
+        <module name="intellij.platform.lang.impl"/>
+        <module name="intellij.platform.macro"/>
+        <module name="intellij.platform.projectModel"/>
+        <module name="intellij.platform.projectModel.impl"/>
+        <module name="intellij.platform.refactoring"/>
+        <module name="intellij.platform.smRunner"/>
+        <module name="intellij.platform.testIntegration"/>
+        <module name="intellij.platform.testIntegration.ui"/>
+        <module name="intellij.platform.testRunner"/>
+        <module name="intellij.platform.util.ui"/>
+        <module name="intellij.platform.vfs.impl"/>
+        <module name="intellij.scala.api"/>
+        <module name="intellij.scala.bsp"/>
+        <module name="intellij.scala.formatting.shared"/>
+        <module name="intellij.scala.impl"/>
+        <module name="intellij.scala.psi.api"/>
+        <module name="intellij.scala.psi.impl"/>
+        <module name="intellij.scala.sbt.api"/>
+        <module name="intellij.scala.sbt.impl"/>
+        <module name="intellij.scala.settings.shared"/>
+        <module name="intellij.scala.structureView"/>
+    </dependencies>
+
+    <extensionPoints>
+        <extensionPoint qualifiedName="org.intellij.scala.testWorkingDirectoryProvider" interface="org.jetbrains.plugins.scala.testingSupport.TestWorkingDirectoryProvider" dynamic="true"/>
+    </extensionPoints>
+
+    <extensions defaultExtensionNs="com.intellij">
+        <deadCode implementation="org.jetbrains.plugins.scala.testingSupport.ScalaTestingFrameworkEntryPoint" />
+
+        <testCreator language="Scala" implementationClass="org.jetbrains.plugins.scala.testingSupport.ScalaTestCreator"/>
+        <testFinder implementation="org.jetbrains.plugins.scala.testingSupport.ScalaTestFinder"/>
+        <testGenerator language="Scala" implementationClass="org.jetbrains.plugins.scala.testingSupport.ScalaTestGenerator"/>
+
+        <exceptionFilter implementation="org.jetbrains.plugins.scala.testingSupport.util.scalatest.ScalaTestFailureLocationFilterFactory"/>
+
+        <runLineMarkerContributor implementationClass="org.jetbrains.plugins.scala.testingSupport.test.ui.ScalaTestRunLineMarkerProvider" language="Scala"/>
+
+        <testFramework implementation="org.jetbrains.plugins.scala.testingSupport.test.specs2.Specs2TestFramework" order="first"/>
+        <testFramework implementation="org.jetbrains.plugins.scala.testingSupport.test.scalatest.ScalaTestTestFramework" order="first"/>
+        <testFramework implementation="org.jetbrains.plugins.scala.testingSupport.test.utest.UTestTestFramework" order="first"/>
+
+        <configurationType implementation="org.jetbrains.plugins.scala.testingSupport.test.specs2.Specs2ConfigurationType"/>
+        <configurationType implementation="org.jetbrains.plugins.scala.testingSupport.test.scalatest.ScalaTestConfigurationType"/>
+        <configurationType implementation="org.jetbrains.plugins.scala.testingSupport.test.utest.UTestConfigurationType"/>
+
+        <runConfigurationProducer implementation="org.jetbrains.plugins.scala.testingSupport.test.specs2.Specs2ConfigurationProducer"/>
+        <runConfigurationProducer implementation="org.jetbrains.plugins.scala.testingSupport.test.scalatest.ScalaTestConfigurationProducer"/>
+        <runConfigurationProducer implementation="org.jetbrains.plugins.scala.testingSupport.test.utest.UTestConfigurationProducer"/>
+
+        <bspEnvironmentRunnerExtension implementation="org.jetbrains.plugins.scala.testingSupport.bsp.BspEnvironmentScalaTestRunnerExtension"/>
+    </extensions>
+
+    <extensions defaultExtensionNs="org.intellij.scala">
+        <!--suppress PluginXmlValidity -->
+        <structureViewModelProvider implementation="org.jetbrains.plugins.scala.testingSupport.TestStructureViewModelProvider"/>
+    </extensions>
+</idea-plugin>

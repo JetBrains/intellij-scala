@@ -113,6 +113,7 @@ lazy val scalaCommunity: sbt.Project =
       bsp % "test->test;compile->compile",
       bspJUnit % "test->test;compile->compile",
       bspTerminal % "test->test;compile->compile",
+      bspCompat,
       codeInsight % "test->test;compile->compile",
       conversion % "test->test;compile->compile",
       uast % "test->test;compile->compile",
@@ -143,6 +144,8 @@ lazy val scalaCommunity: sbt.Project =
       debugger % "test->test;compile->compile",
       testingSupport % "test->test;compile->compile",
       testingSupportMunit % "test->test;compile->compile",
+      testingSupportCompat,
+      testingSupportMunitCompat,
       copyrightIntegration % "test->test;compile->compile",
       gradleIntegration % "test->test;compile->compile",
       i18nIntegration % "test->test;compile->compile",
@@ -204,7 +207,7 @@ lazy val scalaApi = newProject("scala-api", file("scala/scala-api"))
   .dependsOn(scalaLanguageUtilsRt)
   .settings(
     intellijPlugins += "com.intellij.xml".toPlugin,
-    packageMethod := PackagingMethod.PluginModule("scalaCommunity.scala.api", embedded = true),
+    packageMethod := PackagingMethod.PluginModule("intellij.scala.api", embedded = true),
   )
 
 lazy val settingsShared = newProject("settings-shared", file("scala/settings/shared"))
@@ -216,13 +219,13 @@ lazy val settingsShared = newProject("settings-shared", file("scala/settings/sha
       "-no-indent",
       "-Wconf:msg=Non local returns are no longer supported:s",
     ),
-    packageMethod := PackagingMethod.PluginModule("scalaCommunity.settings.shared", embedded = true)
+    packageMethod := PackagingMethod.PluginModule("intellij.scala.settings.shared", embedded = true)
   )
 
 lazy val scalaPsiApi = newProject("scala-psi-api", file("scala/scala-psi-api"))
   .dependsOn(scalaApi)
   .settings(
-    packageMethod := PackagingMethod.PluginModule("scalaCommunity.scala.psi.api", embedded = true),
+    packageMethod := PackagingMethod.PluginModule("intellij.scala.psi.api", embedded = true),
   )
 
 lazy val scalaPsiImpl = newProject("scala-psi-impl", file("scala/scala-psi-impl"))
@@ -240,7 +243,7 @@ lazy val scalaPsiImpl = newProject("scala-psi-impl", file("scala/scala-psi-impl"
       "-Wconf:msg=Non local returns are no longer supported:s",
     ),
     intellijPlugins += "com.intellij.xml".toPlugin,
-    packageMethod := PackagingMethod.PluginModule("scalaCommunity.scala.psi.impl", embedded = true),
+    packageMethod := PackagingMethod.PluginModule("intellij.scala.psi.impl", embedded = true),
   )
 
 /**
@@ -256,7 +259,7 @@ lazy val formattingShared = newProject("formatting-shared", file("scala/formatti
       "-no-indent",
       "-Wconf:msg=Non local returns are no longer supported:s",
     ),
-    packageMethod := PackagingMethod.PluginModule("scalaCommunity.formatting.shared", embedded = true),
+    packageMethod := PackagingMethod.PluginModule("intellij.scala.formatting.shared", embedded = true),
   )
 
 /**
@@ -278,7 +281,7 @@ lazy val formattingBackend = newProject("formatting-backend", file("scala/format
       "com.intellij.platform.vcs".toPlugin, // VcsUtil in ScalafmtConfigUtils
       "com.intellij.xml".toPlugin,
     ),
-    packageMethod := PackagingMethod.PluginModule("scalaCommunity.formatting.backend"),
+    packageMethod := PackagingMethod.PluginModule("intellij.scala.formatting.backend"),
   )
 
 /**
@@ -291,7 +294,7 @@ lazy val dependencyManager = newProject("dependency-manager", file("scala/depend
   )
   .settings(
     libraryDependencies += Dependencies.ivy2,
-    packageMethod := PackagingMethod.PluginModule("scalaCommunity.dependency.manager"),
+    packageMethod := PackagingMethod.PluginModule("intellij.scala.dependencyManager"),
   )
 
 /**
@@ -309,7 +312,7 @@ lazy val editorShared = newProject("editor-shared", file("scala/editor/shared"))
       "-Wconf:msg=Non local returns are no longer supported:s",
     ),
     intellijPlugins += "com.intellij.xml".toPlugin,
-    packageMethod := PackagingMethod.PluginModule("scalaCommunity.editor.shared", embedded = true),
+    packageMethod := PackagingMethod.PluginModule("intellij.scala.editor.shared", embedded = true),
   )
 
 lazy val scalaFrontend = newProject("scala-frontend", file("scala/scala-frontend"))
@@ -319,7 +322,7 @@ lazy val scalaFrontend = newProject("scala-frontend", file("scala/scala-frontend
     testUtilsPlatform % "test->test",
   )
   .settings(
-    packageMethod := PackagingMethod.PluginModule("scalaCommunity.scala.frontend"),
+    packageMethod := PackagingMethod.PluginModule("intellij.scala.frontend"),
   )
 
 lazy val workspaceEntities = newProjectWithKotlin("workspace-entities", file("sbt/sbt-impl/workspace-entities"))
@@ -343,7 +346,7 @@ lazy val sbtKotlinUtils = newProjectWithKotlin("sbt-kotlin-utils", file("sbt/sbt
   .settings(
     crossPaths := false,
     autoScalaLibrary := false,
-    packageMethod := PackagingMethod.PluginModule("scalaCommunity.sbt.impl"),
+    packageMethod := PackagingMethod.PluginModule("intellij.scala.sbt.impl"),
   )
 
 // NOTE: this module used to be a `newProjectWithKotlin`. However, it became broken after an update to 262.7966+.
@@ -357,7 +360,7 @@ lazy val sbtKotlinIjPluginInterop =
     .dependsOn(sbtApi)
     .settings(
       intellijPlugins += "org.jetbrains.kotlin".toPlugin,
-      packageMethod := PackagingMethod.PluginModule("scalaCommunity.sbt-kotlin-ij-plugin-interop"),
+      packageMethod := PackagingMethod.PluginModule("intellij.scala.sbt.kotlinInterop"),
 
       // Work around Kotlin compiler plugin auto-discovery during this module compilation.
       // Adding the Kotlin IDE plugin puts all bundled Kotlin jars on the compiler classpath,
@@ -383,7 +386,7 @@ lazy val sbtKotlinIjPluginInterop =
 lazy val sbtCore = newProject("sbt-core", file("sbt/sbt-core"))
   .dependsOn(scalaApi)
   .settings(
-    packageMethod := PackagingMethod.PluginModule("scalaCommunity.sbt.core", embedded = true),
+    packageMethod := PackagingMethod.PluginModule("intellij.scala.sbt.core", embedded = true),
   )
 
 lazy val sbtApi =
@@ -410,7 +413,7 @@ lazy val sbtApi =
         "sbtStructurePath_2" -> relativeJarPath(Dependencies.structureExtractor_2),
       ),
       buildInfoOptions += BuildInfoOption.ConstantValue,
-      packageMethod := PackagingMethod.PluginModule("scalaCommunity.sbt.api", embedded = true),
+      packageMethod := PackagingMethod.PluginModule("intellij.scala.sbt.api", embedded = true),
     )
 
 lazy val codeInsight = newProject(
@@ -419,7 +422,7 @@ lazy val codeInsight = newProject(
 ).dependsOn(
   scalaImpl % "test->test;compile->compile"
 ).settings(
-  packageMethod := PackagingMethod.PluginModule("scalaCommunity.codeInsight"),
+  packageMethod := PackagingMethod.PluginModule("intellij.scala.codeInsight"),
 )
 
 lazy val conversion = newProject(
@@ -428,7 +431,7 @@ lazy val conversion = newProject(
 ).dependsOn(
   codeInsight % "test->test;compile->compile"
 ).settings(
-  packageMethod := PackagingMethod.PluginModule("scalaCommunity.conversion"),
+  packageMethod := PackagingMethod.PluginModule("intellij.scala.conversion"),
 )
 
 lazy val uast = newProject(
@@ -440,7 +443,7 @@ lazy val uast = newProject(
   intellijPlugins += "JUnit".toPlugin,
   resolvers += Versions.IntellijTestFrameworkArtifactsResolver,
   libraryDependencies += Dependencies.intellijUastTestFramework % Test,
-  packageMethod := PackagingMethod.PluginModule("scalaCommunity.uast"),
+  packageMethod := PackagingMethod.PluginModule("intellij.scala.uast"),
 )
 
 // The worksheet language (file type, languages, parsing and highlighting), shared with the frontend
@@ -451,7 +454,7 @@ lazy val worksheetShared = newProject("worksheet-shared", file("scala/worksheet/
     editorShared,
   )
   .settings(
-    packageMethod := PackagingMethod.PluginModule("scalaCommunity.worksheet.shared"),
+    packageMethod := PackagingMethod.PluginModule("intellij.scala.worksheet.shared"),
   )
 
 lazy val worksheet =
@@ -468,7 +471,7 @@ lazy val worksheet =
       repl % "test->test;compile->compile", //do we indeed need this dependency on Scala REPL? can we get rid of it?
     ).settings(
       intellijPlugins += "com.intellij.scratch".toPlugin,
-      packageMethod := PackagingMethod.PluginModule("scalaCommunity.worksheet")
+      packageMethod := PackagingMethod.PluginModule("intellij.scala.worksheet")
     )
 
 // A subproject which exists only to hold a precompiled jar in its `lib` directory.
@@ -521,7 +524,7 @@ lazy val structureView = newProject("structure-view", file("scala/structure-view
       "com.intellij.navbar".toPlugin
     ),
     libraryDependencies += Dependencies.intellijStructureViewTestFramework % Test,
-    packageMethod := PackagingMethod.PluginModule("scalaCommunity.structure-view"),
+    packageMethod := PackagingMethod.PluginModule("intellij.scala.structureView"),
   )
 
 lazy val repl = newProject("repl", file("scala/repl"))
@@ -531,7 +534,7 @@ lazy val repl = newProject("repl", file("scala/repl"))
   .settings(
     scalaVersion := Versions.scala3Version,
     Compile / scalacOptions := globalScala3ScalacOptions,
-    packageMethod := PackagingMethod.PluginModule("scalaCommunity.repl"),
+    packageMethod := PackagingMethod.PluginModule("intellij.scala.repl"),
   )
 
 lazy val tastyReader = Project("tasty-reader", file("scala/tasty-reader"))
@@ -638,7 +641,7 @@ lazy val scalaImpl: sbt.Project =
       intellijPluginJars := intellijPluginJars.value.map { case PluginJars(descriptor, root, cp) =>
         PluginJars(descriptor, root, cp.filterNot(_.getName.contains("junit-jupiter-api")))
       },
-      packageMethod := PackagingMethod.PluginModule("scalaCommunity.scala.impl"),
+      packageMethod := PackagingMethod.PluginModule("intellij.scala.impl"),
       packageLibraryMappings := Seq(
         // "com.thesamet.scalapb" %% "scalapb-runtime" % ".*" -> None,
         // "com.thesamet.scalapb" %% "lenses" % ".*"          -> None,
@@ -665,7 +668,7 @@ lazy val scalaMetaImpl: sbt.Project =
         Dependencies.scalaMetaCore,
         Dependencies.scalapbRuntime
       ),
-      packageMethod := PackagingMethod.PluginModule("scalaCommunity.scala-meta-impl"),
+      packageMethod := PackagingMethod.PluginModule("intellij.scala.meta.impl"),
     )
 
 /**
@@ -782,7 +785,7 @@ lazy val sbtImpl =
     .settings(
       intellijPlugins += "com.intellij.platform.vcs".toPlugin,
 //      libraryDependencies += Dependencies.sbtStructureCore.exclude("org.scala-lang.modules", "scala-xml_3")
-      packageMethod := PackagingMethod.PluginModule("scalaCommunity.sbt.impl"),
+      packageMethod := PackagingMethod.PluginModule("intellij.scala.sbt.impl"),
     )
 
 lazy val sbtProjectImportingTestFramework =
@@ -882,7 +885,7 @@ lazy val compilerIntegration =
       bsp
     )
     .settings(
-      packageMethod := PackagingMethod.PluginModule("scalaCommunity.compiler-integration")
+      packageMethod := PackagingMethod.PluginModule("intellij.scala.compiler.integration")
     )
 
 lazy val compilerHighlighting =
@@ -891,13 +894,13 @@ lazy val compilerHighlighting =
       compilerIntegration % "test->test;compile->compile"
     )
     .settings(
-      packageMethod := PackagingMethod.PluginModule("scalaCommunity.compiler-highlighting")
+      packageMethod := PackagingMethod.PluginModule("intellij.scala.compiler.highlighting")
     )
 
 lazy val eelTunnelsUtil =
   newProjectWithKotlin("eel-tunnels-util", file("scala/eel-tunnels-util"))
     .settings(
-      packageMethod := PackagingMethod.PluginModule("scalaCommunity.bsp")
+      packageMethod := PackagingMethod.PluginModule("intellij.scala.bsp")
     )
 
 lazy val compilerIntegrationServerManagement =
@@ -909,7 +912,7 @@ lazy val compilerIntegrationServerManagement =
     )
     .settings(
       // It's fine to merge it into the same module
-      packageMethod := PackagingMethod.PluginModule("scalaCommunity.compiler-integration-server-management")
+      packageMethod := PackagingMethod.PluginModule("intellij.scala.compiler.serverManagement")
     )
 
 /**
@@ -919,7 +922,7 @@ lazy val compilerIntegrationServerManagement =
 lazy val debuggerPlatformInterop =
   newProjectWithKotlin("debugger-platform-interop", file("scala/debugger-platform-interop"))
     .settings(
-      packageMethod := PackagingMethod.PluginModule("scalaCommunity.debugger")
+      packageMethod := PackagingMethod.PluginModule("intellij.scala.debugger")
     )
 
 lazy val debugger =
@@ -929,7 +932,7 @@ lazy val debugger =
       compilerIntegrationServerManagement % "test->test;compile->compile",
       debuggerPlatformInterop,
     ).settings(
-      packageMethod := PackagingMethod.PluginModule("scalaCommunity.debugger"),
+      packageMethod := PackagingMethod.PluginModule("intellij.scala.debugger"),
       resolvers += Versions.IntellijTestFrameworkArtifactsResolver,
       libraryDependencies += Dependencies.intellijDebuggerTestFramework % Test
     )
@@ -1095,7 +1098,7 @@ lazy val structuralSearch =
         "JUnit".toPlugin,
         "com.intellij.structuralSearch".toPlugin,
       ),
-      packageMethod := PackagingMethod.PluginModule("scalaCommunity.structural-search")
+      packageMethod := PackagingMethod.PluginModule("intellij.scala.structuralSearch")
     )
 
 lazy val testingSupport =
@@ -1114,7 +1117,7 @@ lazy val testingSupport =
       intellijPlugins += "com.intellij.structureView".toPlugin,
       // TODO: ideally it should be added only in Test (IJPL-244879)
       intellijPlugins += "com.intellij.platform.serviceView".toPlugin,
-      packageMethod := PackagingMethod.PluginModule("scalaCommunity.testing-support")
+      packageMethod := PackagingMethod.PluginModule("intellij.scala.testingSupport")
     )
 
 // The MUnit support requires the JUnit plugin to be installed and enabled. For this reason, MUnit support is
@@ -1132,8 +1135,24 @@ lazy val testingSupportMunit = newProject("testing-support-munit", file("scala/t
       "JUnit".toPlugin,
       "com.intellij.structureView".toPlugin,
     ),
-    packageMethod := PackagingMethod.PluginModule("scalaCommunity.testing-support.munit")
+    packageMethod := PackagingMethod.PluginModule("intellij.scala.testingSupport.munit")
   )
+
+/**
+ * Deprecated descriptor-only compatibility modules that keep the public content module names released in 2026.3
+ * (SCL-26358). Each depends on the renamed module, so third-party plugins that declare a dependency on the old name
+ * still get its classes. Remove them in a later release.
+ */
+def compatModuleSettings(oldModuleName: String): Seq[Setting[?]] =
+  NoSourceDirectories :+ (packageMethod := PackagingMethod.PluginModule(oldModuleName))
+
+lazy val testingSupportCompat =
+  newProject("testing-support-compat", file("scala/test-integration/testing-support-compat"))
+    .settings(compatModuleSettings("scalaCommunity.testing-support"))
+
+lazy val testingSupportMunitCompat =
+  newProject("testing-support-munit-compat", file("scala/test-integration/testing-support-munit-compat"))
+    .settings(compatModuleSettings("scalaCommunity.testing-support.munit"))
 
 lazy val testRunners: Project =
   newProject("test-runners", file("scala/test-integration/test-runners"))
@@ -1231,7 +1250,7 @@ lazy val bspJUnit =
     )
     .settings(
       intellijPlugins += "JUnit".toPlugin,
-      packageMethod := PackagingMethod.PluginModule("scalaCommunity.bsp-junit")
+      packageMethod := PackagingMethod.PluginModule("intellij.scala.bsp.junit")
     )
 
 lazy val bspTerminal =
@@ -1244,7 +1263,7 @@ lazy val bspTerminal =
         "org.jetbrains.plugins.terminal".toPlugin,
         "com.intellij.platform.vcs".toPlugin,
       ),
-      packageMethod := PackagingMethod.PluginModule("scalaCommunity.bsp-terminal")
+      packageMethod := PackagingMethod.PluginModule("intellij.scala.bsp.terminal")
     )
 
 lazy val bsp =
@@ -1264,8 +1283,12 @@ lazy val bsp =
       buildInfoPackage := "org.jetbrains.bsp.buildinfo",
       buildInfoKeys := Seq("bloopVersion" -> Versions.bloopVersion),
       buildInfoOptions += BuildInfoOption.ConstantValue,
-      packageMethod := PackagingMethod.PluginModule("scalaCommunity.bsp"),
+      packageMethod := PackagingMethod.PluginModule("intellij.scala.bsp"),
     )
+
+lazy val bspCompat =
+  newProject("bsp-compat", file("bsp-builtin/bsp-compat"))
+    .settings(compatModuleSettings("scalaCommunity.bsp"))
 
 lazy val bspIntegrationTests =
   newProject("bsp-integration-tests", file("bsp-builtin/bsp-integration-tests"))
@@ -1283,7 +1306,7 @@ lazy val scalaCli =
       bspIntegrationTests % "test->test",
       sbtImpl % "test->test"
     ).settings(
-      packageMethod := PackagingMethod.PluginModule("scalaCommunity.scala-cli")
+      packageMethod := PackagingMethod.PluginModule("intellij.scala.scalaCli")
     )
 
 // Integration with other IDEA plugins
@@ -1295,7 +1318,7 @@ lazy val devKitIntegration =
   newProject("devKit", file("scala/integration/devKit"))
     .dependsOn(scalaImpl, sbtImpl)
     .settings(
-      packageMethod := PackagingMethod.PluginModule("scalaCommunity.devkit")
+      packageMethod := PackagingMethod.PluginModule("intellij.scala.devkit")
     )
 
 lazy val copyrightIntegration =
@@ -1306,7 +1329,7 @@ lazy val copyrightIntegration =
     )
     .settings(
       intellijPlugins += "com.intellij.copyright".toPlugin,
-      packageMethod := PackagingMethod.PluginModule("scalaCommunity.copyright"),
+      packageMethod := PackagingMethod.PluginModule("intellij.scala.copyright"),
       idePackagePrefix := Some("org.jetbrains.plugins.scala.copyright"),
     )
 
@@ -1325,7 +1348,7 @@ lazy val gradleIntegration =
         "com.intellij.groovy.scripting", // required by Groovy, provides `intellij.libraries.groovy`
         "com.intellij.properties",       // required by Gradle
       ).map(_.toPlugin),
-      packageMethod := PackagingMethod.PluginModule("scalaCommunity.gradle")
+      packageMethod := PackagingMethod.PluginModule("intellij.scala.gradle")
     )
 
 lazy val intellijBazelIntegration =
@@ -1333,7 +1356,7 @@ lazy val intellijBazelIntegration =
     .dependsOn(scalaImpl, sbtImpl, testingSupport)
     .settings(
       intellijPlugins += "org.jetbrains.bazel::super-early-bird".toPlugin,
-      packageMethod := PackagingMethod.PluginModule("scalaCommunity.intellij-bazel")
+      packageMethod := PackagingMethod.PluginModule("intellij.scala.bazel")
     )
 
 lazy val intelliLangIntegration = newProject(
@@ -1342,7 +1365,7 @@ lazy val intelliLangIntegration = newProject(
 ).dependsOn(
   scalaImpl % "test->test;compile->compile"
 ).settings(
-  packageMethod := PackagingMethod.PluginModule("scalaCommunity.intelliLang"),
+  packageMethod := PackagingMethod.PluginModule("intellij.scala.intelliLang"),
 )
 
 lazy val languageInjectionTests =
@@ -1369,7 +1392,7 @@ lazy val markdownIntegration =
     .settings(
       idePackagePrefix := Some("org.jetbrains.plugins.scala.markdown"),
       intellijPlugins += "org.intellij.plugins.markdown".toPlugin,
-      packageMethod := PackagingMethod.PluginModule("scalaCommunity.markdown"),
+      packageMethod := PackagingMethod.PluginModule("intellij.scala.markdown"),
     )
 
 lazy val mavenIntegration =
@@ -1390,7 +1413,7 @@ lazy val mavenIntegration =
         Dependencies.intellijEelJavaTestFramework % Test
       ),
       resolvers += Versions.IntellijTestFrameworkArtifactsResolver,
-      packageMethod := PackagingMethod.PluginModule("scalaCommunity.maven")
+      packageMethod := PackagingMethod.PluginModule("intellij.scala.maven")
     )
 
 lazy val i18nIntegration =
@@ -1401,7 +1424,7 @@ lazy val i18nIntegration =
         "com.intellij.java-i18n".toPlugin,
         "com.intellij.properties".toPlugin,
       ),
-      packageMethod := PackagingMethod.PluginModule("scalaCommunity.i18n")
+      packageMethod := PackagingMethod.PluginModule("intellij.scala.i18n")
     )
 
 lazy val propertiesIntegration =
@@ -1411,7 +1434,7 @@ lazy val propertiesIntegration =
       sbtImpl
     ).settings(
       intellijPlugins += "com.intellij.properties".toPlugin,
-      packageMethod := PackagingMethod.PluginModule("scalaCommunity.properties")
+      packageMethod := PackagingMethod.PluginModule("intellij.scala.properties")
     )
 
 lazy val javaDecompilerIntegration =
@@ -1422,14 +1445,14 @@ lazy val javaDecompilerIntegration =
     )
     .settings(
       intellijPlugins += "org.jetbrains.java.decompiler".toPlugin,
-      packageMethod := PackagingMethod.PluginModule("scalaCommunity.javaDecompiler")
+      packageMethod := PackagingMethod.PluginModule("intellij.scala.javaDecompiler")
     )
 
 lazy val scalastyleIntegration = newProject("scalastyle", file("scala/integration/scalastyle"))
   .dependsOn(scalaImpl)
   .settings(
     libraryDependencies += Dependencies.scalastyle,
-    packageMethod := PackagingMethod.PluginModule("scalaCommunity.scalastyle"),
+    packageMethod := PackagingMethod.PluginModule("intellij.scala.scalastyle"),
   )
 
 //Integration with:
@@ -1460,7 +1483,7 @@ lazy val textAnalysis =
         ("ai.grazie.spell" % "hunspell-ru" % Versions.HunspellDictionaryVersion % Test).notTransitive(),
         ("ai.grazie.spell" % "hunspell-de" % Versions.HunspellDictionaryVersion % Test).notTransitive()
       ),
-      packageMethod := PackagingMethod.PluginModule("scalaCommunity.textAnalysis"),
+      packageMethod := PackagingMethod.PluginModule("intellij.scala.textAnalysis"),
     )
 
 // Contains Kotlin code for tests. Has to be a separate module as mixed Scala/Kotlin compilation is not supported
@@ -1481,7 +1504,7 @@ lazy val featuresTrainerIntegration =
     )
     .settings(
       intellijPlugins += "training".toPlugin,
-      packageMethod := PackagingMethod.PluginModule("scalaCommunity.featuresTrainer")
+      packageMethod := PackagingMethod.PluginModule("intellij.scala.featuresTrainer")
     )
 
 // Utility projects

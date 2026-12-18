@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+<!--
+  Deprecated compatibility module, see SCL-26358. It keeps the content module name released in 2026.3 so that
+  third-party plugins declaring <module name="scalaCommunity.bsp"/> still load. It has no code; its dependency gives them
+  the classes of intellij.scala.bsp. New plugins should depend on intellij.scala.bsp. To be removed in a later release.
+-->
+<idea-plugin visibility="public">
+    <dependencies>
+        <module name="intellij.scala.bsp"/>
+    </dependencies>
+</idea-plugin>
