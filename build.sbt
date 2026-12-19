@@ -1699,7 +1699,3 @@ addCommandAlias(
   "runBundleGroupingTestsStandaloneCommunity",
   "community-meta-tests-standalone / Test / testOnly org.jetbrains.plugins.scala.internal.bundle.ScalaBundleGroupingTest"
 )
-
-// TODO Remove these compatibility aliases after 2027-01-18.
-addCommandAlias("runBundleSortingTests", "runBundleGroupingTests")
-addCommandAlias("runBundleSortingTestsStandaloneCommunity", "runBundleGroupingTestsStandaloneCommunity")
