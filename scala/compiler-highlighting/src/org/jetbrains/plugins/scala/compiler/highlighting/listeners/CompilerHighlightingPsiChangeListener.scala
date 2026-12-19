@@ -49,12 +49,13 @@ private[highlighting] class CompilerHighlightingPsiChangeListener(project: Proje
    * Schedules the files in the selected editors, except `changed`, which may depend on it.
    * Does nothing when `changed` is a generated source.
    */
-  private def triggerSelectedFilesOtherThan(changed: VirtualFile): Unit =
+  private def triggerSelectedFilesOtherThan(changed: VirtualFile): Unit = {
     val others = FileEditorManager.getInstance(project).getSelectedFiles.filter(_ != changed)
     if others.nonEmpty && !isGeneratedSource(project, changed) then
       others.foreach(selected =>
         TriggerService(project).schedule(selected, s"[${selected.getPresentableName}] ${changed.getPresentableName} changed")
       )
+  }
   /** Whether `vf` is a generated source of the `project`. */
   private def isGeneratedSource(project: Project, vf: VirtualFile): Boolean =
     GeneratedSourcesFilter.isGeneratedSourceByAnyFilter(vf, project)
