@@ -8,6 +8,7 @@ import com.intellij.ide.projectView.impl.ProjectViewFileNestingService.NestingRu
 import com.intellij.ide.projectView.impl.nodes.PsiDirectoryNode
 import com.intellij.openapi.roots.ModuleRootModificationUtil
 import com.intellij.projectView.BaseProjectViewTestCase
+import com.intellij.psi.PsiElement
 import com.intellij.testFramework.{IndexingTestUtil, PlatformTestUtil}
 import org.jetbrains.plugins.scala.{ScalaVersion, SlowTests2}
 import org.jetbrains.plugins.scala.base.ScalaSdkOwner
@@ -106,9 +107,9 @@ class ScalaProjectViewTest extends BaseProjectViewTestCase with ScalaSdkOwner {
     assertTreeRows(
       contentRoot,
       """PsiDirectory: noRecursiveNesting
+        | ScalaFile: ClusterMetadata.scala
         | KafkaBuffer
-        | ScalaCompanionsFileNode: trait Decoder
-        | ScalaFile: ClusterMetadata.scala""".stripMargin
+        | ScalaCompanionsFileNode: trait Decoder""".stripMargin
     )
 
     myStructure.setShowMembers(true)
@@ -125,51 +126,68 @@ class ScalaProjectViewTest extends BaseProjectViewTestCase with ScalaSdkOwner {
   }
 
   /**
-   * Verifies that the platform's File Nesting rule keeps generated Scala files under each parent node
-   * with Show Members both enabled and disabled.
+   * Verifies that File Nesting keeps Scala files under each parent node with Show Members both enabled and disabled.
+   * The single-class parent uses the rule from [[https://youtrack.jetbrains.com/issue/SCL-20262 SCL-20262]].
    */
   @Test
   def fileNesting(): Unit = {
     val nesting = ProjectViewFileNestingService.getInstance()
     val originalRules = nesting.getRules.asScala.toList.asJava
-    nesting.setRules(java.util.List.of(new NestingRule(".scala", ".generated.scala")))
+    nesting.setRules(java.util.List.of(
+      new NestingRule("Class.scala", "Trait.scala"),
+      new NestingRule(".scala", ".generated.scala")
+    ))
     try {
       val contentRoot = new PsiDirectoryNode(getProject, getContentDirectory, myStructure)
-      val sourceMembers = Seq(
-        "Companions" -> Seq("Companions", "Companions"),
-        "Multiple" -> Seq("First", "Second"),
-        "Single" -> Seq("Inner")
+      val examples = Seq(
+        ("MyClass.scala", "MyTrait.scala", Seq("Inner")),
+        ("Companions.scala", "Companions.generated.scala", Seq("Companions", "Companions")),
+        ("Multiple.scala", "Multiple.generated.scala", Seq("First", "Second"))
       )
 
       for (showMembers <- Seq(false, true)) {
         myStructure.setShowMembers(showMembers)
         val parents = childNodes(contentRoot).map(_.asInstanceOf[ProjectViewNode[?]])
-        assertEquals("Only the parent files belong at the directory level", sourceMembers.size, parents.size)
+        assertEquals("Only the parent files belong at the directory level", examples.size, parents.size)
 
-        for ((name, members) <- sourceMembers)
-          assertNestedFile(parents, name, if (showMembers) members else Seq.empty)
+        for ((parentName, nestedName, members) <- examples)
+          assertNestedFile(parents, parentName, nestedName, if (showMembers) members else Seq.empty)
       }
     } finally nesting.setRules(originalRules)
   }
 
   /**
-   * Checks that the source node is expandable, contains its generated file, and shows the expected Scala members.
+   * Checks that the source node is expandable, retains the grouped sibling file, and shows the expected Scala members.
    *
    * @param parents the nodes immediately under the fixture directory
-   * @param name the base name shared by the source and generated files
+   * @param parentName the file name that matches the parent suffix of the File Nesting rule
+   * @param nestedName the sibling file name that matches the child suffix of the rule
    * @param visibleMembers the expected member labels for the current Show Members setting
    */
-  private def assertNestedFile(parents: Seq[ProjectViewNode[?]], name: String, visibleMembers: Seq[String]): Unit = {
-    val parentFile = getContentDirectory.findFile(s"$name.scala")
-    val nestedFile = getContentDirectory.findFile(s"$name.generated.scala")
+  private def assertNestedFile(
+    parents: Seq[ProjectViewNode[?]],
+    parentName: String,
+    nestedName: String,
+    visibleMembers: Seq[String]
+  ): Unit = {
+    val parentFile = getContentDirectory.findFile(parentName)
+    val nestedFile = getContentDirectory.findFile(nestedName)
     val parentsForFile = parents.filter(_.contains(parentFile.getVirtualFile))
-    assertEquals(s"Expected a single parent for $name.scala", 1, parentsForFile.size)
+    assertEquals(s"Expected a single parent for $parentName", 1, parentsForFile.size)
     val parent = parentsForFile.head
-    assertFalse(s"$name.scala must be expandable", parent.isAlwaysLeaf)
-    assertTrue(s"$name.scala must contain ${nestedFile.getName}", parent.contains(nestedFile.getVirtualFile))
+    assertFalse(s"$parentName must be expandable", parent.isAlwaysLeaf)
 
-    val expected = s"ScalaFile: ${nestedFile.getName}" +: visibleMembers
-    assertEquals(s"Children of $name.scala with Show Members = ${myStructure.isShowMembers}", expected.sorted, childNames(parent))
+    val (nestedNodes, memberNodes) = childNodes(parent).partition(_.getValue match {
+      case element: PsiElement => element.getContainingFile == nestedFile
+      case _ => false
+    })
+    assertEquals(s"Expected a single node for $nestedName under $parentName", 1, nestedNodes.size)
+    assertTrue(s"$parentName must contain $nestedName", parent.contains(nestedFile.getVirtualFile))
+    assertEquals(
+      s"Members of $parentName with Show Members = ${myStructure.isShowMembers}",
+      visibleMembers.sorted,
+      memberNodes.map(_.toTestString(myPrintInfo)).sorted
+    )
   }
 
   /**
