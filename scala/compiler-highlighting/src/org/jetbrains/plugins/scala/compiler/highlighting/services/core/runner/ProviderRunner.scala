@@ -46,7 +46,8 @@ trait ProviderRunner[T](provider: Provider[?, T],
     msg
   }
 
-  override protected def task(): Runnable = () =>
+  override protected def task(): Runnable = () => {
     Log.debug("Runner waking up")
     execute()
+  }
 }
