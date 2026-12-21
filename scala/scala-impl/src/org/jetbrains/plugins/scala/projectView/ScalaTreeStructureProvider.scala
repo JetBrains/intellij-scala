@@ -29,10 +29,23 @@ import scala.jdk.CollectionConverters._
 import scala.util.control.Breaks._
 
 
+/**
+ * Gives Scala files, definitions, and module nodes their Project View presentation.
+ * Runs after Java's class provider so Scala can restore file nodes while preserving File Nesting children.
+ * See [[Node.replacing]] for the contract for replacing a file's row.
+ */
 final class ScalaTreeStructureProvider extends TreeStructureProvider with DumbAware {
 
   import ScalaTreeStructureProvider._
 
+  /**
+   * Adapts a parent node's children after earlier Project View providers have run.
+   *
+   * @param parent the node being expanded, supplied by the platform before child parent pointers are assigned
+   * @param children the child nodes supplied by the tree and earlier providers
+   * @param settings the current view settings, including Show Members
+   * @return the children to display after Scala-specific replacements and filtering
+   */
   override def modify(parent: Node, children: util.Collection[Node], settings: ViewSettings): util.Collection[Node] = {
     val project = parent.getProject
     if (project == null) return children
@@ -56,6 +69,7 @@ final class ScalaTreeStructureProvider extends TreeStructureProvider with DumbAw
   }
 }
 
+/** Node transformations used by the Scala Project View provider. */
 private object ScalaTreeStructureProvider {
 
   /**
@@ -126,9 +140,15 @@ private object ScalaTreeStructureProvider {
   }
 
   /**
-  * The logic of this method has been written on the basis of how ProjectViewProjectNode is handled in
-  * [[org.jetbrains.plugins.gradle.projectView.GradleTreeStructureProvider#getProjectNodeChildren]]
-  */
+   * Adapts module groups and directories at the project root and applies the regular transformation to other children.
+   *
+   * @param parent the project root node being expanded
+   * @param children the original children of the project root
+   * @param project the project represented by the root node
+   * @param settings the settings for the current view
+   * @return the nodes to display directly under the project root
+   * @see [[org.jetbrains.plugins.gradle.projectView.GradleTreeStructureProvider#getProjectNodeChildren]]
+   */
   private def transformProjectViewProjectNodeChildren(parent: Node, children: Seq[Node])
                                                      (implicit project: Project, settings: ViewSettings): Seq[Node] = {
     val projectViewPsiDirectoriesFiles = children.collect { case node: PsiDirectoryNode if node.getValue != null => node.getValue.getVirtualFile }
@@ -241,12 +261,17 @@ private object ScalaTreeStructureProvider {
   }
 
   /**
-   * `AbstractTreeStructureBase` calls `setParent` only after every provider's `modify`,
-   * so `node.getParent()` is still null here. Use the `parent` argument.
+   * Converts a child to its Scala Project View representation and filters synthetic or hidden members.
    *
-   * Replacing a top-level definition with `Node(file)` is only valid when Java promoted that
-   * definition in place of the file (the parent is the directory). If the parent is already
-   * that file, the same replacement inserts the file under itself.
+   * The platform assigns parent pointers after running the providers, so the caller supplies the actual parent.
+   * A top-level definition promoted in place of its file can be restored to a file node at that level.
+   * Under its own file, the definition is shown only as a real Scala member when Show Members is enabled.
+   *
+   * @param parent the actual parent node passed to the provider
+   * @param node the child to adapt
+   * @param project the project that owns the child node
+   * @param settings the settings for the current view
+   * @return the original or replacement node, or [[None]] when the child should be hidden
    */
   private def transform(parent: Node, node: Node)
                        (implicit project: Project, settings: ViewSettings): Option[Node] = {
@@ -258,7 +283,7 @@ private object ScalaTreeStructureProvider {
           case _ => Some(node)
         }
       case file: ScalaFile =>
-        Some(Node(file))
+        Some(Node.replacing(file, node))
       case definition: ScTypeDefinition =>
         node match {
           case _: TypeDefinitionNode =>
@@ -281,7 +306,7 @@ private object ScalaTreeStructureProvider {
                     case _ => None
                   }
                 case file: ScalaFile =>
-                  Some(Node(file))
+                  Some(Node.replacing(file, node))
                 case _ =>
                   Some(new TypeDefinitionNode(definition))
               }
@@ -296,7 +321,7 @@ private object ScalaTreeStructureProvider {
         wrapper.definition match {
           case definition: ScTypeDefinition if definition.isTopLevel =>
             definition.getContainingFile match {
-              case file: ScalaFile => Some(Node(file))
+              case file: ScalaFile => Some(Node.replacing(file, node))
               case _ => Some(node)
             }
           case _ =>
@@ -307,12 +332,31 @@ private object ScalaTreeStructureProvider {
     }
   }
 
+  /**
+   * Checks whether the node has a Scala file as its value or as the containing file of its PSI value.
+   *
+   * @param node the node to inspect
+   * @return whether the value belongs to a Scala file
+   */
   private def representsScalaFile(node: Node): Boolean =
     scalaFileOf(node).nonEmpty
 
+  /**
+   * Checks whether a parent resolves to the same Scala file as the definition being transformed.
+   *
+   * @param parent the parent node passed by the tree structure
+   * @param file the containing file of the definition
+   * @return whether restoring the file here would put it under a node representing the same file
+   */
   private def parentIsFile(parent: Node, file: ScalaFile): Boolean =
     scalaFileOf(parent).contains(file)
 
+  /**
+   * Resolves the Scala file associated with a tree node, including a node that represents a PSI element within the file.
+   *
+   * @param node the node whose value is inspected
+   * @return the Scala file or [[None]] if the node has no Scala PSI value
+   */
   private def scalaFileOf(node: Node): Option[ScalaFile] = {
     val value = node.getValue
     if (value == null) None
