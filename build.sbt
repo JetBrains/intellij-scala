@@ -6,7 +6,7 @@ import LocalRepoPackager.{localRepoDependencies, localRepoUpdate, relativeJarPat
 import com.github.sbt.junit.jupiter.sbt.Import.JupiterKeys
 import org.jetbrains.sbt.kotlin.Keys.kotlincOptions
 import org.jetbrains.sbtidea.Keys.*
-import org.jetbrains.sbtidea.PluginJars
+import org.jetbrains.sbtidea.{JbrKind, PluginJars}
 
 import java.nio.file.Path
 import scala.concurrent.duration.{Duration, FiniteDuration}
@@ -21,6 +21,9 @@ import scala.concurrent.duration.{Duration, FiniteDuration}
 
 (ThisBuild / autoRemoveOldCachedIntelliJSDK) := true
 (ThisBuild / autoRemoveOldCachedDownloads) := true
+
+// JCEF is decoupled from JBR (IJPL-203516): `jbr_jcef` archives are no longer published for new runtime builds
+(ThisBuild / jbrInfo) := AutoJbr(explicitKind = Some(JbrKind.JBR_VANILLA))
 
 // Set at build level so that every project gets it, including the ones defined with a bare
 // `project.in(...)` which don't go through the `newProject`/`newPlainScalaProject` helpers.
