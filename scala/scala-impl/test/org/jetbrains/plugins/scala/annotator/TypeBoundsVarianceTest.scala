@@ -172,6 +172,19 @@ class TypeBoundsVarianceTest_Scala3 extends TypeBoundsVarianceTestBase {
       |""".stripMargin
   )
 
+  def testAnonymousContextParameter(): Unit = assertErrors(
+    """trait Ctx[A]
+      |
+      |trait Test[+T, -U] {
+      |  def ok1[A](using Ctx[A]): A
+      |  def ok2[A](using Ctx[A])(i: Int)(using Ctx[A]): A
+      |  def ok3(using U): Unit
+      |  def bad(using T): Unit
+      |}
+      |""".stripMargin,
+    Error("T", "Covariant type T occurs in contravariant position in type T of value T"),
+  )
+
   def testOpaqueTypeWithBounds(): Unit = assertErrors(
     """trait MyOutput[+A]
       |

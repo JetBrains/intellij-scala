@@ -289,8 +289,10 @@ class ScalaAnnotator extends Annotator
       for (parameter <- fun.parameters) {
         parameter.typeElement match {
           case Some(te) if !childHasAnnotation(Some(te), "uncheckedVariance") =>
+            // anonymous context parameters (`using Int`) do not have a name
+            val toHighlight = Option(parameter.nameId).getOrElse(te)
             checkVariance(ScalaType.expandAliases(te.calcType).getOrElse(te.calcType), Contravariant,
-              parameter.nameId, fun.getParent)
+              toHighlight, fun.getParent)
           case _ =>
         }
       }
