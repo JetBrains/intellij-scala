@@ -11,6 +11,7 @@ import org.jetbrains.plugins.scala.lang.psi.api.statements.{ScExtension, ScValue
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.ScNamedElement
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.{ScMember, ScTypeDefinition}
 
+import javax.swing.Icon
 import scala.jdk.CollectionConverters._
 
 /** Shared node types and factories for the Scala Project View. */
@@ -18,7 +19,7 @@ package object projectView {
 
   private[projectView] type Node = AbstractTreeNode[?]
 
-  /** Chooses a Project View node for a Scala file based on its type, declarations, and view settings. */
+  /** Selects the presentation of a Scala file for tree replacement and icon lookup. */
   private[projectView] object Node {
 
     import FileNode._
@@ -53,8 +54,18 @@ package object projectView {
         case node: FileNodeWithNestedFileNodes => node.getNestedFileNodes.asScala.toSeq
         case _ => Seq.empty
       }
-      apply(file, nestedFiles)
+      create(file, nestedFiles)
     }
+
+    /**
+     * Computes the file icon using PSI and icon flags alone.
+     *
+     * @param file the Scala file whose icon is requested
+     * @param flags the platform icon flags
+     * @return the icon selected for the file's type and declarations
+     */
+    def iconFor(file: ScalaFile, flags: Int): Icon =
+      create(file, Seq.empty)(using null, null).getIcon(flags)
 
     /**
      * Creates a file-level or definition-level node for a Scala file.
@@ -65,8 +76,8 @@ package object projectView {
      * @param settings the settings for the current view, which may be absent during icon lookup
      * @return the Scala node that represents the file and retains the grouped sibling file nodes
      */
-    def apply(file: ScalaFile, nestedFiles: Seq[Node] = Seq.empty)
-             (implicit project: Project, settings: ViewSettings): Node & IconableNode = {
+    private def create(file: ScalaFile, nestedFiles: Seq[Node])
+                      (implicit project: Project, settings: ViewSettings): Node & IconableNode = {
       val fileType = file.getFileType
       val isMill = isMillFile(file)
       fileType match {
