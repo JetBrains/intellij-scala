@@ -3,7 +3,7 @@ Document tests/pos/i22593a.scala
 (1:14..1:20) scala/quoted/
 (5:48..5:57) jam/JamCoreDsl#JamConfig# -> 7:11
 (6:11..6:20) jam/JamCoreDsl#JamConfig# -> 7:11
-(6:21..6:33) jam/JamCoreDsl#JamConfig#`<init>`().(brewRecRegex)
+(6:21..6:33) jam/JamCoreDsl#JamConfig#`<init>`().(brewRecRegex) -> 7:25
 (7:39..7:45) scala/Predef.String#
 (8:45..8:54) jam/JamCoreDsl#JamConfig# -> 7:11
 (8:57..8:61) scala/Unit#
