@@ -2,6 +2,7 @@ package org.jetbrains.plugins.scala.projectView
 
 import com.intellij.ide.projectView.impl.nodes.{FileNodeWithNestedFileNodes, PsiFileNode}
 import com.intellij.ide.projectView.{PresentationData, ViewSettings}
+import com.intellij.ide.util.treeView.AbstractTreeNode
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.ui.Queryable
 import com.intellij.openapi.vfs.VirtualFile
@@ -28,12 +29,26 @@ final class ScalaCompanionsFileNode(
   project: Project,
   delegate: ScTypeDefinitionLike,
   settings: ViewSettings,
-  nestedFiles: Seq[Node] = Seq.empty,
+  nestedFiles: Seq[AbstractTreeNode[?]],
 ) extends PsiFileNode(
   project,
   delegate.getContainingFile,
   settings
 ) with IconableNode with FileNodeWithNestedFileNodes {
+
+  /**
+   * Creates a companion node for a file with no grouped sibling rows.
+   *
+   * @param project the project that owns the node
+   * @param delegate the type definition that supplies the file, name, and companion icon
+   * @param settings the settings for the current view
+   */
+  @deprecated("Use the constructor with a `nestedFiles` argument, passing `Seq.empty` for an empty list.", "2026.3")
+  def this(
+    project: Project,
+    delegate: ScTypeDefinitionLike,
+    settings: ViewSettings
+  ) = this(project, delegate, settings, Seq.empty)
 
   override def toTestString(ignoredPrintInfo: Queryable.PrintInfo): String = getTestPresentation
 
