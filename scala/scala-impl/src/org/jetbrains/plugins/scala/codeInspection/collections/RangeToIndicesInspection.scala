@@ -14,11 +14,22 @@ object RangeToIndices extends SimplificationType {
   //noinspection ScalaExtractStringToBundle
   override def description: String = "Range(0, seq.size)"
 
-  private val Range = invocation("apply").from(ArraySeq("scala.collection.immutable.Range"))
+  // Extracts calls to scala.collection.immutable.Range.apply in explicit and synthetic call forms.
+  private val RangeApply: Qualified =
+    new Qualified(
+      _ == "apply",
+      canMatchSyntheticApplyArguments = {
+        // Range(0, xs.size) and Range((0), xs.length) pass this shape check after parentheses are stripped.
+        // Range(1, xs.size) and Range(0, xs.size, 2) fail on the start value or argument count.
+        case Seq(literal("0"), _) => true
+        case _ => false
+      }
+    ).from(ArraySeq("scala.collection.immutable.Range"))
 
   override def getSimplification(expr: ScExpression): Option[Simplification] = expr match {
     // TODO infix notation?
-    case Range(_, literal("0"), `.sizeOrLength`(qual)) if isSeq(qual) || isArray(qual) => toIndicesSimplification(expr, qual)
+    case RangeApply(_, literal("0"), `.sizeOrLength`(qual)) if isSeq(qual) || isArray(qual) =>
+      toIndicesSimplification(expr, qual)
     case _ => None
   }
 

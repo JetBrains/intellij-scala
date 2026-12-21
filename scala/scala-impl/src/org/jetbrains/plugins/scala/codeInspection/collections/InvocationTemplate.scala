@@ -27,7 +27,24 @@ abstract class InvocationTemplate(nameCondition: String => Boolean) {
   }
 }
 
-class Qualified(nameCondition: String => Boolean) extends InvocationTemplate(nameCondition) {
+/**
+ * Extracts the receiver and arguments from qualified invocations such as `obj.method(arg)`.
+ * For a call such as `obj(arg)` that uses `apply`, it creates an `obj.apply` reference
+ * so filters registered with `from` or `ref` can inspect the method.
+ * Resolving this new reference cannot reuse the original call's cached resolution.
+ * When the invocation already has a reference, the filters can reuse its resolve cache.
+ *
+ * @param nameCondition selects eligible method names, including `apply` for synthetic references
+ * @param canMatchSyntheticApplyArguments a resolve-free filter on normalized arguments used only for synthetic
+ *                                        `apply` calls. Returning `false` skips creating and resolving that reference.
+ */
+class Qualified private[collections] (
+  nameCondition: String => Boolean,
+  canMatchSyntheticApplyArguments: Seq[ScExpression] => Boolean
+) extends InvocationTemplate(nameCondition) {
+  def this(nameCondition: String => Boolean) =
+    this(nameCondition, _ => true)
+
   infix def unapplySeq(expr: ScExpression): Option[(ScExpression, Seq[ScExpression])] = {
     stripped(expr) match {
       case (_: ScMethodCall) childOf (parentCall: ScMethodCall) if !parentCall.isApplyOrUpdateCall =>
@@ -36,14 +53,19 @@ class Qualified(nameCondition: String => Boolean) extends InvocationTemplate(nam
         Some((qual, args))
       case MethodRepr(call: MethodInvocation, Some(qual), None, args)
         if nameCondition("apply") && call.isApplyOrUpdateCall && !call.isUpdateCall =>
+        if (!canMatchSyntheticApplyArguments(args))
+          return None
+
         val text = qual match {
           case _: ScReferenceExpression | _: ScMethodCall | _: ScGenericCall => s"${qual.getText}.apply"
           case _ => s"(${qual.getText}).apply"
         }
         val ref = Try(ScalaPsiElementFactory.createExpressionWithContextFromText(text, call).asInstanceOf[ScReferenceExpression]).toOption
 
-        if (ref.isDefined && refCondition(ref.get)) Some(qual, args)
-        else                                        None
+        if (ref.isDefined && refCondition(ref.get))
+          Some(qual, args)
+        else
+          None
       case MethodRepr(_, Some(MethodRepr(_, Some(qual), Some(ref), firstArgs)), None, secondArgs)
         if nameCondition(ref.refName) && refCondition(ref) =>
         Some(qual, firstArgs ++ secondArgs)
