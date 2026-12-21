@@ -547,6 +547,7 @@ private object TextToTextTestConfig {
         "scala.collection.mutable.CheckedIndexedSeqView", // Id | Id[Nothing]
         "scala.collection.mutable.CollisionProofHashMap", // Cannot resolve CollisionProofHashMap.LLNode[K, V]
         "scala.concurrent.impl.Promise", // ? => ? | Function1[?, ?]
+        "scala.runtime.Tuples", // [t] => () => t => F[t] | [t] => _root_.scala.Unit => t => F[t], SCL-26154
       ),
       withSources = true,
       sourceExceptions = Set(
