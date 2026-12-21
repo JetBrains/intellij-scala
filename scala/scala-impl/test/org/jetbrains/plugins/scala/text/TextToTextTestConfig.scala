@@ -580,11 +580,17 @@ private object TextToTextTestConfig {
         "scala.concurrent.Future", // scala.concurrent.Future.never.type | never.this.type
         "scala.concurrent.SyncChannel", // private type | N/A
         "scala.io.AnsiColor", // Escape \u001b
+        "scala.io.Codec", // type Configure[T] = (T => T, _root_.scala.Boolean) | type Configure[T] = (_root_.scala.Any, _root_.scala.Boolean)
         "scala.io.Position", // 31 - LINE_BITS
+        "scala.math.LowPriorityOrderingImplicits", // type AsComparable[A] = A => _root_.java.lang.Comparable[? >: A] | type AsComparable[A] = Failure(Cannot resolve reference ->)
         "scala.math.Numeric", // private type | N/A
+        "scala.math.Ordering", // Cannot parse the new `uses` clause (class OrderingOps(lhs: T) uses Ordering.this)
         "scala.quoted.FromExpr", // scala.collection.immutable.Seq | scala.Seq
         "scala.quoted.runtime.QuoteMatching", // ? <: _root_.scala.AnyKind | ?
         "scala.quoted.runtime.QuoteUnpickler", // ? <: _root_.scala.AnyKind | ?
+        "scala.runtime.Tuples", // def map[F[_]](self: _root_.scala.Tuple, f: [t] => () => t => F[t]): _root_.scala.Tuple = ??? | def map[F[_]](self: _root_.scala.Tuple, f: [t] => () => _root_.scala.Any): _root_.scala.Tuple = ???
+        "scala.specialize.Specialized", // compiler-added experimental annotations
+        "scala.sys.ShutdownHookThread", // def apply(body: => _root_.scala.Unit): _root_.scala.sys.ShutdownHookThread = ??? | def apply(body: Failure(Cannot resolve reference ->)): _root_.scala.Unit
         "scala.sys.process.ProcessBuilderImpl", // ProcessBuilderImpl.this.IStreamBuilder | _root_.scala.sys.process.ProcessBuilder.IStreamBuilder
         "scala.sys.process.ProcessImpl", // ProcessImpl.this.SequentialProcess | _root_.scala.sys.process.Process.SequentialProcess
         "scala.sys.process.processInternal", // : Boolean | = props contains "scala.process.debug"
@@ -593,6 +599,8 @@ private object TextToTextTestConfig {
         case (Content.DecompiledVsSourceOutline, s) => s
           .replaceAll(raw"@_root_\.scala\.transient\s+", "")
           .replaceAll(raw"(?<=extends )_root_\.scala\.\*:\[.+], (?=_root_\.scala\.Product)", "") // class TupleN extends _root_.scala.*:[T1, _root_.scala.EmptyTuple.type]
+          // Capability annotations in 3.9 TASTy have no corresponding source syntax.
+          .replaceAll("""@_root_\.scala\.caps\.(?:assumeSafe|rejectSafe\(""\)|internal\.paramAlias\("[^"]*"\))\s+""", "")
         case (Content.SourceOutline, s) => s
           .replaceAll(raw"@_root_\.scala\.(?:transient|annotation\.internal\.preview|annotation\.internal\.sharable)\s+", "")
           .replaceAll(raw"(?<=@_root_\.scala\.specialized)\(.+?\)", "") // specialized | specialized(Specializable.Primitives)
