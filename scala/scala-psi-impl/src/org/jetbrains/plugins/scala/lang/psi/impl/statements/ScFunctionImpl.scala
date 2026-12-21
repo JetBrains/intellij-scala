@@ -35,12 +35,12 @@ import org.jetbrains.plugins.scala.lang.psi.light.ScFunctionWrapper
 import org.jetbrains.plugins.scala.lang.psi.stubs.ScFunctionStub
 import org.jetbrains.plugins.scala.lang.psi.stubs.elements.ScFunctionElementType
 import org.jetbrains.plugins.scala.lang.refactoring.util.ScalaNamesUtil.BacktickedName.sameNameIgnoringBackticks
-import org.jetbrains.plugins.scala.lang.psi.types.api.{FunctionType, ParameterizedType, TypeParameter, TypeParameterType, Unit}
+import org.jetbrains.plugins.scala.lang.psi.types.api.{FunctionType, TypeParameter, TypeParameterType, Unit}
 import org.jetbrains.plugins.scala.lang.psi.types.nonvalue.ScMethodType
 import org.jetbrains.plugins.scala.lang.psi.types.recursiveUpdate.ScSubstitutor
 import org.jetbrains.plugins.scala.lang.psi.types.result.{Failure, TypeResult}
 import org.jetbrains.plugins.scala.lang.psi.types.{Context, PhysicalMethodSignature, ScType, ScTypeExt, TermSignature, TypePresentationContext}
-import org.jetbrains.plugins.scala.lang.psi.{ScalaPsiBundle, ScalaPsiUtil}
+import org.jetbrains.plugins.scala.lang.psi.{ScalaPsiBundle, ScalaPsiUtil, ScalaThrowsAnnotation}
 
 import javax.swing.Icon
 import scala.annotation.tailrec
@@ -384,20 +384,10 @@ abstract class ScFunctionImpl[F <: ScFunction](stub: ScFunctionStub[F],
     }
 
     override def getReferencedTypes: Array[PsiClassType] = {
-      annotations("scala.throws").headOption match {
-        case Some(annotation) =>
-          annotation.constructorInvocation.args.map(_.exprs).getOrElse(Seq.empty).flatMap {
-            _.`type`() match {
-              case Right(ParameterizedType(des, Seq(arg))) => des.extractClass match {
-                case Some(clazz) if clazz.qualifiedName == "java.lang.Class" =>
-                  arg.toPsiType match {
-                    case c: PsiClassType => Seq(c)
-                    case _ => Seq.empty
-                  }
-                case _ => Seq.empty
-              }
-              case _ => Seq.empty
-            }
+      annotations(ScalaThrowsAnnotation.QualifiedName).headOption match {
+        case Some(annotation) if ScalaThrowsAnnotation.isAllowedOn(ScFunctionImpl.this) =>
+          annotation.constructorInvocation.args.toSeq.flatMap(_.exprs).flatMap { argument =>
+            argument.`type`().toOption.flatMap(ScalaThrowsAnnotation.exceptionTypeFromClassArgument)
           }.toArray
         case _ => PsiClassType.EMPTY_ARRAY
       }
