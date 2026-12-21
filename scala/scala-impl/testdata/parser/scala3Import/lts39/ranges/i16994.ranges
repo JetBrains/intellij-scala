@@ -1,7 +1,7 @@
 [0,93]: PackageDef
 [0,0]: Ident
 [0,24]: TypeDef
-[10,24]: Function
+[10,24]: FunctionWithMods
 [10,16]: Ident
 [21,24]: Ident
 [25,93]: DefDef
@@ -18,7 +18,7 @@
 [67,72]: ValDef
 [70,72]: Ident
 [74,75]: ValDef
-[75,75]: TypeTree
+[74,74]: TypeTree
 [80,92]: Apply
 [80,81]: Ident
 [88,91]: Literal
