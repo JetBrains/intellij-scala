@@ -31,7 +31,8 @@ class ElaborateCommand extends ScalaFixtureTestCase {
   private final val LibraryVersion = ScalaVersion.fromString(BuildInfo.scala3Version)
     .getOrElse(throw new RuntimeException(s"Invalid Scala version: ${BuildInfo.scala3Version}"))
 
-  override protected def supportedIn(version: ScalaVersion) = version == LibraryVersion
+  // Set the exact version: it can be absent from the tested versions, e.g. when they include an RC
+  injectedScalaVersion = LibraryVersion
 
   override protected def setUp(): Unit = {
     super.setUp()

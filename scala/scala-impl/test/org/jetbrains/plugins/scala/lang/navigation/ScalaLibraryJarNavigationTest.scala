@@ -56,7 +56,7 @@ abstract class ScalaLibraryJarNavigationTestBase extends ScalaLightCodeInsightFi
     ScalaVersion.Latest.Scala_3_6 -> 109,
     ScalaVersion.Latest.Scala_3_7 -> 125,
     ScalaVersion.Latest.Scala_3_8 -> 941,
-    ScalaVersion.Latest.Scala_3_9 -> 941,
+    ScalaVersion.Latest.Scala_3_9 -> 938,
     ScalaVersion.Latest.Scala_3_10 -> 941,
   )
 
