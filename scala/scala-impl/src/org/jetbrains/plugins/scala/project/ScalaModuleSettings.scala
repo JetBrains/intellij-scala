@@ -41,7 +41,7 @@ private class ScalaModuleSettings private(
   }
   val compilerVersion: Option[String] = scalaVersionProvider.compilerVersion
 
-  def scalaMinorVersion: Option[ScalaVersion] =
+  val scalaMinorVersion: Option[ScalaVersion] =
     compilerVersion.flatMap(ScalaVersion.fromString)
 
   val scalaLanguageLevel: ScalaLanguageLevel = scalaVersionProvider.languageLevel
