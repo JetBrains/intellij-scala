@@ -160,7 +160,7 @@ class ScalaAnnotator extends Annotator
       override def visitTypeAlias(alias: ScTypeAlias): Unit = {
         if (typeAware && !compiled) checkOverrideTypeAliases(alias)
 
-        if (!compoundType(alias)) checkBoundsVariance(alias, alias.nameId, alias, checkTypeDeclaredSameBracket = false)
+        if (!compoundType(alias)) checkBoundsVariance(alias, alias.nameId, alias)
         super.visitTypeAlias(alias)
       }
 
@@ -168,7 +168,7 @@ class ScalaAnnotator extends Annotator
         if (typeAware && !compiled) checkOverrideVariables(variable, isInSources)
 
         variable.typeElement match {
-          case Some(typ) => checkBoundsVariance(variable, typ, variable, checkTypeDeclaredSameBracket = false)
+          case Some(typ) => checkBoundsVariance(variable, typ, variable)
           case _ =>
         }
         if (!childHasAnnotation(variable.typeElement, "uncheckedVariance")) {
@@ -187,7 +187,7 @@ class ScalaAnnotator extends Annotator
         if (typeAware && !compiled) checkOverrideValues(value, isInSources)
 
         value.typeElement match {
-          case Some(typ) => checkBoundsVariance(value, typ, value, checkTypeDeclaredSameBracket = false)
+          case Some(typ) => checkBoundsVariance(value, typ, value)
           case _ =>
         }
         if (!childHasAnnotation(value.typeElement, "uncheckedVariance")) {
@@ -232,12 +232,12 @@ class ScalaAnnotator extends Annotator
   }
 
   def checkBoundsVariance(toCheck: PsiElement, toHighlight: PsiElement, checkParentOf: PsiElement,
-                          upperV: Variance = Covariant, checkTypeDeclaredSameBracket: Boolean = true)
+                          upperV: Variance = Covariant)
                          (implicit holder: ScalaAnnotationHolder): Unit = {
     toCheck match {
       case boundOwner: ScTypeBoundsOwner =>
-        checkAndHighlightBounds(boundOwner.upperTypeElement, upperV)
-        checkAndHighlightBounds(boundOwner.lowerTypeElement, -upperV)
+        checkAndHighlightBounds(boundOwner, boundOwner.upperTypeElement, upperV)
+        checkAndHighlightBounds(boundOwner, boundOwner.lowerTypeElement, -upperV)
       case _ =>
     }
     toCheck match {
@@ -248,10 +248,10 @@ class ScalaAnnotator extends Annotator
       case _ =>
     }
 
-    def checkAndHighlightBounds(boundOption: Option[ScTypeElement], expectedVariance: Variance): Unit = {
+    def checkAndHighlightBounds(boundOwner: ScTypeBoundsOwner, boundOption: Option[ScTypeElement], expectedVariance: Variance): Unit = {
       boundOption match {
         case Some(bound) if !childHasAnnotation(Some(bound), "uncheckedVariance") =>
-          checkVariance(bound.calcType, expectedVariance, toHighlight, checkParentOf, checkTypeDeclaredSameBracket)
+          checkVariance(bound.calcType, expectedVariance, toHighlight, checkParentOf, Some(boundOwner))
         case _ =>
       }
     }
@@ -362,8 +362,8 @@ class ScalaAnnotator extends Annotator
                             variance: Variance,
                             toHighlight: PsiElement,
                             checkParentOf: PsiElement,
-                            checkIfTypeIsInSameBrackets: Boolean = false)
-                           (implicit holder: ScalaAnnotationHolder): ScType = {
+                            boundsOwner: Option[ScTypeBoundsOwner] = None)
+                           (implicit holder: ScalaAnnotationHolder): Unit = {
 
     def highlightVarianceError(elementV: Variance, positionV: Variance, name: String): Unit = {
       if (positionV != elementV && elementV != Invariant) {
@@ -391,12 +391,12 @@ class ScalaAnnotator extends Annotator
       }
     }
 
-    def functionToSendIn(tp: ScType, v: Variance): AfterUpdate.ProcessSubtypes.type = {
+    def functionToSendIn(shouldCheck: ScTypeParam => Boolean)(tp: ScType, v: Variance): AfterUpdate.ProcessSubtypes.type = {
       tp match {
         case paramType: TypeParameterType =>
           paramType.psiTypeParameter match {
             case _: LightElement => () // do not check variance for dummy type params in poly-types
-            case scTypeParam: ScTypeParam =>
+            case scTypeParam: ScTypeParam if shouldCheck(scTypeParam) =>
               val compareTo = scTypeParam.owner
               val parentIt = checkParentOf.parents
               //if it's a function inside function we do not highlight it unless trait or class is defined inside this function
@@ -404,12 +404,10 @@ class ScalaAnnotator extends Annotator
                 case Some(_: ScFunction) =>
                 case _ =>
                   def findVariance: Variance = {
-                    if (!checkIfTypeIsInSameBrackets) return v
                     if (PsiTreeUtil.isAncestor(scTypeParam.getParent, toHighlight, false))
                     //we do not highlight element if it was declared inside parameterized type.
                       if (!scTypeParam.getParent.getParent.isInstanceOf[ScTemplateDefinition]) return scTypeParam.variance
                       else return -v
-                    if (toHighlight.getParent == scTypeParam.getParent.getParent) return -v
                     v
                   }
                   highlightVarianceError(scTypeParam.variance, findVariance, paramType.name)
@@ -420,6 +418,21 @@ class ScalaAnnotator extends Annotator
       }
       ProcessSubtypes
     }
-    typeParam.recursiveVarianceUpdate(variance)(functionToSendIn)
+
+    def check(startVariance: Variance)(shouldCheck: ScTypeParam => Boolean): Unit =
+      typeParam.recursiveVarianceUpdate(startVariance)(functionToSendIn(shouldCheck))
+
+    // A higher-kinded abstract type or type parameter binds its type parameters in each of its bounds separately:
+    // `F[+A] >: L <: U` stands for `F >: [+A] =>> L <: [+A] =>> U`.
+    // So the position of `A` is determined by the bound alone and does not depend on the position of the bound itself:
+    // `type F[+A] >: A` is fine, whereas `type F[-A] >: A` is not.
+    def isBoundByBoundsOwner(scTypeParam: ScTypeParam): Boolean = boundsOwner.contains(scTypeParam.owner)
+
+    if (variance != Covariant && boundsOwner.exists(_.typeParameters.exists(_.variance != Invariant))) {
+      check(variance)(!isBoundByBoundsOwner(_))
+      check(Covariant)(isBoundByBoundsOwner)
+    } else {
+      check(variance)(_ => true)
+    }
   }
 }
