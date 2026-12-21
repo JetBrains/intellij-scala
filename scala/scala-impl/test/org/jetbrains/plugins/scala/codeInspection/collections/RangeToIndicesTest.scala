@@ -3,8 +3,7 @@ package codeInspection
 package collections
 
 import com.intellij.psi.util.PsiTreeUtil
-import org.jetbrains.plugins.scala.Tracing.Parameters
-import org.jetbrains.plugins.scala.TracingSession.tracing
+import org.jetbrains.plugins.scala.Tracing.{Parameters, tracing}
 import org.jetbrains.plugins.scala.lang.psi.api.expr.ScMethodCall
 import org.junit.Assert.{assertEquals, assertNotNull, assertTrue}
 
