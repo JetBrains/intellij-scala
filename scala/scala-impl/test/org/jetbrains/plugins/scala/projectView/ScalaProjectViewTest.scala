@@ -112,11 +112,7 @@ class ScalaProjectViewTest extends BaseProjectViewTestCase with ScalaSdkOwner {
     assertEquals(expected, actual.toString.trim)
 
     myStructure.setShowMembers(true)
-    assertEquals(Seq("Decoder", "Decoder"), childNames(fileNode(contentRoot, "Decoder.scala")))
-    assertEquals(
-      Seq("ClusterMetadata", "PartitionMetadata", "TopicMetadata"),
-      childNames(fileNode(contentRoot, "ClusterMetadata.scala"))
-    )
+    assertVisibleFileMembers(contentRoot)
 
     myStructure.setProviders(providers(scalaProviderIndex), providers(javaProviderIndex))
     myStructure.setShowMembers(false)
@@ -125,6 +121,17 @@ class ScalaProjectViewTest extends BaseProjectViewTestCase with ScalaSdkOwner {
       assertTrue(s"Expected Java to wrap $fileName", node.isInstanceOf[PsiClassOwnerTreeNode])
       assertEquals(s"$fileName should be a leaf when members are hidden", Seq.empty[String], childNames(node))
     }
+
+    myStructure.setShowMembers(true)
+    assertVisibleFileMembers(contentRoot)
+  }
+
+  private def assertVisibleFileMembers(contentRoot: Node): Unit = {
+    assertEquals(Seq("Decoder", "Decoder"), childNames(fileNode(contentRoot, "Decoder.scala")))
+    assertEquals(
+      Seq("ClusterMetadata", "PartitionMetadata", "TopicMetadata"),
+      childNames(fileNode(contentRoot, "ClusterMetadata.scala"))
+    )
   }
 
   private def fileNode(parent: Node, fileName: String): Node = {
