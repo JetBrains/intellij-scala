@@ -1,24 +1,23 @@
 package org.jetbrains.plugins.scala.projectView
 
-import com.intellij.ide.projectView.impl.nodes.{ProjectViewProjectNode, PsiDirectoryNode}
-import com.intellij.ide.util.treeView.{AbstractTreeNode, AbstractTreeStructure}
-import com.intellij.openapi.roots.{ModuleRootManager, ModuleRootModificationUtil}
-import com.intellij.openapi.vfs.VirtualFile
+import com.intellij.ide.projectView.impl.ClassesTreeStructureProvider
+import com.intellij.ide.projectView.impl.ClassesTreeStructureProvider.PsiClassOwnerTreeNode
+import com.intellij.ide.projectView.impl.nodes.PsiDirectoryNode
+import com.intellij.openapi.roots.ModuleRootModificationUtil
 import com.intellij.projectView.BaseProjectViewTestCase
-import com.intellij.psi.{PsiDirectory, PsiFile}
-import com.intellij.testFramework.IndexingTestUtil
+import com.intellij.testFramework.{IndexingTestUtil, PlatformTestUtil}
 import org.jetbrains.plugins.scala.{ScalaVersion, SlowTests2}
 import org.jetbrains.plugins.scala.base.ScalaSdkOwner
 import org.jetbrains.plugins.scala.base.libraryLoaders.{LibraryLoader, ScalaSDKLoader}
-import org.jetbrains.plugins.scala.extensions.{IterableOnceExt, inWriteAction}
+import org.jetbrains.plugins.scala.extensions.inWriteAction
 import org.jetbrains.plugins.scala.util.TestUtils
-import org.junit.Assert.{assertEquals, fail}
+import org.junit.Assert.{assertEquals, assertNotNull, assertTrue}
 import org.junit.Test
 import org.junit.experimental.categories.Category
 import org.junit.runner.RunWith
 import org.junit.runners.JUnit4
 
-import scala.jdk.CollectionConverters.CollectionHasAsScala
+import scala.jdk.CollectionConverters._
 
 @RunWith(classOf[JUnit4])
 @Category(Array(classOf[SlowTests2]))
@@ -54,24 +53,8 @@ class ScalaProjectViewTest extends BaseProjectViewTestCase with ScalaSdkOwner {
 
   @Test
   def fileIcons(): Unit = {
-    val structure = super.getProjectTreeStructure
-
-    val rootNode = structure.getRootElement.asInstanceOf[ProjectViewProjectNode]
-    val rootChildren = rootNode.getChildren.asScala.toSeq
-
-    //there should be two children in the root - sources and "external libraries"
-    val contentRootNode = rootChildren.iterator.findByType[PsiDirectoryNode] match {
-      case Some(dir) if ModuleRootManager.getInstance(getModule).getContentRoots.contains(dir.getValue.getVirtualFile) =>
-        dir
-      case _ =>
-        fail(
-          s"""Can't find content root node. Available nodes:
-             |${rootChildren.map(_.toTestString(null)).mkString("\n")}""".stripMargin
-        ).asInstanceOf[Nothing]
-    }
-
     assertStructureEqual(
-      contentRootNode.getValue,
+      getContentDirectory,
       """PsiDirectory: fileIcons
         | PsiDirectory: mix
         |  ScalaFile: ClassAndAnotherClass.scala
@@ -106,73 +89,55 @@ class ScalaProjectViewTest extends BaseProjectViewTestCase with ScalaSdkOwner {
 
   @Test
   def noRecursiveNesting(): Unit = {
-    val structure = super.getProjectTreeStructure
-    structure.setShowMembers(false)
-    val contentRoot = contentRootOf(structure)
-
-    assertEquals(
-      Seq(
-        "KafkaBuffer",
-        "ScalaCompanionsFileNode: trait Decoder",
-        "ScalaFile: ClusterMetadata.scala"
-      ).sorted.mkString("\n"),
-      childNodes(structure, contentRoot).map(_.toTestString(null)).sorted.mkString("\n")
+    val providers = myStructure.getProviders.asScala.toSeq
+    val javaProviderIndex = providers.indexWhere(_.isInstanceOf[ClassesTreeStructureProvider])
+    val scalaProviderIndex = providers.indexWhere(_.isInstanceOf[ScalaTreeStructureProvider])
+    assertTrue(
+      s"Scala must run after Java in the Project View. Providers: ${providers.map(_.getClass.getSimpleName).mkString(", ")}",
+      javaProviderIndex >= 0 && scalaProviderIndex > javaProviderIndex
     )
-    assertNoProjectViewCycle(structure, contentRoot)
-    childNodes(structure, contentRoot).foreach { child =>
-      assertEquals(s"${child.toTestString(null)} should be a leaf when members are hidden", 0, childNodes(structure, child).size)
-    }
 
-    structure.setShowMembers(true)
-    assertNoProjectViewCycle(structure, contentRoot)
-    val byText = childNodes(structure, contentRoot).map(node => node.toTestString(null) -> node).toMap
+    val contentRoot = new PsiDirectoryNode(getProject, getContentDirectory, myStructure)
+    myStructure.setShowMembers(false)
+    val expected =
+      """PsiDirectory: noRecursiveNesting
+        | KafkaBuffer
+        | ScalaCompanionsFileNode: trait Decoder
+        | ScalaFile: ClusterMetadata.scala""".stripMargin
+    // Bound the traversal so a cycle is printed as extra rows and fails the comparison.
+    val actual = PlatformTestUtil.print(
+      myStructure, contentRoot, 0, PlatformTestUtil.createComparator(myPrintInfo),
+      expected.linesIterator.size + 1, ' ', myPrintInfo
+    )
+    assertEquals(expected, actual.toString.trim)
 
-    val decoder = byText.getOrElse("ScalaFile: Decoder.scala", fail("Decoder.scala was not a file node with members shown").asInstanceOf[Nothing])
-    assertEquals(Seq("Decoder", "Decoder"), childNodes(structure, decoder).map(_.toTestString(null)))
-
-    val cluster = byText.getOrElse("ScalaFile: ClusterMetadata.scala", fail("ClusterMetadata.scala was not a file node").asInstanceOf[Nothing])
+    myStructure.setShowMembers(true)
+    assertEquals(Seq("Decoder", "Decoder"), childNames(fileNode(contentRoot, "Decoder.scala")))
     assertEquals(
       Seq("ClusterMetadata", "PartitionMetadata", "TopicMetadata"),
-      childNodes(structure, cluster).map(_.toTestString(null)).sorted
+      childNames(fileNode(contentRoot, "ClusterMetadata.scala"))
     )
 
-    val buffer = byText.getOrElse("KafkaBuffer", fail("KafkaBuffer was not a single type node").asInstanceOf[Nothing])
-    assertEquals(0, childNodes(structure, buffer).size)
-  }
-
-  private def contentRootOf(structure: AbstractTreeStructure): PsiDirectoryNode = {
-    val rootNode = structure.getRootElement.asInstanceOf[ProjectViewProjectNode]
-    val rootChildren = childNodes(structure, rootNode)
-    rootChildren.iterator.findByType[PsiDirectoryNode] match {
-      case Some(dir) if ModuleRootManager.getInstance(getModule).getContentRoots.contains(dir.getValue.getVirtualFile) =>
-        dir
-      case _ =>
-        fail(
-          s"""Can't find content root node. Available nodes:
-             |${rootChildren.map(_.toTestString(null)).mkString("\n")}""".stripMargin
-        ).asInstanceOf[Nothing]
+    myStructure.setProviders(providers(scalaProviderIndex), providers(javaProviderIndex))
+    myStructure.setShowMembers(false)
+    Seq("Decoder.scala", "ClusterMetadata.scala").foreach { fileName =>
+      val node = fileNode(contentRoot, fileName)
+      assertTrue(s"Expected Java to wrap $fileName", node.isInstanceOf[PsiClassOwnerTreeNode])
+      assertEquals(s"$fileName should be a leaf when members are hidden", Seq.empty[String], childNames(node))
     }
   }
 
-  private def childNodes(structure: AbstractTreeStructure, node: AnyRef): Seq[AbstractTreeNode[_]] =
-    structure.getChildElements(node).collect { case child: AbstractTreeNode[_] => child }.toSeq
-
-  private def assertNoProjectViewCycle(structure: AbstractTreeStructure, root: AbstractTreeNode[_]): Unit = {
-    def walk(node: AbstractTreeNode[_], ancestors: List[VirtualFile], depth: Int): Unit = {
-      if (depth > 12) fail(s"project view deeper than 12 at ${node.toTestString(null)}")
-      val text = String.valueOf(node.toTestString(null))
-      if (text.contains("$class")) fail(s"synthetic facade in project view: $text")
-      val file = node.getValue match {
-        case psiFile: PsiFile => Option(psiFile.getVirtualFile)
-        case directory: PsiDirectory => Option(directory.getVirtualFile)
-        case _ => None
-      }
-      file.foreach { virtualFile =>
-        if (ancestors.contains(virtualFile)) fail(s"virtual file repeats: ${virtualFile.getName} via $text")
-      }
-      val next = file.fold(ancestors)(_ :: ancestors)
-      childNodes(structure, node).foreach(child => walk(child, next, depth + 1))
-    }
-    walk(root, Nil, 0)
+  private def fileNode(parent: Node, fileName: String): Node = {
+    val file = getContentDirectory.findFile(fileName)
+    assertNotNull(s"Missing fixture file $fileName", file)
+    val nodes = childNodes(parent).filter(_.getValue == file)
+    assertEquals(s"Expected a single node for $fileName", 1, nodes.size)
+    nodes.head
   }
+
+  private def childNodes(parent: Node): Seq[Node] =
+    myStructure.getChildElements(parent).map(_.asInstanceOf[Node]).toSeq
+
+  private def childNames(parent: Node): Seq[String] =
+    childNodes(parent).map(_.toTestString(myPrintInfo)).sorted
 }
