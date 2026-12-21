@@ -17,7 +17,7 @@ import com.intellij.psi.{PsiDirectory, PsiElement}
 import com.intellij.ui.SimpleTextAttributes.REGULAR_BOLD_ATTRIBUTES
 import org.jetbrains.annotations.{NotNull, Nullable}
 import org.jetbrains.plugins.scala.lang.psi.api.ScalaFile
-import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.ScTypeDefinition
+import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.{ScObject, ScTypeDefinition}
 import org.jetbrains.plugins.scala.lang.psi.light.PsiClassWrapper
 import org.jetbrains.plugins.scala.util.SbtModuleType
 import org.jetbrains.sbt.project.SbtProjectSystem
@@ -274,7 +274,12 @@ private object ScalaTreeStructureProvider {
             if (definition.isTopLevel)
               definition.getContainingFile match {
                 case file: ScalaFile if parentIsFile(parent, file) =>
-                  if (settings != null && settings.isShowMembers) Some(new TypeDefinitionNode(definition)) else None
+                  definition match {
+                    // Java's file node includes generated companions returned by ScalaFile.getClasses.
+                    case obj: ScObject if obj.isSyntheticObject => None
+                    case _ if settings != null && settings.isShowMembers => Some(new TypeDefinitionNode(definition))
+                    case _ => None
+                  }
                 case file: ScalaFile =>
                   Some(Node(file))
                 case _ =>
