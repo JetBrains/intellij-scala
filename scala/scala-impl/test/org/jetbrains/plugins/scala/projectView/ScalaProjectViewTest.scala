@@ -1,8 +1,10 @@
 package org.jetbrains.plugins.scala.projectView
 
-import com.intellij.ide.projectView.TreeStructureProvider
+import com.intellij.ide.projectView.{ProjectViewNode, TreeStructureProvider}
 import com.intellij.ide.projectView.impl.ClassesTreeStructureProvider
 import com.intellij.ide.projectView.impl.ClassesTreeStructureProvider.PsiClassOwnerTreeNode
+import com.intellij.ide.projectView.impl.ProjectViewFileNestingService
+import com.intellij.ide.projectView.impl.ProjectViewFileNestingService.NestingRule
 import com.intellij.ide.projectView.impl.nodes.PsiDirectoryNode
 import com.intellij.openapi.roots.ModuleRootModificationUtil
 import com.intellij.projectView.BaseProjectViewTestCase
@@ -12,7 +14,7 @@ import org.jetbrains.plugins.scala.base.ScalaSdkOwner
 import org.jetbrains.plugins.scala.base.libraryLoaders.{LibraryLoader, ScalaSDKLoader}
 import org.jetbrains.plugins.scala.extensions.inWriteAction
 import org.jetbrains.plugins.scala.util.TestUtils
-import org.junit.Assert.{assertEquals, assertNotNull, assertTrue}
+import org.junit.Assert.{assertEquals, assertFalse, assertNotNull, assertTrue}
 import org.junit.Test
 import org.junit.experimental.categories.Category
 import org.junit.runner.RunWith
@@ -20,6 +22,7 @@ import org.junit.runners.JUnit4
 
 import scala.jdk.CollectionConverters._
 
+/** Exercises Scala file presentation, member visibility, and File Nesting in the platform Project View fixture. */
 @RunWith(classOf[JUnit4])
 @Category(Array(classOf[SlowTests2]))
 //TODO: review projectView subsystem and cover it with more tests
@@ -52,6 +55,7 @@ class ScalaProjectViewTest extends BaseProjectViewTestCase with ScalaSdkOwner {
     IndexingTestUtil.waitUntilIndexesAreReady(getProject)
   }
 
+  /** Verifies which declarations stand in for their files when Show Members is disabled. */
   @Test
   def fileIcons(): Unit = {
     assertStructureEqual(
@@ -88,6 +92,10 @@ class ScalaProjectViewTest extends BaseProjectViewTestCase with ScalaSdkOwner {
     )
   }
 
+  /**
+   * Checks that the registered provider order produces a finite Scala tree and that reversing the providers
+   * still keeps Java's file wrappers free of duplicate file nodes and synthetic members.
+   */
   @Test
   def noRecursiveNesting(): Unit = {
     val (javaProvider, scalaProvider) = javaAndScalaProviders()
@@ -116,6 +124,59 @@ class ScalaProjectViewTest extends BaseProjectViewTestCase with ScalaSdkOwner {
     assertVisibleFileMembers(contentRoot)
   }
 
+  /**
+   * Verifies that the platform's File Nesting rule keeps generated Scala files under each parent node
+   * with Show Members both enabled and disabled.
+   */
+  @Test
+  def fileNesting(): Unit = {
+    val nesting = ProjectViewFileNestingService.getInstance()
+    val originalRules = nesting.getRules.asScala.toList.asJava
+    nesting.setRules(java.util.List.of(new NestingRule(".scala", ".generated.scala")))
+    try {
+      val contentRoot = new PsiDirectoryNode(getProject, getContentDirectory, myStructure)
+      val sourceMembers = Seq(
+        "Companions" -> Seq("Companions", "Companions"),
+        "Multiple" -> Seq("First", "Second"),
+        "Single" -> Seq("Inner")
+      )
+
+      for (showMembers <- Seq(false, true)) {
+        myStructure.setShowMembers(showMembers)
+        val parents = childNodes(contentRoot).map(_.asInstanceOf[ProjectViewNode[?]])
+        assertEquals("Only the parent files belong at the directory level", sourceMembers.size, parents.size)
+
+        for ((name, members) <- sourceMembers)
+          assertNestedFile(parents, name, if (showMembers) members else Seq.empty)
+      }
+    } finally nesting.setRules(originalRules)
+  }
+
+  /**
+   * Checks that the source node is expandable, contains its generated file, and shows the expected Scala members.
+   *
+   * @param parents the nodes immediately under the fixture directory
+   * @param name the base name shared by the source and generated files
+   * @param visibleMembers the expected member labels for the current Show Members setting
+   */
+  private def assertNestedFile(parents: Seq[ProjectViewNode[?]], name: String, visibleMembers: Seq[String]): Unit = {
+    val parentFile = getContentDirectory.findFile(s"$name.scala")
+    val nestedFile = getContentDirectory.findFile(s"$name.generated.scala")
+    val parentsForFile = parents.filter(_.contains(parentFile.getVirtualFile))
+    assertEquals(s"Expected a single parent for $name.scala", 1, parentsForFile.size)
+    val parent = parentsForFile.head
+    assertFalse(s"$name.scala must be expandable", parent.isAlwaysLeaf)
+    assertTrue(s"$name.scala must contain ${nestedFile.getName}", parent.contains(nestedFile.getVirtualFile))
+
+    val expected = s"ScalaFile: ${nestedFile.getName}" +: visibleMembers
+    assertEquals(s"Children of $name.scala with Show Members = ${myStructure.isShowMembers}", expected.sorted, childNames(parent))
+  }
+
+  /**
+   * Verifies that the registered Scala provider runs after the Java class provider.
+   *
+   * @return the Java provider followed by the Scala provider, so the test can also run them in reverse
+   */
   private def javaAndScalaProviders(): (TreeStructureProvider, TreeStructureProvider) = {
     val providers = myStructure.getProviders.asScala.toSeq
     val javaIndex = providers.indexWhere(_.isInstanceOf[ClassesTreeStructureProvider])
@@ -127,8 +188,13 @@ class ScalaProjectViewTest extends BaseProjectViewTestCase with ScalaSdkOwner {
     (providers(javaIndex), providers(scalaIndex))
   }
 
+  /**
+   * Compares printed Project View rows, stopping after the first possible extra row so a cycle cannot stall the test.
+   *
+   * @param root the first node of the subtree to print
+   * @param expected the expected rows in platform sort order
+   */
   private def assertTreeRows(root: Node, expected: String): Unit = {
-    // The first extra row is enough to fail the comparison, even when the tree has a cycle.
     val maxRowCount = expected.linesIterator.size + 1
     val actual = PlatformTestUtil.print(
       myStructure, root, 0, PlatformTestUtil.createComparator(myPrintInfo), maxRowCount, ' ', myPrintInfo
@@ -136,12 +202,23 @@ class ScalaProjectViewTest extends BaseProjectViewTestCase with ScalaSdkOwner {
     assertEquals(expected, actual.toString.trim)
   }
 
+  /**
+   * Verifies that Java wrapped a fixture file and that the wrapper has no children when Show Members is disabled.
+   *
+   * @param parent the directory that should contain the wrapper
+   * @param fileName the name of the wrapped fixture file
+   */
   private def assertJavaFileNodeIsLeaf(parent: Node, fileName: String): Unit = {
     val node = fileNode(parent, fileName)
     assertTrue(s"Expected Java to wrap $fileName", node.isInstanceOf[PsiClassOwnerTreeNode])
     assertEquals(s"$fileName should be a leaf when members are hidden", Seq.empty[String], childNames(node))
   }
 
+  /**
+   * Checks that only source declarations are shown under the two files used to reproduce the cycle.
+   *
+   * @param contentRoot the node representing the fixture directory
+   */
   private def assertVisibleFileMembers(contentRoot: Node): Unit = {
     assertEquals("Decoder.scala members", Seq("Decoder", "Decoder"), childNames(fileNode(contentRoot, "Decoder.scala")))
     assertEquals(
@@ -151,6 +228,13 @@ class ScalaProjectViewTest extends BaseProjectViewTestCase with ScalaSdkOwner {
     )
   }
 
+  /**
+   * Locates a unique child node by the PSI file it represents.
+   *
+   * @param parent the node whose immediate children are searched
+   * @param fileName the fixture file name relative to the content directory
+   * @return the sole child representing that fixture file
+   */
   private def fileNode(parent: Node, fileName: String): Node = {
     val file = getContentDirectory.findFile(fileName)
     assertNotNull(s"Missing fixture file $fileName", file)
@@ -159,9 +243,21 @@ class ScalaProjectViewTest extends BaseProjectViewTestCase with ScalaSdkOwner {
     nodes.head
   }
 
+  /**
+   * Reads the immediate children through the fixture so the registered providers are applied.
+   *
+   * @param parent the node to expand
+   * @return the resulting Project View child nodes
+   */
   private def childNodes(parent: Node): Seq[Node] =
     myStructure.getChildElements(parent).map(_.asInstanceOf[Node]).toSeq
 
+  /**
+   * Reads child labels for comparisons that are independent of the order returned by providers.
+   *
+   * @param parent the node to expand
+   * @return the sorted test presentation strings of its immediate children
+   */
   private def childNames(parent: Node): Seq[String] =
     childNodes(parent).map(_.toTestString(myPrintInfo)).sorted
 }
