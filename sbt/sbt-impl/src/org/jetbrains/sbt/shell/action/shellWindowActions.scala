@@ -246,10 +246,10 @@ final class DebugShellAction(project: Project, remoteConnection: Option[RemoteCo
         }
 
     val settings = runConfig.getConfiguration.asInstanceOf[RemoteConfiguration]
-    settings.PORT = remote.getDebuggerAddress
-    settings.HOST = remote.getDebuggerHostName
-    settings.SERVER_MODE = remote.isServerMode
-    settings.USE_SOCKET_TRANSPORT = remote.isUseSockets
+    settings.setPort(remote.getDebuggerAddress)
+    settings.setHost(remote.getDebuggerHostName)
+    settings.setServerMode(remote.isServerMode)
+    settings.setUseSocketTransport(remote.isUseSockets)
 
     val environmentBuilder = ExecutionEnvironmentBuilder.create(DefaultDebugExecutor.getDebugExecutorInstance, runConfig)
     ProgramRunnerUtil.executeConfiguration(environmentBuilder.build(), false, false)
