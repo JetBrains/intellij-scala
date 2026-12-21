@@ -2,10 +2,10 @@ package org.jetbrains.plugins.scala.lang.psi.light
 
 import com.intellij.psi.impl.light.LightReferenceListBuilder
 import com.intellij.psi.{PsiClassType, PsiManager, PsiNamedElement, PsiReferenceList}
-import org.jetbrains.plugins.scala.extensions.{ObjectExt, PsiClassExt, PsiNamedElementExt}
+import org.jetbrains.plugins.scala.extensions.{ObjectExt, PsiNamedElementExt}
+import org.jetbrains.plugins.scala.lang.psi.ScalaThrowsAnnotation
 import org.jetbrains.plugins.scala.lang.psi.api.base.{ScAnnotation, ScAnnotationsHolder}
-import org.jetbrains.plugins.scala.lang.psi.types.{Context, ScType, ScTypeExt}
-import org.jetbrains.plugins.scala.lang.psi.types.api.{ExtractClass, ParameterizedType}
+import org.jetbrains.plugins.scala.lang.psi.types.{Context, ScTypeExt}
 
 private object ScLightThrowsList {
   def empty(manager: PsiManager): PsiReferenceList =
@@ -14,12 +14,12 @@ private object ScLightThrowsList {
   def apply(named: PsiNamedElement): PsiReferenceList = {
     named.nameContext match {
       case holder: ScAnnotationsHolder =>
-
         val refList = new LightReferenceListBuilder(holder.getManager, holder.getLanguage, PsiReferenceList.Role.THROWS_LIST)
-        val throwsAnnotations = holder.annotations("scala.throws")
-        val exceptionClassTypes = throwsAnnotations.flatMap(a => fromClassArgument(a) ++ fromTypeArgument(a))
-
-        exceptionClassTypes.foreach(refList.addReference)
+        val throwsAnnotations = holder.annotations(ScalaThrowsAnnotation.QualifiedName)
+        if (throwsAnnotations.nonEmpty && ScalaThrowsAnnotation.isAllowedOn(holder))
+          throwsAnnotations.iterator
+            .flatMap(annotation => fromClassArgument(annotation) ++ fromTypeArgument(annotation))
+            .foreach(refList.addReference)
 
         refList
       case _ => empty(named.getManager)
@@ -45,21 +45,8 @@ private object ScLightThrowsList {
 
     for {
       expression <- annotation.constructorInvocation.args.flatMap(_.exprs.headOption)
-      clazzType  <- expression.`type`().toOption //classOf[Exception]
-      exception  <- extractExceptionClassType(clazzType)
-    } yield {
-      exception
-    }
+      clazzType  <- expression.`type`().toOption
+      exception  <- ScalaThrowsAnnotation.exceptionTypeFromClassArgument(clazzType)
+    } yield exception
   }
-
-
-  private def extractExceptionClassType(classOFException: ScType)(implicit context: Context): Option[PsiClassType] = classOFException match {
-    case ParameterizedType(ExtractClass(clazz), Seq(arg)) if clazz.qualifiedName == "java.lang.Class" =>
-      arg.toPsiType match {
-        case ct: PsiClassType => Some(ct)
-        case _ => None
-      }
-    case _ => None
-  }
-
 }
