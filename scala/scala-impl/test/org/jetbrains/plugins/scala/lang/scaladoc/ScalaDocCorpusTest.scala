@@ -244,9 +244,6 @@ object ScalaDocCorpusTest {
       ignorePsiErrors = Set(
         "/cats/FlatMap.scala[6988]" -> "No closing element",
         "/cats/syntax/flatMap.scala[3174]" -> "No closing element",
-        "/cats/data/Ior.scala[1417]" -> "Closing link tag before opening",
-        "/cats/data/Ior.scala[1448]" -> "Closing link tag before opening",
-        "/cats/data/Ior.scala[1477]" -> "Closing link tag before opening",
         "/cats/effect/IOLocal.scala[7384]" -> "Identifier, 'this', or 'package' expected"
       ),
       ignoreLinkRegexMismatch = Map(
@@ -680,7 +677,6 @@ object ScalaDocCorpusTest {
     ),
     CorpusProjects.Scalaz.scala2 -> Config(
       ignorePsiErrors = Set(
-        "/scalaz/Validation.scala[298]" -> "Closing link tag before opening",
         "/scalaz/Order.scala[1111]" -> "Cross tags",
         "/scalaz/Order.scala[1128]" -> "Cross tags",
         "/scalaz/Order.scala[1129]" -> "No closing element",
@@ -689,7 +685,7 @@ object ScalaDocCorpusTest {
         "/scalaz/Free.scala[3015]" -> "Unknown tag: @template",
       ),
       ignoreLinkRegexMismatch = Map(
-        "/scalaz/Validation.scala[82]" -> (3, 1)
+        "/scalaz/Validation.scala[82]" -> (3, 2)
       )
     ),
     CorpusProjects.Scalaz.scala3 -> Config(

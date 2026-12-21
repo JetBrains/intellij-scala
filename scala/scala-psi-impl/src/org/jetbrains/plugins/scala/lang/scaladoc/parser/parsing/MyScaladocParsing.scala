@@ -2,7 +2,7 @@ package org.jetbrains.plugins.scala.lang.scaladoc.parser.parsing
 
 import com.intellij.lang.PsiBuilder
 import com.intellij.lexer.HtmlLexer
-import com.intellij.psi.tree.{IElementType, TokenSet}
+import com.intellij.psi.tree.IElementType
 import com.intellij.psi.xml.XmlTokenType
 import org.apache.commons.lang3.StringUtils
 import org.jetbrains.annotations.Nls
@@ -301,14 +301,18 @@ class MyScaladocParsing(private val builder: PsiBuilder,
           ((syntaxElementType == DOC_LINK_TAG) || (syntaxElementType == DOC_HTTP_LINK_TAG)) && element == DOC_LINK_CLOSE_TAG)
     }
 
-    def parseUntilAndConvertToData(set: TokenSet): Unit = {
-      while (!isEndOfComment && !set.contains(builder.getTokenType)) {
-        val tt = builder.getTokenType
+    def parseMonospaceContent(): Unit = {
+      def isContentEnd: Boolean = builder.getTokenType match {
+        case DOC_MONOSPACE_TAG | DOC_COMMENT_LEADING_ASTERISKS => true
+        case DOC_WHITESPACE => isNewLine || builder.lookAhead(1) == DOC_COMMENT_END
+        case _ => false
+      }
 
-        if (!set.contains(tt))
+      while (!isEndOfComment && !isContentEnd) {
+        // whitespace tokens keep their type, so that the formatters still recognize them
+        if (builder.getTokenType != DOC_WHITESPACE)
           builder.remapCurrentToken(DOC_COMMENT_DATA)
-        if (!set.contains(tt))
-          builder.advanceLexer()
+        builder.advanceLexer()
       }
 
       if (isEndOfComment)
@@ -326,7 +330,7 @@ class MyScaladocParsing(private val builder: PsiBuilder,
       case DOC_HTTP_LINK_TAG =>
         builder.advanceLexer()
       case DOC_MONOSPACE_TAG =>
-        parseUntilAndConvertToData(monospaceEndTokenSet)
+        parseMonospaceContent()
         marker.done(syntaxElementType)
         return true
       case _ =>
@@ -653,15 +657,6 @@ object MyScaladocParsing {
     ",," -> "&#44;&#44;",
     "[[" -> "&#91;&#91;",
     "=" -> "&#61;"
-  )
-
-  private val nonDataTokens: TokenSet = TokenSet.create(
-    DOC_COMMENT_END, DOC_WHITESPACE, DOC_COMMENT_LEADING_ASTERISKS
-  )
-
-  private val monospaceEndTokenSet: TokenSet = TokenSet.orSet(
-    MyScaladocParsing.nonDataTokens,
-    TokenSet.create(DOC_MONOSPACE_TAG),
   )
 
   /**
