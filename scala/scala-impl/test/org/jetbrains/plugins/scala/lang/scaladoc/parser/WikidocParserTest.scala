@@ -524,4 +524,170 @@ class WikidocParserTest extends SimpleScalaParserTestBase {
       |  PsiWhiteSpace('\n')
       |""".stripMargin
   )
+
+  // SCL-25237
+  def test_monospace_with_links(): Unit = checkTree(
+    """
+      |/**
+      | * `[[Ior.Left Left]][A]` and `other`
+      | * `[[http://example.org Some text]]`
+      | * `crops = [[cropTop, cropBottom], [cropLeft, cropRight]]`
+      | */
+      |""".stripMargin,
+    """
+      |ScalaFile
+      |  PsiWhiteSpace('\n')
+      |  DocComment
+      |    ScPsiDocToken(DOC_COMMENT_START)('/**')
+      |    ScPsiDocToken(DOC_WHITESPACE)('\n ')
+      |    ScPsiDocToken(DOC_COMMENT_LEADING_ASTERISKS)('*')
+      |    ScDocParagraph
+      |      ScPsiDocToken(DOC_WHITESPACE)(' ')
+      |      DocSyntaxElement 8
+      |        ScPsiDocToken(DOC_MONOSPACE_TAG 8)('`')
+      |        ScPsiDocToken(DOC_COMMENT_DATA)('[[')
+      |        ScPsiDocToken(DOC_COMMENT_DATA)('Ior.Left')
+      |        ScPsiDocToken(DOC_WHITESPACE)(' ')
+      |        ScPsiDocToken(DOC_COMMENT_DATA)('Left')
+      |        ScPsiDocToken(DOC_COMMENT_DATA)(']]')
+      |        ScPsiDocToken(DOC_COMMENT_DATA)('[A]')
+      |        ScPsiDocToken(DOC_MONOSPACE_TAG 8)('`')
+      |      ScPsiDocToken(DOC_COMMENT_DATA)(' and ')
+      |      DocSyntaxElement 8
+      |        ScPsiDocToken(DOC_MONOSPACE_TAG 8)('`')
+      |        ScPsiDocToken(DOC_COMMENT_DATA)('other')
+      |        ScPsiDocToken(DOC_MONOSPACE_TAG 8)('`')
+      |      ScPsiDocToken(DOC_WHITESPACE)('\n ')
+      |      ScPsiDocToken(DOC_COMMENT_LEADING_ASTERISKS)('*')
+      |      ScPsiDocToken(DOC_WHITESPACE)(' ')
+      |      DocSyntaxElement 8
+      |        ScPsiDocToken(DOC_MONOSPACE_TAG 8)('`')
+      |        ScPsiDocToken(DOC_COMMENT_DATA)('[[')
+      |        ScPsiDocToken(DOC_COMMENT_DATA)('http://example.org')
+      |        ScPsiDocToken(DOC_WHITESPACE)(' ')
+      |        ScPsiDocToken(DOC_COMMENT_DATA)('Some text')
+      |        ScPsiDocToken(DOC_COMMENT_DATA)(']]')
+      |        ScPsiDocToken(DOC_MONOSPACE_TAG 8)('`')
+      |      ScPsiDocToken(DOC_WHITESPACE)('\n ')
+      |      ScPsiDocToken(DOC_COMMENT_LEADING_ASTERISKS)('*')
+      |      ScPsiDocToken(DOC_WHITESPACE)(' ')
+      |      DocSyntaxElement 8
+      |        ScPsiDocToken(DOC_MONOSPACE_TAG 8)('`')
+      |        ScPsiDocToken(DOC_COMMENT_DATA)('crops ')
+      |        ScPsiDocToken(DOC_COMMENT_DATA)('=')
+      |        ScPsiDocToken(DOC_COMMENT_DATA)(' ')
+      |        ScPsiDocToken(DOC_COMMENT_DATA)('[[')
+      |        ScPsiDocToken(DOC_COMMENT_DATA)('cropTop,')
+      |        ScPsiDocToken(DOC_WHITESPACE)(' ')
+      |        ScPsiDocToken(DOC_COMMENT_DATA)('cropBottom], [cropLeft, cropRight')
+      |        ScPsiDocToken(DOC_COMMENT_DATA)(']]')
+      |        ScPsiDocToken(DOC_MONOSPACE_TAG 8)('`')
+      |      ScPsiDocToken(DOC_WHITESPACE)('\n ')
+      |    ScPsiDocToken(DOC_COMMENT_END)('*/')
+      |  PsiWhiteSpace('\n')
+      |""".stripMargin
+  )
+
+  def test_monospace_with_inline_tags(): Unit = checkTree(
+    """
+      |/**
+      | * `{@link Foo bar}` and `{@code some code}`
+      | */
+      |""".stripMargin,
+    """
+      |ScalaFile
+      |  PsiWhiteSpace('\n')
+      |  DocComment
+      |    ScPsiDocToken(DOC_COMMENT_START)('/**')
+      |    ScPsiDocToken(DOC_WHITESPACE)('\n ')
+      |    ScPsiDocToken(DOC_COMMENT_LEADING_ASTERISKS)('*')
+      |    ScDocParagraph
+      |      ScPsiDocToken(DOC_WHITESPACE)(' ')
+      |      DocSyntaxElement 8
+      |        ScPsiDocToken(DOC_MONOSPACE_TAG 8)('`')
+      |        ScPsiDocToken(DOC_COMMENT_DATA)('{')
+      |        ScPsiDocToken(DOC_COMMENT_DATA)('@link')
+      |        ScPsiDocToken(DOC_WHITESPACE)(' ')
+      |        ScPsiDocToken(DOC_COMMENT_DATA)('Foo')
+      |        ScPsiDocToken(DOC_WHITESPACE)(' ')
+      |        ScPsiDocToken(DOC_COMMENT_DATA)('bar')
+      |        ScPsiDocToken(DOC_COMMENT_DATA)('}')
+      |        ScPsiDocToken(DOC_MONOSPACE_TAG 8)('`')
+      |      ScPsiDocToken(DOC_COMMENT_DATA)(' and ')
+      |      DocSyntaxElement 8
+      |        ScPsiDocToken(DOC_MONOSPACE_TAG 8)('`')
+      |        ScPsiDocToken(DOC_COMMENT_DATA)('{')
+      |        ScPsiDocToken(DOC_COMMENT_DATA)('@code')
+      |        ScPsiDocToken(DOC_WHITESPACE)(' ')
+      |        ScPsiDocToken(DOC_COMMENT_DATA)('some code')
+      |        ScPsiDocToken(DOC_COMMENT_DATA)('}')
+      |        ScPsiDocToken(DOC_MONOSPACE_TAG 8)('`')
+      |      ScPsiDocToken(DOC_WHITESPACE)('\n ')
+      |    ScPsiDocToken(DOC_COMMENT_END)('*/')
+      |  PsiWhiteSpace('\n')
+      |""".stripMargin
+  )
+
+  def test_unclosed_monospace_ends_at_end_of_line(): Unit = checkTree(
+    """
+      |/**
+      | * `[[Foo bar]] text
+      | * more `text
+      | */
+      |""".stripMargin,
+    """
+      |ScalaFile
+      |  PsiWhiteSpace('\n')
+      |  DocComment
+      |    ScPsiDocToken(DOC_COMMENT_START)('/**')
+      |    ScPsiDocToken(DOC_WHITESPACE)('\n ')
+      |    ScPsiDocToken(DOC_COMMENT_LEADING_ASTERISKS)('*')
+      |    ScDocParagraph
+      |      ScPsiDocToken(DOC_WHITESPACE)(' ')
+      |      DocSyntaxElement 8
+      |        ScPsiDocToken(DOC_MONOSPACE_TAG 8)('`')
+      |        ScPsiDocToken(DOC_COMMENT_DATA)('[[')
+      |        ScPsiDocToken(DOC_COMMENT_DATA)('Foo')
+      |        ScPsiDocToken(DOC_WHITESPACE)(' ')
+      |        ScPsiDocToken(DOC_COMMENT_DATA)('bar')
+      |        ScPsiDocToken(DOC_COMMENT_DATA)(']]')
+      |        ScPsiDocToken(DOC_COMMENT_DATA)(' text')
+      |        ScPsiDocToken(DOC_WHITESPACE)('\n ')
+      |      ScPsiDocToken(DOC_COMMENT_LEADING_ASTERISKS)('*')
+      |      ScPsiDocToken(DOC_WHITESPACE)(' ')
+      |      ScPsiDocToken(DOC_COMMENT_DATA)('more ')
+      |      DocSyntaxElement 8
+      |        ScPsiDocToken(DOC_MONOSPACE_TAG 8)('`')
+      |        ScPsiDocToken(DOC_COMMENT_DATA)('text')
+      |        ScPsiDocToken(DOC_WHITESPACE)('\n ')
+      |    ScPsiDocToken(DOC_COMMENT_END)('*/')
+      |  PsiWhiteSpace('\n')
+      |""".stripMargin
+  )
+
+  def test_unclosed_monospace_ends_at_end_of_comment(): Unit = checkTree(
+    """
+      |/** some `[[Foo bar]] text */
+      |""".stripMargin,
+    """
+      |ScalaFile
+      |  PsiWhiteSpace('\n')
+      |  DocComment
+      |    ScPsiDocToken(DOC_COMMENT_START)('/**')
+      |    ScDocParagraph
+      |      ScPsiDocToken(DOC_WHITESPACE)(' ')
+      |      ScPsiDocToken(DOC_COMMENT_DATA)('some ')
+      |      DocSyntaxElement 8
+      |        ScPsiDocToken(DOC_MONOSPACE_TAG 8)('`')
+      |        ScPsiDocToken(DOC_COMMENT_DATA)('[[')
+      |        ScPsiDocToken(DOC_COMMENT_DATA)('Foo')
+      |        ScPsiDocToken(DOC_WHITESPACE)(' ')
+      |        ScPsiDocToken(DOC_COMMENT_DATA)('bar')
+      |        ScPsiDocToken(DOC_COMMENT_DATA)(']]')
+      |        ScPsiDocToken(DOC_COMMENT_DATA)(' text')
+      |        ScPsiDocToken(DOC_WHITESPACE)(' ')
+      |    ScPsiDocToken(DOC_COMMENT_END)('*/')
+      |  PsiWhiteSpace('\n')
+      |""".stripMargin
+  )
 }
