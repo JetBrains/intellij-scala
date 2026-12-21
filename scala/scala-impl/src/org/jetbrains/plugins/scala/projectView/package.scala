@@ -85,7 +85,7 @@ package object projectView {
           new MillFileNode(file, nestedFiles)
         case ScalaFileType.INSTANCE =>
           val fileKind = FileKind.getForFile(file)
-          val node = fileKind.flatMap(_.node(nestedFiles))
+          val node = fileKind.flatMap(_.nodeWithNestedFiles(nestedFiles))
           node.getOrElse(new ScalaFileNode(file, nestedFiles))
         case fileType               =>
           new DialectFileNode(file, fileType, nestedFiles)

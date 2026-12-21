@@ -1,6 +1,7 @@
 package org.jetbrains.plugins.scala.projectView
 
 import com.intellij.ide.projectView.ViewSettings
+import com.intellij.ide.util.treeView.AbstractTreeNode
 import com.intellij.openapi.project.Project
 import org.jetbrains.plugins.scala.lang.psi.api.ScalaFile
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef._
@@ -17,6 +18,20 @@ sealed trait FileKind {
   private[scala] final def representative: ScTypeDefinitionLike = delegate
 
   /**
+   * Creates the specialized Project View node for a file with no grouped sibling rows.
+   *
+   * @param project the project that owns the node
+   * @param settings the settings for the current view
+   * @return the specialized node, or [[None]] when the view should display the file and its members separately
+   */
+  @deprecated("Use `nodeWithNestedFiles`, passing `Seq.empty` when there are no nested file nodes.", "2026.3")
+  def node(implicit
+    project: Project,
+    settings: ViewSettings
+  ): Option[MyIconableNode] =
+    nodeWithNestedFiles(Seq.empty)
+
+  /**
    * Creates the specialized Project View node for this file kind.
    *
    * @param nestedFiles Project View nodes for sibling files grouped under this file's row. See [[Node.replacing]].
@@ -24,7 +39,12 @@ sealed trait FileKind {
    * @param settings the settings for the current view, which may be absent during icon lookup
    * @return the specialized node, or [[None]] when the view should display the file and its members separately
    */
-  def node(nestedFiles: Seq[Node])(implicit project: Project, settings: ViewSettings): Option[MyIconableNode]
+  def nodeWithNestedFiles(
+    nestedFiles: Seq[AbstractTreeNode[?]]
+  )(implicit
+    project: Project,
+    settings: ViewSettings
+  ): Option[MyIconableNode]
 }
 
 /** Recognizes the Scala file shapes that have a specialized Project View presentation. */
@@ -47,7 +67,12 @@ object FileKind {
   ) extends FileKind {
 
     /** @inheritdoc */
-    override def node(nestedFiles: Seq[Node])(implicit project: Project, settings: ViewSettings): Option[MyIconableNode] =
+    override def nodeWithNestedFiles(
+      nestedFiles: Seq[Node]
+    )(implicit
+      project: Project,
+      settings: ViewSettings
+    ): Option[MyIconableNode] =
       Some(new PackageObjectNode(delegate, nestedFiles))
   }
 
@@ -61,10 +86,16 @@ object FileKind {
   ) extends FileKind {
 
     /** @inheritdoc */
-    override def node(nestedFiles: Seq[Node])(implicit project: Project, settings: ViewSettings): Option[MyIconableNode] = delegate match {
-      case td: ScTypeDefinition => Some(new TypeDefinitionNode(td, nestedFiles))
-      case td => Some(new NamedElementNode(td, nestedFiles))
-    }
+    override def nodeWithNestedFiles(
+      nestedFiles: Seq[Node]
+    )(implicit
+      project: Project,
+      settings: ViewSettings
+    ): Option[MyIconableNode] =
+      delegate match {
+        case td: ScTypeDefinition => Some(new TypeDefinitionNode(td, nestedFiles))
+        case td => Some(new NamedElementNode(td, nestedFiles))
+      }
   }
 
   /**
@@ -79,7 +110,12 @@ object FileKind {
   ) extends FileKind {
 
     /** @inheritdoc */
-    override def node(nestedFiles: Seq[Node])(implicit project: Project, settings: ViewSettings): Option[MyIconableNode] =
+    override def nodeWithNestedFiles(
+      nestedFiles: Seq[Node]
+    )(implicit
+      project: Project,
+      settings: ViewSettings
+    ): Option[MyIconableNode] =
       if (settings != null && settings.isShowMembers)
         None
       else
