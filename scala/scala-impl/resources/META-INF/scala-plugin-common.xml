@@ -189,7 +189,9 @@
         <additionalTextAttributes scheme="Darcula" file="colorSchemes/ScalaDarcula.xml"/>
         <additionalTextAttributes scheme="High contrast" file="colorSchemes/ScalaHighContrast.xml"/>
         <additionalTextAttributes scheme="Dark" file="colorSchemes/expui/ScalaDark.xml"/>
-        <treeStructureProvider implementation="org.jetbrains.plugins.scala.projectView.ScalaTreeStructureProvider" order="last"/>
+        <treeStructureProvider id="ScalaTreeStructureProvider"
+                               implementation="org.jetbrains.plugins.scala.projectView.ScalaTreeStructureProvider"
+                               order="last, after ClassesTreeStructureProvider"/>
         <lang.braceMatcher language="Scala" implementationClass="org.jetbrains.plugins.scala.highlighter.ScalaBraceMatcher"/>
         <codeBlockSupportHandler language="Scala" implementationClass="org.jetbrains.plugins.scala.highlighter.ScalaBlockSupportHandler"/>
         <lang.fileViewProviderFactory language="Scala"
