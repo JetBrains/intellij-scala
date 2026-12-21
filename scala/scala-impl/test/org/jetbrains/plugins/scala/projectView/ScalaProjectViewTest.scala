@@ -1,5 +1,6 @@
 package org.jetbrains.plugins.scala.projectView
 
+import com.intellij.ide.projectView.TreeStructureProvider
 import com.intellij.ide.projectView.impl.ClassesTreeStructureProvider
 import com.intellij.ide.projectView.impl.ClassesTreeStructureProvider.PsiClassOwnerTreeNode
 import com.intellij.ide.projectView.impl.nodes.PsiDirectoryNode
@@ -89,46 +90,62 @@ class ScalaProjectViewTest extends BaseProjectViewTestCase with ScalaSdkOwner {
 
   @Test
   def noRecursiveNesting(): Unit = {
-    val providers = myStructure.getProviders.asScala.toSeq
-    val javaProviderIndex = providers.indexWhere(_.isInstanceOf[ClassesTreeStructureProvider])
-    val scalaProviderIndex = providers.indexWhere(_.isInstanceOf[ScalaTreeStructureProvider])
-    assertTrue(
-      s"Scala must run after Java in the Project View. Providers: ${providers.map(_.getClass.getSimpleName).mkString(", ")}",
-      javaProviderIndex >= 0 && scalaProviderIndex > javaProviderIndex
-    )
-
+    val (javaProvider, scalaProvider) = javaAndScalaProviders()
     val contentRoot = new PsiDirectoryNode(getProject, getContentDirectory, myStructure)
+
+    // With the registered order, Scala controls the file presentation.
     myStructure.setShowMembers(false)
-    val expected =
+    assertTreeRows(
+      contentRoot,
       """PsiDirectory: noRecursiveNesting
         | KafkaBuffer
         | ScalaCompanionsFileNode: trait Decoder
         | ScalaFile: ClusterMetadata.scala""".stripMargin
-    // Bound the traversal so a cycle is printed as extra rows and fails the comparison.
-    val actual = PlatformTestUtil.print(
-      myStructure, contentRoot, 0, PlatformTestUtil.createComparator(myPrintInfo),
-      expected.linesIterator.size + 1, ' ', myPrintInfo
     )
-    assertEquals(expected, actual.toString.trim)
 
     myStructure.setShowMembers(true)
     assertVisibleFileMembers(contentRoot)
 
-    myStructure.setProviders(providers(scalaProviderIndex), providers(javaProviderIndex))
+    // Run Java last to recreate the file wrappers that could nest a Scala file under itself.
+    myStructure.setProviders(scalaProvider, javaProvider)
     myStructure.setShowMembers(false)
-    Seq("Decoder.scala", "ClusterMetadata.scala").foreach { fileName =>
-      val node = fileNode(contentRoot, fileName)
-      assertTrue(s"Expected Java to wrap $fileName", node.isInstanceOf[PsiClassOwnerTreeNode])
-      assertEquals(s"$fileName should be a leaf when members are hidden", Seq.empty[String], childNames(node))
-    }
+    assertJavaFileNodeIsLeaf(contentRoot, "Decoder.scala")
+    assertJavaFileNodeIsLeaf(contentRoot, "ClusterMetadata.scala")
 
     myStructure.setShowMembers(true)
     assertVisibleFileMembers(contentRoot)
   }
 
+  private def javaAndScalaProviders(): (TreeStructureProvider, TreeStructureProvider) = {
+    val providers = myStructure.getProviders.asScala.toSeq
+    val javaIndex = providers.indexWhere(_.isInstanceOf[ClassesTreeStructureProvider])
+    val scalaIndex = providers.indexWhere(_.isInstanceOf[ScalaTreeStructureProvider])
+    assertTrue(
+      s"Scala must run after Java in the Project View. Providers: ${providers.map(_.getClass.getSimpleName).mkString(", ")}",
+      javaIndex >= 0 && scalaIndex > javaIndex
+    )
+    (providers(javaIndex), providers(scalaIndex))
+  }
+
+  private def assertTreeRows(root: Node, expected: String): Unit = {
+    // The first extra row is enough to fail the comparison, even when the tree has a cycle.
+    val maxRowCount = expected.linesIterator.size + 1
+    val actual = PlatformTestUtil.print(
+      myStructure, root, 0, PlatformTestUtil.createComparator(myPrintInfo), maxRowCount, ' ', myPrintInfo
+    )
+    assertEquals(expected, actual.toString.trim)
+  }
+
+  private def assertJavaFileNodeIsLeaf(parent: Node, fileName: String): Unit = {
+    val node = fileNode(parent, fileName)
+    assertTrue(s"Expected Java to wrap $fileName", node.isInstanceOf[PsiClassOwnerTreeNode])
+    assertEquals(s"$fileName should be a leaf when members are hidden", Seq.empty[String], childNames(node))
+  }
+
   private def assertVisibleFileMembers(contentRoot: Node): Unit = {
-    assertEquals(Seq("Decoder", "Decoder"), childNames(fileNode(contentRoot, "Decoder.scala")))
+    assertEquals("Decoder.scala members", Seq("Decoder", "Decoder"), childNames(fileNode(contentRoot, "Decoder.scala")))
     assertEquals(
+      "ClusterMetadata.scala members",
       Seq("ClusterMetadata", "PartitionMetadata", "TopicMetadata"),
       childNames(fileNode(contentRoot, "ClusterMetadata.scala"))
     )
