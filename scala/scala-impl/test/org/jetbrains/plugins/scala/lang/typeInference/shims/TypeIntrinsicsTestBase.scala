@@ -4,7 +4,7 @@ import org.jetbrains.plugins.scala.TypecheckerTests
 import org.jetbrains.plugins.scala.base.ScalaLightCodeInsightFixtureTestCase
 import org.jetbrains.plugins.scala.lang.psi.api.base.types.ScTypeElement
 import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
-import org.jetbrains.plugins.scala.lang.psi.types.{Context, ScTypeExt, TypePresentationContext}
+import org.jetbrains.plugins.scala.lang.psi.types.{Context, ScType, ScTypeExt, TypePresentationContext}
 import org.jetbrains.plugins.scala.project.ScalaFeatures
 import org.junit.Assert.assertEquals
 import org.junit.experimental.categories.Category
@@ -23,6 +23,16 @@ abstract class TypeIntrinsicsTestBase extends ScalaLightCodeInsightFixtureTestCa
   protected def transformCode(code: String): String = code
 
   def assertConforms(code: String, tpe: String): Unit = {
+    val (actual, expected) = actualAndExpectedTypes(code, tpe)
+    assert(actual.conforms(expected), s"$actual does not conform to $expected")
+  }
+
+  def assertDoesNotConform(code: String, tpe: String): Unit = {
+    val (actual, expected) = actualAndExpectedTypes(code, tpe)
+    assert(!actual.conforms(expected), s"$actual conforms to $expected")
+  }
+
+  private def actualAndExpectedTypes(code: String, tpe: String): (ScType, ScType) = {
     val expected = {
       val file = ScalaPsiElementFactory.createScalaFileFromText(s"type X = $tpe", ScalaFeatures.onlyByVersion(version))(using getProject)
       val typeElement = file.getLastChild.getLastChild.asInstanceOf[ScTypeElement]
@@ -35,6 +45,6 @@ abstract class TypeIntrinsicsTestBase extends ScalaLightCodeInsightFixtureTestCa
       typeElement.`type`().get
     }
 
-    assert(actual.conforms(expected), s"$actual does not conform to $expected")
+    (actual, expected)
   }
 }

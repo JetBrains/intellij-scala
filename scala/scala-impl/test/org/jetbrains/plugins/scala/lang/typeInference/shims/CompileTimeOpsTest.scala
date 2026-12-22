@@ -108,11 +108,49 @@ class CompileTimeOpsTest extends TypeIntrinsicsTestBase {
       "type T = IsConst[MyObject.type]", "false")
   }
 
-//  def testAnyIsConst_AliasToLiteralType(): Unit = assertTypeIs(AnyOps +
-//    """type T = IsConst[AliasTo1]""", "true")
+  def testAnyIsConst_AliasToLiteralType(): Unit = assertTypeIs(AnyOps +
+    """type T = IsConst[AliasTo1]""", "true")
 
   def testAnyIsConst_AliasToNonLiteralType(): Unit = assertTypeIs(AnyOps +
     """type T = IsConst[AliasToString]""", "false")
+
+  def testAnyIsConst_Int(): Unit = assertTypeIs(AnyOps +
+    "type T = IsConst[Int]", "false")
+
+  def testAnyIsConst_ParameterizedType(): Unit = assertTypeIs(AnyOps +
+    "type T = IsConst[List[Int]]", "false")
+
+  def testAnyIsConst_ParameterizedTypeWithTypeParameter(): Unit = assertTypeIs(AnyOps +
+    "type T[X] = IsConst[List[X]]", "false")
+
+  def testAnyIsConst_AliasToParameterizedType(): Unit = assertTypeIs(AnyOps +
+    "type L[A] = List[A]; type T = IsConst[L[Int]]", "false")
+
+  def testAnyIsConst_TypeMemberPinnedToLiteralType(): Unit = {
+    getFixture.addFileToProject("dummy.scala",
+      """trait AbstractMember { type A <: Int }
+        |object Pinned extends AbstractMember { type A = 5 }
+        |""".stripMargin)
+    assertTypeIs(AnyOps +
+      "type T = IsConst[Pinned.A]", "true")
+  }
+
+  def testAnyIsConst_OperationOnNonLiteralType(): Unit = assertTypeIs(AnyOps + IntOps +
+    "type T = IsConst[1 + Int]", "false")
+
+  def testAnyIsConst_OperationOnAliasToLiteralType(): Unit = assertTypeIs(AnyOps + IntOps +
+    "type T = IsConst[1 + AliasTo1]", "true")
+
+  // IsConst is not evaluated for a type parameter, which may still become a literal type.
+  // For other types that are not known yet, see CompileTimeOpsIsConstTest: that depends on the compiler version.
+  def testAnyIsConst_TypeParameter(): Unit = assertTypeIs(AnyOps +
+    "type T[A] = IsConst[A]", "IsConst[A]")
+
+  def testAnyIsConst_BoundedTypeParameter(): Unit = assertTypeIs(AnyOps +
+    "type T[A <: Int] = IsConst[A]", "IsConst[A]")
+
+  def testAnyIsConst_OperationOnTypeParameter(): Unit = assertTypeIs(AnyOps + IntOps +
+    "type T[A <: Int] = IsConst[1 + A]", "IsConst[1 + A]")
 
 //  def testDeAliasTypesRecursively(): Unit = assertTypeIs(IntOps +
 //    """type A1 = 1
