@@ -47,7 +47,7 @@ object TypeIntrinsics {
 
         containingClassName match {
           // compiletime.ops
-          case "scala.compiletime.ops.any"     => CompileTimeOpsIntrinsics.anyOp(alias.name, argumentsDealiased)
+          case "scala.compiletime.ops.any"     => CompileTimeOpsIntrinsics.anyOp(alias, argumentsDealiased)
           case "scala.compiletime.ops.boolean" => CompileTimeOpsIntrinsics.booleanOp(alias.name, argumentsDealiased)
           case "scala.compiletime.ops.int"     => CompileTimeOpsIntrinsics.intOp(alias.name, argumentsDealiased)
           case "scala.compiletime.ops.long"    => CompileTimeOpsIntrinsics.longOp(alias.name, argumentsDealiased)
