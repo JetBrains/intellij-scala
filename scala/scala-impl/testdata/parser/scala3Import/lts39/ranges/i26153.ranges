@@ -41,7 +41,7 @@
 [122,123]: TypeDef
 [122,122]: TypeBoundsTree
 [125,145]: ValDef
-[138,145]: Function
+[138,145]: FunctionWithMods
 [138,139]: Ident
 [144,145]: Ident
 [148,152]: AppliedTypeTree
@@ -68,7 +68,7 @@
 [226,229]: Ident
 [230,231]: Ident
 [239,259]: ValDef
-[252,259]: Function
+[252,259]: FunctionWithMods
 [252,253]: Ident
 [258,259]: Ident
 [263,267]: AppliedTypeTree
