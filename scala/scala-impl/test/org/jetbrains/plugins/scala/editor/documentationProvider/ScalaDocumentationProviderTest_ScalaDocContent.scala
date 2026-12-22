@@ -1859,6 +1859,16 @@ final class ScalaDocumentationProviderTest_ScalaDocContent extends ScalaDocument
       HtmlSpacesComparisonMode.DontIgnoreNewLinesCollapseSpaces
     )
 
+  // SCL-25237
+  def testMonospace_WithLinkWithDescriptionInside(): Unit =
+    doGenerateDocContentTest(
+      s"""/**
+         | * text before `[[Ior.Left Left]][A]` text after
+         | */
+         |class ${|}A""".stripMargin,
+      """text before <tt>[[Ior.Left Left]][A]</tt> text after"""
+    )
+
   def testEscapeHtmlInWikiSyntaxElements(): Unit = {
     doGenerateDocContentTest(
       s"""/**

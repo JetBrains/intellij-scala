@@ -62,13 +62,12 @@ object ScStringLiteralAnnotator extends ElementAnnotator[ScStringLiteral] {
     val isSource3Enabled = literal.isSource3Enabled
     val unicodeEscapesRaw = literal.source3Options.unicodeEscapesRaw
 
-    //note: under the hood noUnicodeEscapesInRawStrings is calculated based
-    val noUnicodeEscapesInRawStrings = literal.noUnicodeEscapesInRawStrings
+    val features = literal.features
 
     val lexer: ScalaStringLiteralLexer = (isInterpolated, isMultiline) match {
-      case (false, false) => new ScalaStringLiteralLexer(StringLiteralLexer.NO_QUOTE_CHAR, tokenType)
-      case (false, true)  => new ScalaMultilineStringLiteralLexer(StringLiteralLexer.NO_QUOTE_CHAR, tokenType, noUnicodeEscapesInRawStrings = noUnicodeEscapesInRawStrings)
-      case (true, _)  => new ScalaInterpolatedStringLiteralLexer(StringLiteralLexer.NO_QUOTE_CHAR, tokenType, isRaw, isMultiline, noUnicodeEscapesInRawStrings = noUnicodeEscapesInRawStrings)
+      case (false, false) => new ScalaStringLiteralLexer(StringLiteralLexer.NO_QUOTE_CHAR, tokenType, features.supportsSpaceEscape(inInterpolation = false))
+      case (false, true)  => new ScalaMultilineStringLiteralLexer(StringLiteralLexer.NO_QUOTE_CHAR, tokenType, noUnicodeEscapesInRawStrings = features.noUnicodeEscapesInRawStrings)
+      case (true, _)      => new ScalaInterpolatedStringLiteralLexer(StringLiteralLexer.NO_QUOTE_CHAR, tokenType, isRaw, isMultiline, features)
     }
 
     val stringLeafNodes = literal.getNode.getChildren(tokenSet)

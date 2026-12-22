@@ -3,9 +3,89 @@ package org.jetbrains.plugins.scala.lang.parser
 import com.intellij.psi.PsiComment
 import org.junit.Assert.{assertEquals, assertTrue}
 import org.jetbrains.plugins.scala.extensions.PsiElementExt
-import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.ScObject
+import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.{ScClass, ScObject}
 
 class SimpleParserTest extends SimpleScalaParserTestBase {
+  def testSCL24750_multipleConstructorAnnotations(): Unit = checkTree(
+    """class Test @throws[NoSuchElementException]("error") @throws[IndexOutOfBoundsException]("error2") (a: String)""",
+    """
+      |ScalaFile
+      |  ScClass: Test
+      |    AnnotationsList
+      |      <empty list>
+      |    Modifiers
+      |      <empty list>
+      |    PsiElement(class)('class')
+      |    PsiWhiteSpace(' ')
+      |    PsiElement(identifier)('Test')
+      |    PsiWhiteSpace(' ')
+      |    PrimaryConstructor
+      |      AnnotationsList
+      |        Annotation
+      |          PsiElement(@)('@')
+      |          AnnotationExpression
+      |            ConstructorInvocation
+      |              ParametrizedType: throws[NoSuchElementException]
+      |                SimpleType: throws
+      |                  CodeReferenceElement: throws
+      |                    PsiElement(identifier)('throws')
+      |                TypeArgumentsList
+      |                  PsiElement([)('[')
+      |                  TypeArgument
+      |                    SimpleType: NoSuchElementException
+      |                      CodeReferenceElement: NoSuchElementException
+      |                        PsiElement(identifier)('NoSuchElementException')
+      |                  PsiElement(])(']')
+      |              ArgumentList
+      |                PsiElement(()('(')
+      |                StringLiteral
+      |                  PsiElement(string content)('"error"')
+      |                PsiElement())(')')
+      |        PsiWhiteSpace(' ')
+      |        Annotation
+      |          PsiElement(@)('@')
+      |          AnnotationExpression
+      |            ConstructorInvocation
+      |              ParametrizedType: throws[IndexOutOfBoundsException]
+      |                SimpleType: throws
+      |                  CodeReferenceElement: throws
+      |                    PsiElement(identifier)('throws')
+      |                TypeArgumentsList
+      |                  PsiElement([)('[')
+      |                  TypeArgument
+      |                    SimpleType: IndexOutOfBoundsException
+      |                      CodeReferenceElement: IndexOutOfBoundsException
+      |                        PsiElement(identifier)('IndexOutOfBoundsException')
+      |                  PsiElement(])(']')
+      |              ArgumentList
+      |                PsiElement(()('(')
+      |                StringLiteral
+      |                  PsiElement(string content)('"error2"')
+      |                PsiElement())(')')
+      |      Modifiers
+      |        <empty list>
+      |      PsiWhiteSpace(' ')
+      |      Parameters
+      |        ParametersClause
+      |          PsiElement(()('(')
+      |          ClassParameter: a
+      |            AnnotationsList
+      |              <empty list>
+      |            Modifiers
+      |              <empty list>
+      |            PsiElement(identifier)('a')
+      |            PsiElement(:)(':')
+      |            PsiWhiteSpace(' ')
+      |            ParameterType
+      |              SimpleType: String
+      |                CodeReferenceElement: String
+      |                  PsiElement(identifier)('String')
+      |          PsiElement())(')')
+      |    ExtendsBlock
+      |      <empty list>
+      |""".stripMargin
+  )
+
   def test_outdented_match_in_lambda_body(): Unit = checkParseErrors(
     """{
       |  x =>

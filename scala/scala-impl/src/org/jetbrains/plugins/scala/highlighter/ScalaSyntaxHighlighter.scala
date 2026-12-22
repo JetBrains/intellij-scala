@@ -13,6 +13,7 @@ import org.jetbrains.plugins.scala.lang.TokenSets.TokenSetExt
 import org.jetbrains.plugins.scala.lang.lexer.{ScalaKeywordTokenType, ScalaLexer, ScalaTokenType, ScalaTokenTypes, ScalaXmlLexer, ScalaXmlTokenTypes}
 import org.jetbrains.plugins.scala.lang.scaladoc.lexer.{ScalaDocElementType, ScalaDocTokenType}
 import org.jetbrains.plugins.scala.lang.scaladoc.parser.ScalaDocElementTypes
+import org.jetbrains.plugins.scala.project.ScalaFeatures
 import org.jetbrains.plugins.scalaDirective.lang.lexer.ScalaDirectiveTokenTypes
 import org.jetbrains.plugins.scalaDirective.lang.parser.ScalaDirectiveElementTypes
 
@@ -294,17 +295,19 @@ object ScalaSyntaxHighlighter {
     init()
 
     private def init(): Unit = {
-      val noUnicodeEscapesInRawStrings = scalaLexer.noUnicodeEscapesInRawStrings
+      val features = scalaLexer.features
+      val noUnicodeEscapesInRawStrings = features.noUnicodeEscapesInRawStrings
+      val literalSpaceEscape = features.supportsSpaceEscape(inInterpolation = false)
       //char literal highlighting
       registerSelfStoppingLayer(
-        new ScalaStringLiteralLexer('\'', tSTRING),
+        new ScalaStringLiteralLexer('\'', tSTRING, literalSpaceEscape),
         Array(tCHAR),
         IElementType.EMPTY_ARRAY
       )
 
       //string highlighting
       registerSelfStoppingLayer(
-        new ScalaStringLiteralLexer('\"', tSTRING),
+        new ScalaStringLiteralLexer('\"', tSTRING, literalSpaceEscape),
         Array(tSTRING),
         IElementType.EMPTY_ARRAY
       )
@@ -322,7 +325,7 @@ object ScalaSyntaxHighlighter {
           tINTERPOLATED_STRING,
           isRawLiteral = false,
           isMultiline = false,
-          noUnicodeEscapesInRawStrings = noUnicodeEscapesInRawStrings,
+          features = features,
         ),
         tINTERPOLATED_STRING
       )
@@ -332,7 +335,7 @@ object ScalaSyntaxHighlighter {
           tINTERPOLATED_STRING,
           isRawLiteral = true,
           isMultiline = false,
-          noUnicodeEscapesInRawStrings = noUnicodeEscapesInRawStrings,
+          features = features,
         ),
         tINTERPOLATED_RAW_STRING
       )
@@ -344,7 +347,7 @@ object ScalaSyntaxHighlighter {
           tINTERPOLATED_MULTILINE_STRING,
           isRawLiteral = false,
           isMultiline = true,
-          noUnicodeEscapesInRawStrings = noUnicodeEscapesInRawStrings,
+          features = features,
         ),
         tINTERPOLATED_MULTILINE_STRING
       )
@@ -354,7 +357,7 @@ object ScalaSyntaxHighlighter {
           tINTERPOLATED_MULTILINE_STRING,
           isRawLiteral = true,
           isMultiline = true,
-          noUnicodeEscapesInRawStrings = noUnicodeEscapesInRawStrings,
+          features = features,
         ),
         tINTERPOLATED_MULTILINE_RAW_STRING
       )
@@ -378,7 +381,7 @@ object ScalaSyntaxHighlighter {
   private[highlighter] class CustomScalaLexer(
     delegate: ScalaLexer,
     val isScala3: Boolean,
-    val noUnicodeEscapesInRawStrings: Boolean
+    val features: ScalaFeatures
   ) extends DelegateLexer(delegate) {
 
     private var openingTags = new ju.Stack[String]

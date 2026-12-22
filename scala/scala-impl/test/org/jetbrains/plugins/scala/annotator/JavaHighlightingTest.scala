@@ -120,23 +120,18 @@ class JavaHighlightingTest extends JavaHighlightingTestBase() {
 
   //SCL-10385 (also SCL-21216, SCL-21217)
   def testSCL10385(): Unit = {
-    addDummyJavaFile(
+    myFixture.addFileToProject("Singleton.java",
       """public @interface Singleton {
         |}
         |""".stripMargin)
-    addDummyJavaFile(
-      """
-        |public @interface Inject {
+    myFixture.addFileToProject("Inject.java",
+      """public @interface Inject {
         |    boolean optional() default false;
-        |}""".stripMargin
-    )
+        |}
+        |""".stripMargin)
 
-    //FIXME: we expect no errors in this code, but currently it doesn't work
-    assertErrorsText(
-      """case class IdeBugFail @Inject() @Singleton()(var1: String)""".stripMargin,
-      """Error(IdeBugFail,case classes without a parameter list are not allowed)
-        |Error(Singleton()(var1: String),Annotation type expected)
-        |Error(var1,Cannot resolve symbol var1)""".stripMargin,
+    assertNoErrors(
+      """case class IdeBugFail @Inject() @Singleton()(var1: String)"""
     )
   }
 
