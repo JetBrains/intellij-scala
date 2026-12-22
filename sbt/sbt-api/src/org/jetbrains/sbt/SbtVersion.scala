@@ -41,7 +41,7 @@ object SbtVersion {
     val Sbt_1_13 = SbtVersion("1.13.1")
 
     val Sbt_1: SbtVersion = Sbt_1_13
-    val Sbt_2: SbtVersion = SbtVersion("2.1.0")
+    val Sbt_2: SbtVersion = SbtVersion("2.1.4")
 
     val Sbt_LatestIncludingUnreleased: SbtVersion = Sbt_2
 
