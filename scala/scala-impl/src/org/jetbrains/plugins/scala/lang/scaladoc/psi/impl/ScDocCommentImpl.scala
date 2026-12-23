@@ -28,6 +28,8 @@ final class ScDocCommentImpl(buffer: CharSequence,
 
   override def toString: String = "DocComment"
 
+  override def getReferences: Array[PsiReference] = ScDocFootnoteReference.referencesIn(this)
+
   override def processDeclarations(
     processor: PsiScopeProcessor,
     state: ResolveState,

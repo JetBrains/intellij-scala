@@ -518,12 +518,30 @@ object ScaladocMarkdownParsing {
   private def isBlankBeforeFence(text: String): Boolean =
     BeforeCodeBlockFenceIsBlankRegex.matches(text)
 
+  /**
+   * @param content   the text of a comment as it is in [[MARKDOWN_DATA]]
+   * @param footnotes whether to parse footnotes, which the elements of a comment are built without
+   */
+  def parseMarkdown(content: String, footnotes: Boolean): ASTNode =
+    new MarkdownParser(new ScalaDocMarkdownFlavour(footnotes), true, () => ProgressManager.checkCanceled())
+      .parse(MarkdownElementTypes.MARKDOWN_FILE, content: CharSequence, true)
+
+  /**
+   * Maps an offset in the content of a comment, as it is in [[MARKDOWN_DATA]], to the offset in the text of the comment.
+   *
+   * @param commentText the text of the whole comment, from which the content was made
+   */
+  def offsetInComment(commentText: CharSequence): Int => Int = {
+    val (content, lineOffsetMapping) = splitContext(commentText)
+    val lineEnds = content.indices.filter(content.charAt(_) == '\n')
+    offsetInContent => offsetInContent + lineOffsetMapping(lineEnds.count(_ < offsetInContent))
+  }
+
   def parse(psiBuilder: PsiBuilder, root: IElementType): Unit = {
     val original = psiBuilder.getOriginalText
     val (content, lineOffsetMapping) = splitContext(original)
     val builder = new MkBuilder(psiBuilder, content, lineOffsetMapping)
-    val mkRootNode = new MarkdownParser(new ScalaDocMarkdownFlavour, true, () => ProgressManager.checkCanceled())
-      .parse(MarkdownElementTypes.MARKDOWN_FILE, content: CharSequence, true)
+    val mkRootNode = parseMarkdown(content, footnotes = false)
 
     // Place data needed for HTML in the builder for fetch after parsing
     builder.putUserData(MARKDOWN_DATA, (content, mkRootNode))
