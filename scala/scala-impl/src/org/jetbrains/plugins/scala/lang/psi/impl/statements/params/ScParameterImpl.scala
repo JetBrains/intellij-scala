@@ -6,14 +6,13 @@ import com.intellij.psi._
 import com.intellij.psi.util.PsiTreeUtil
 import org.jetbrains.annotations.Nullable
 import org.jetbrains.plugins.scala.ScalaBundle
-import org.jetbrains.plugins.scala.extensions.{ObjectExt, ifReadAllowed}
+import org.jetbrains.plugins.scala.extensions.{ObjectExt, PsiElementExt, ifReadAllowed}
 import org.jetbrains.plugins.scala.lang.TokenSets
 import org.jetbrains.plugins.scala.lang.lexer.ScalaTokenTypes
 import org.jetbrains.plugins.scala.lang.parser.ScalaElementType
-import org.jetbrains.plugins.scala.lang.psi.ScalaPsiUtil
+import org.jetbrains.plugins.scala.lang.psi.{ScalaDeprecatedNameAnnotation, ScalaPsiUtil}
 import org.jetbrains.plugins.scala.lang.psi.api.ScalaElementVisitor
 import org.jetbrains.plugins.scala.lang.psi.api.base.ScMethodLike
-import org.jetbrains.plugins.scala.lang.psi.api.base.literals.{ScStringLiteral, ScSymbolLiteral}
 import org.jetbrains.plugins.scala.lang.psi.api.base.types.ScTypeElement
 import org.jetbrains.plugins.scala.lang.psi.api.expr._
 import org.jetbrains.plugins.scala.lang.psi.api.statements.params._
@@ -27,6 +26,7 @@ import org.jetbrains.plugins.scala.lang.psi.types.FunctionTypeMarker.ContextFunc
 import org.jetbrains.plugins.scala.lang.psi.types._
 import org.jetbrains.plugins.scala.lang.psi.types.api.{Nothing, TupleType}
 import org.jetbrains.plugins.scala.lang.psi.types.result._
+import org.jetbrains.plugins.scala.lang.refactoring.util.ScalaNamesUtil
 import org.jetbrains.plugins.scala.lang.resolve.ScalaResolveResult
 
 import org.jetbrains.plugins.scala.project.ProjectPsiElementExt
@@ -55,18 +55,42 @@ class ScParameterImpl protected(
 
   override def isCallByNameParameter: Boolean = byStubOrPsi(_.isCallByNameParameter)(paramType.exists(_.isCallByNameParameter))
 
-  override def deprecatedName: Option[String] = byStubOrPsi(_.deprecatedName) {
+  override def deprecatedName: Option[String] = declaredDeprecatedName.collect {
+    case ScalaDeprecatedNameAnnotation.Declaration.OldName(oldName, form) if isReadByCompiler(form) => oldName
+  }
+
+  override def isNameDeprecated: Boolean = declaredDeprecatedName.exists {
+    // The text of a Scala 2 class file does not always have the arguments of the annotation
+    case ScalaDeprecatedNameAnnotation.Declaration.NoName                 => !isInCompiledFile || this.isInScala3File
+    case ScalaDeprecatedNameAnnotation.Declaration.OldName(oldName, form) =>
+      !isReadByCompiler(form) ||
+        oldName == ScalaDeprecatedNameAnnotation.NoNameText ||
+        ScalaNamesUtil.equivalent(oldName, name)
+  }
+
+  private def isReadByCompiler(form: ScalaDeprecatedNameAnnotation.Form): Boolean = form match {
+    case ScalaDeprecatedNameAnnotation.Form.Literal                    => true
+    // The version is the one of the module that declares the parameter, and is not known in a library
+    case ScalaDeprecatedNameAnnotation.Form.SymbolApplication          =>
+      this.scalaMinorVersion.forall(ScalaDeprecatedNameAnnotation.readsSymbolApplication)
+    case ScalaDeprecatedNameAnnotation.Form.QualifiedSymbolApplication => !this.isInScala3File
+  }
+
+  override def declaredDeprecatedName: Option[ScalaDeprecatedNameAnnotation.Declaration] = byStubOrPsi(_.declaredDeprecatedName) {
     // by-text heuristic is used because this method is called during stub creation,
     // so actual resolving of an annotation causes deadlock
 
-    for {
-      annotation <- annotations.find(_.typeElement.getText.contains("deprecatedName"))
-      args <- annotation.constructorInvocation.args
-      name <- args.exprs.headOption collect {
-        case ScSymbolLiteral(symbol) => symbol.name
-        case ScStringLiteral(str) => str
-      }
-    } yield name
+    val deprecatedNameAnnotations = annotations.filter(_.typeElement.getText.contains("deprecatedName"))
+
+    // Of several annotations, the compilers read one only, and do not fall back to another one
+    val annotationReadByCompiler =
+      if (this.isInScala3File) deprecatedNameAnnotations.lastOption
+      else deprecatedNameAnnotations.headOption
+
+    annotationReadByCompiler.flatMap { annotation =>
+      val arguments = annotation.constructorInvocation.args.fold(Seq.empty[ScExpression])(_.exprs)
+      ScalaDeprecatedNameAnnotation.declarationIn(arguments)
+    }
   }
 
   /**

@@ -16,6 +16,7 @@ import scala.util.control.NonFatal
  */
 class DecompilerTest3 extends TestCase {
 
+  def testAnnotationDeprecatedName(): Unit = doTest("annotation/DeprecatedName")
   def testAnnotationMembers(): Unit = doTest("annotation/Members")
   def testAnnotationMultiple(): Unit = doTest("annotation/Multiple")
   def testAnnotationParameters(): Unit = doTest("annotation/Parameters")

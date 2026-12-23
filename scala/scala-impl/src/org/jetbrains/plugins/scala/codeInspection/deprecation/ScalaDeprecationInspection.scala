@@ -32,6 +32,8 @@ class ScalaDeprecationInspection extends LocalInspectionTool {
           param.deprecatedName.foreach { deprecatedName =>
             holder.registerProblem(elementToHighlight, ScalaInspectionBundle.message("parameter.name.is.deprecated", deprecatedName))
           }
+        case param: ScParameter if result.isNamedParameter && param.isNameDeprecated =>
+          holder.registerProblem(elementToHighlight, ScalaInspectionBundle.message("parameter.name.is.deprecated", name))
         case named: PsiNamedElement =>
           val context = named.nameContext
 

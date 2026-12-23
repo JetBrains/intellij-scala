@@ -3,6 +3,7 @@ package org.jetbrains.plugins.scala.lang.psi.stubs.factories.signatures
 import com.intellij.psi.PsiElement
 import com.intellij.psi.stubs.{StubElement, StubInputStream, StubOutputStream}
 import com.intellij.util.ArrayUtil.EMPTY_STRING_ARRAY
+import org.jetbrains.plugins.scala.lang.psi.ScalaDeprecatedNameAnnotation.{Declaration, Form}
 import org.jetbrains.plugins.scala.lang.psi.api.statements.params.{ScClassParameter, ScParameter}
 import org.jetbrains.plugins.scala.lang.psi.stubs.elements.signatures.ScParamElementType
 import org.jetbrains.plugins.scala.lang.psi.stubs.factories.{ScStubSerializingElementFactory, StubInputStreamExt, StubOutputStreamExt}
@@ -11,6 +12,10 @@ import org.jetbrains.plugins.scala.lang.psi.stubs.{ScImplicitStub, ScParameterSt
 
 abstract class ScParamStubFactory[P <: ScParameter](elementType: ScParamElementType[P])
   extends ScStubSerializingElementFactory[ScParameterStub, ScParameter](elementType) {
+
+  private final val NoDeprecatedName          = 0
+  private final val DeprecatedNameWithoutName = 1
+  private final val FirstDeprecatedNameForm   = 2
 
   override def serialize(stub: ScParameterStub, dataStream: StubOutputStream): Unit = {
     dataStream.writeName(stub.getName)
@@ -23,7 +28,15 @@ abstract class ScParamStubFactory[P <: ScParameter](elementType: ScParamElementT
     dataStream.writeBoolean(stub.isCallByNameParameter)
     dataStream.writeBoolean(stub.isAnonymous)
     dataStream.writeOptionName(stub.bodyText)
-    dataStream.writeOptionName(stub.deprecatedName)
+    stub.declaredDeprecatedName match {
+      case None                                  =>
+        dataStream.writeByte(NoDeprecatedName)
+      case Some(Declaration.NoName)              =>
+        dataStream.writeByte(DeprecatedNameWithoutName)
+      case Some(Declaration.OldName(name, form)) =>
+        dataStream.writeByte(FirstDeprecatedNameForm + form.ordinal)
+        dataStream.writeName(name)
+    }
     dataStream.writeNames(stub.implicitClassNames)
   }
 
@@ -39,7 +52,12 @@ abstract class ScParamStubFactory[P <: ScParameter](elementType: ScParamElementT
       isCallByNameParameter = dataStream.readBoolean,
       isAnonymous = dataStream.readBoolean,
       bodyText = dataStream.readOptionName,
-      deprecatedName = dataStream.readOptionName,
+      declaredDeprecatedName = dataStream.readByte.toInt match {
+        case NoDeprecatedName          => None
+        case DeprecatedNameWithoutName => Some(Declaration.NoName)
+        case form                      =>
+          Some(Declaration.OldName(form = Form.fromOrdinal(form - FirstDeprecatedNameForm), name = dataStream.readNameString))
+      },
       implicitClassNames = dataStream.readNames,
     )
 
@@ -67,7 +85,7 @@ abstract class ScParamStubFactory[P <: ScParameter](elementType: ScParamElementT
       isVar = isVar,
       isCallByNameParameter = parameter.isCallByNameParameter,
       bodyText = defaultExprText,
-      deprecatedName = parameter.deprecatedName,
+      declaredDeprecatedName = parameter.declaredDeprecatedName,
       implicitClassNames = implicitClassNames,
       isAnonymous = isAnonymous
     )
