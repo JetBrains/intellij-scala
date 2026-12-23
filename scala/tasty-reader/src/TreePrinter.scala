@@ -856,8 +856,21 @@ class TreePrinter(privateMembers: Boolean = false, infixTypes: Boolean = false, 
   }
 
   private def textOfConstantOrArray(node: Node): String = textOfConstant(node) match {
-    case "" => textOfArray(node)
+    case "" => textOfArray(node) match {
+      case "" => textOfSymbol(node)
+      case s => s
+    }
     case s => s
+  }
+
+  // The name in @deprecatedName(Symbol("name")). The compiler requires the unqualified Symbol to read it, SCL-26679
+  private def textOfSymbol(node: Node): String = node match {
+    case Node3(APPLY, _, Seq(
+           Node3(SELECTin, Seq("apply[...]"), Seq(
+             Node2(TERMREF, Seq("Symbol")),
+             _)),
+           name @ Node1(STRINGconst))) => "Symbol(" + textOfConstant(name) + ")"
+    case _ => ""
   }
 
   private def textOfAnnotationIn(sb: StringBuilder, indent: String, node: Node, suffix: String, parens: Boolean = false): Unit = {

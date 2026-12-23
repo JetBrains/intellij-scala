@@ -1,6 +1,7 @@
 package org.jetbrains.plugins.scala.lang.psi.stubs
 
 import com.intellij.psi.stubs.NamedStub
+import org.jetbrains.plugins.scala.lang.psi.ScalaDeprecatedNameAnnotation
 import org.jetbrains.plugins.scala.lang.psi.api.statements.params.ScParameter
 import org.jetbrains.plugins.scala.lang.psi.stubs.impl.{ScExpressionOwnerStub, ScTypeElementOwnerStub}
 
@@ -23,5 +24,5 @@ trait ScParameterStub extends NamedStub[ScParameter] with ScStubElement[ScParame
 
   def isAnonymous: Boolean
 
-  def deprecatedName: Option[String]
+  def declaredDeprecatedName: Option[ScalaDeprecatedNameAnnotation.Declaration]
 }

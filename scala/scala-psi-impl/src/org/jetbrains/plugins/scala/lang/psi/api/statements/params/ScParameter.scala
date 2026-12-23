@@ -5,6 +5,7 @@ import com.intellij.psi._
 import com.intellij.psi.util.PsiTreeUtil
 import org.jetbrains.plugins.scala.caches.{BlockModificationTracker, cached}
 import org.jetbrains.plugins.scala.icons.Icons
+import org.jetbrains.plugins.scala.lang.psi.ScalaDeprecatedNameAnnotation
 import org.jetbrains.plugins.scala.lang.psi.adapters.PsiParameterAdapter
 import org.jetbrains.plugins.scala.lang.psi.api.base.ScPrimaryConstructor
 import org.jetbrains.plugins.scala.lang.psi.api.base.types._
@@ -92,7 +93,20 @@ trait ScParameter extends ScTypedDefinition
     }
   }
 
+  /**
+   * The old name by which the compiler of this parameter still accepts a named argument.
+   * This is [[declaredDeprecatedName]], unless that compiler does not read the name from the way it is written.
+   */
   def deprecatedName: Option[String]
+
+  /**
+   * Whether the compiler of this parameter warns about a named argument that uses the name of the parameter,
+   * which `@deprecatedName` asks for when it gives no old name, or none that this compiler reads.
+   */
+  def isNameDeprecated: Boolean
+
+  /** What the `@deprecatedName` annotation of this parameter says, as it is written. */
+  def declaredDeprecatedName: Option[ScalaDeprecatedNameAnnotation.Declaration]
 
   def owner: PsiElement =
     PsiTreeUtil.getContextOfType(
