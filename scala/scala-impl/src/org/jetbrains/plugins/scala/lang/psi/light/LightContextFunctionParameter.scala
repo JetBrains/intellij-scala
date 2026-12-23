@@ -6,6 +6,7 @@ import com.intellij.psi.impl.source.DummyHolderFactory
 import com.intellij.psi.{PsiElement, PsiFile, PsiManager, PsiTypeElement}
 import org.jetbrains.plugins.scala.Scala3Language
 import org.jetbrains.plugins.scala.extensions.LockExtensions
+import org.jetbrains.plugins.scala.lang.psi.ScalaDeprecatedNameAnnotation
 import org.jetbrains.plugins.scala.lang.psi.api.ScalaPsiElement
 import org.jetbrains.plugins.scala.lang.psi.api.base.types.ScTypeElement
 import org.jetbrains.plugins.scala.lang.psi.api.expr.ScExpression
@@ -33,6 +34,8 @@ final case class LightContextFunctionParameter(project: Project, syntheticName: 
   override def baseDefaultParam: Boolean                        = false
   override def getActualDefaultExpression: Option[ScExpression] = None
   override def deprecatedName: Option[String]                   = None
+  override def isNameDeprecated: Boolean                        = false
+  override def declaredDeprecatedName: Option[ScalaDeprecatedNameAnnotation.Declaration] = None
   override def expectedParamType: Option[ScType]                = None
   override def toString: String                                 = syntheticName
   override def nameId: PsiElement                               = null
