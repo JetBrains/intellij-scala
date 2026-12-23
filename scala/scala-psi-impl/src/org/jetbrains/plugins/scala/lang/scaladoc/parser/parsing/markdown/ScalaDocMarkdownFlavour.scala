@@ -24,22 +24,32 @@ import java.util
 import scala.annotation.tailrec
 import scala.jdk.CollectionConverters.*
 
-class ScalaDocMarkdownFlavour extends GFMFlavourDescriptor {
+/**
+ * @param footnotes whether to parse the footnotes of [[ScalaDocFootnotes]].
+ *                  The elements of a comment are built without them, they are only parsed to render the comment.
+ */
+class ScalaDocMarkdownFlavour(footnotes: Boolean = false) extends GFMFlavourDescriptor {
   override def getMarkerProcessorFactory: MarkerProcessorFactory =
     (productionHolder: ProductionHolder) => {
-      new ScalaDocMarkerProcessor(productionHolder, ScalaDocMarkdownConstraints.BASE)
+      new ScalaDocMarkerProcessor(productionHolder, ScalaDocMarkdownConstraints.BASE, footnotes)
     }
 
   private val sequentialParserManager: SequentialParserManager = new SequentialParserManager {
-    override def getParserSequence: util.List[SequentialParser] = util.List.of(
-      new AutolinkParser(util.List.of(MarkdownTokenTypes.AUTOLINK)),
-      new BacktickParser(),
-      new ImageParser(),
-      new WikiLinkParser(),
-      new InlineLinkParser(),
-      new ReferenceLinkParser(),
-      new EmphasisLikeParser(new EmphStrongDelimiterParser(), new StrikeThroughDelimiterParser()),
-    )
+    private val parserSequence: util.List[SequentialParser] = {
+      val parsers = new util.ArrayList[SequentialParser](util.List.of(
+        new AutolinkParser(util.List.of(MarkdownTokenTypes.AUTOLINK)),
+        new BacktickParser(),
+        new ImageParser(),
+        new WikiLinkParser(),
+        new InlineLinkParser(),
+      ))
+      if (footnotes) parsers.add(new ScalaDocFootnotes.ReferenceParser)
+      parsers.add(new ReferenceLinkParser())
+      parsers.add(new EmphasisLikeParser(new EmphStrongDelimiterParser(), new StrikeThroughDelimiterParser()))
+      parsers
+    }
+
+    override def getParserSequence: util.List[SequentialParser] = parserSequence
   }
 
   override def getSequentialParserManager: SequentialParserManager = sequentialParserManager
@@ -132,7 +142,7 @@ object ScalaDocMarkdownFlavour {
     }
   }
 
-  class WithScalaSyntaxHighlighting(project: Project) extends ScalaDocMarkdownFlavour {
+  class WithScalaSyntaxHighlighting(project: Project) extends ScalaDocMarkdownFlavour() {
     override def createHtmlGeneratingProviders(linkMap: LinkMap, uri: URI): java.util.Map[IElementType, GeneratingProvider] = {
       val parent = super.createHtmlGeneratingProviders(linkMap, uri)
       parent.put(MarkdownElementTypes.CODE_FENCE, new ScalaDocCodeFenceSyntaxHighlighterGeneratingProvider(project))
