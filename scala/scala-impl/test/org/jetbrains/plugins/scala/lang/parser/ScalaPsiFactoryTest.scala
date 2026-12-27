@@ -8,7 +8,7 @@ import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.util.ModificationTrackerTester
 import org.junit.Assert
 
-class ScalaPsiElementFactoryTest extends SimpleTestCase {
+class ScalaPsiFactoryTest extends SimpleTestCase {
   def testConstructorWithArgListOnNewLines(): Unit = {
     val methodCall = "Seq(new A)".parse[ScMethodCall]
     val argExpr = methodCall.argumentExpressions.head.asInstanceOf[ScNewTemplateDefinition]

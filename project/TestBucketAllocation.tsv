@@ -1998,7 +1998,7 @@ buckets	64
 23	org.jetbrains.plugins.scala.lang.parser.LargeFilesMixedPsiTests
 54	org.jetbrains.plugins.scala.lang.parser.ScalaLanguageSubstitutorTest
 27	org.jetbrains.plugins.scala.lang.parser.ScalaParserTest
-33	org.jetbrains.plugins.scala.lang.parser.ScalaPsiElementFactoryTest
+33	org.jetbrains.plugins.scala.lang.parser.ScalaPsiFactoryTest
 51	org.jetbrains.plugins.scala.lang.parser.SimpleParserTest
 46	org.jetbrains.plugins.scala.lang.parser.Source3ParserTest
 38	org.jetbrains.plugins.scala.lang.parser.incremental.IncrementalParserTest
@@ -2069,9 +2069,9 @@ buckets	64
 12	org.jetbrains.plugins.scala.lang.psi.impl.expr.ScNewTemplateDefinitionImplTest_Scala_2_12
 52	org.jetbrains.plugins.scala.lang.psi.impl.expr.ScNewTemplateDefinitionImplTest_Scala_2_13
 14	org.jetbrains.plugins.scala.lang.psi.impl.expr.ScNewTemplateDefinitionImplTest_Scala_3
-13	org.jetbrains.plugins.scala.lang.psi.impl.factory.ScalaPsiElementFactoryTest_Scala_2_12
-61	org.jetbrains.plugins.scala.lang.psi.impl.factory.ScalaPsiElementFactoryTest_Scala_2_13
-29	org.jetbrains.plugins.scala.lang.psi.impl.factory.ScalaPsiElementFactoryTest_Scala_3
+13	org.jetbrains.plugins.scala.lang.psi.impl.factory.ScalaPsiFactoryTest_Scala_2_12
+61	org.jetbrains.plugins.scala.lang.psi.impl.factory.ScalaPsiFactoryTest_Scala_2_13
+29	org.jetbrains.plugins.scala.lang.psi.impl.factory.ScalaPsiFactoryTest_Scala_3
 16	org.jetbrains.plugins.scala.lang.psi.impl.factory.TemplateDefinitionBuilderTest
 4	org.jetbrains.plugins.scala.lang.psi.impl.factory.TemplateDefinitionBuilderTest_Scala3
 5	org.jetbrains.plugins.scala.lang.psi.impl.search.ScalaCompleteLibraryClassTest

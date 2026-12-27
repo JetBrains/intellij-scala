@@ -535,7 +535,7 @@ class ScForImpl(node: ASTNode) extends ScExpressionImplBase(node) with ScFor wit
       resultText += '}'
     }
 
-    // we need the braces to handle incomplete fors, because createExpressionWithContextFromText
+    // we need the braces to handle incomplete fors, because createExpression
     // needs to parse exactly one expression.
     // The parenthesis is needed for correct newline-handling
     val prefix = "{("

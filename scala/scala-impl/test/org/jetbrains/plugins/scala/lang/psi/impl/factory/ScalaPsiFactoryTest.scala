@@ -14,7 +14,7 @@ import org.junit.Assert.{assertNotNull, assertTrue}
 
 import scala.reflect.{ClassTag, classTag}
 
-abstract class ScalaPsiElementFactoryTestBase extends ScalaLightCodeInsightFixtureTestCase {
+abstract class ScalaPsiFactoryTestBase extends ScalaLightCodeInsightFixtureTestCase {
   override protected def supportedIn(version: ScalaVersion): Boolean =
     version >= LatestScalaVersions.Scala_2_13
 
@@ -239,15 +239,15 @@ abstract class ScalaPsiElementFactoryTestBase extends ScalaLightCodeInsightFixtu
 
 }
 
-final class ScalaPsiElementFactoryTest_Scala_2_12 extends ScalaPsiElementFactoryTestBase {
+final class ScalaPsiFactoryTest_Scala_2_12 extends ScalaPsiFactoryTestBase {
   override protected implicit val features: ScalaFeatures = ScalaFeatures.onlyByVersion(LatestScalaVersions.Scala_2_12)
 }
 
-final class ScalaPsiElementFactoryTest_Scala_2_13 extends ScalaPsiElementFactoryTestBase {
+final class ScalaPsiFactoryTest_Scala_2_13 extends ScalaPsiFactoryTestBase {
   override protected implicit val features: ScalaFeatures = ScalaFeatures.onlyByVersion(LatestScalaVersions.Scala_2_13)
 }
 
-final class ScalaPsiElementFactoryTest_Scala_3 extends ScalaPsiElementFactoryTestBase {
+final class ScalaPsiFactoryTest_Scala_3 extends ScalaPsiFactoryTestBase {
   override protected implicit val features: ScalaFeatures = ScalaFeatures.onlyByVersion(LatestScalaVersions.Scala_3_3)
 
   def testQuotedBlock(): Unit = checkCreateExprFromText[ScQuotedBlock]("'{ x }")
