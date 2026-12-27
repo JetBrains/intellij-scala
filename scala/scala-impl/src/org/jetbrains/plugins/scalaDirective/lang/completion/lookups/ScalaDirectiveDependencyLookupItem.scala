@@ -3,7 +3,7 @@ package org.jetbrains.plugins.scalaDirective.lang.completion.lookups
 import com.intellij.codeInsight.lookup.{LookupElement, LookupElementBuilder}
 import org.jetbrains.plugins.scala.extensions.ElementType
 import org.jetbrains.plugins.scala.lang.completion.InsertionContextExt
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scalaDirective.lang.lexer.ScalaDirectiveTokenTypes
 import org.jetbrains.plugins.scalaDirective.util.ScalaDirectiveValueKind
 
@@ -19,7 +19,7 @@ object ScalaDirectiveDependencyLookupItem {
         context.getFile.findElementAt(context.getStartOffset) match {
           case value@ElementType(ScalaDirectiveTokenTypes.tDIRECTIVE_VALUE) =>
             val newValueText = valueKind.wrap(item.getLookupString)
-            val newValue = ScalaPsiElementFactory.createDirectiveValueFromText(newValueText)(using context.getProject)
+            val newValue = ScalaPsiFactory.detached(using context.getProject).createDirectiveValue(newValueText)
             value.replace(newValue)
             if (scheduleAutoPopupAfterInsert) {
               context.scheduleAutoPopup()

@@ -2,11 +2,11 @@ package org.jetbrains.plugins.scala.lang.psi.api
 
 import com.intellij.psi.{PsiElement, PsiNamedElement}
 import org.jetbrains.plugins.scala.extensions.{ObjectExt, PsiClassExt}
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.{ScalaClassLookup, ScalaInheritorsFinder, ScalaPsiUtil}
 import org.jetbrains.plugins.scala.lang.psi.api.statements.{ScTypeAliasDeclaration, ScTypeAliasDefinition}
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.ScTypedDefinition
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.{ScClass, ScEnum, ScObject, ScTypeDefinition}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
 import org.jetbrains.plugins.scala.lang.psi.implicits.ImplicitCollector
 import org.jetbrains.plugins.scala.lang.psi.types.SmartSuperTypeUtil.TraverseSupers
 import org.jetbrains.plugins.scala.lang.psi.types.api.designator.{ScDesignatorType, ScProjectionType, ScThisType}
@@ -70,15 +70,13 @@ object SyntheticImplicitInstances {
       val mirroredElemTypes  = tupleTypeText(descriptor.elemTypes.map(_.canonicalText))
       val mirroredElemLabels = tupleTypeText(descriptor.elemLabels.map(fieldName => s"\"$fieldName\""))
 
-      ScalaPsiElementFactory.createTypeFromText(
-        s"""$mirrorFqn {
+      ScalaPsiFactory.inContext(context).createType(s"""$mirrorFqn {
            | type MirroredType       = $mirroredType;
            | type MirroredMonoType   = $mirroredType;
            | type MirroredLabel      = "${descriptor.name}";
            | type MirroredElemTypes  = $mirroredElemTypes;
            | type MirroredElemLabels = $mirroredElemLabels;
-           |}""".stripMargin, context, null
-      )
+           |}""".stripMargin)
     }
   }
 
@@ -215,7 +213,7 @@ object SyntheticImplicitInstances {
     val typeText = argType.canonicalText
 
     val instanceType =
-      ScalaPsiElementFactory.createTypeFromText(s"scala.CanEqual[$typeText, $typeText]", place, place)
+      ScalaPsiFactory.inContext(place).createType(s"scala.CanEqual[$typeText, $typeText]")
 
     instanceType.exists { tpe =>
       val collector     = new ImplicitCollector(place, tpe, tpe, None, false)

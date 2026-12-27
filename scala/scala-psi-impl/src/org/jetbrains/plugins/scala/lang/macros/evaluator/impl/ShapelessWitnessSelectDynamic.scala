@@ -4,7 +4,7 @@ import com.intellij.psi.PsiElement
 import org.jetbrains.plugins.scala.lang.macros.evaluator.{MacroContext, MacroImpl, ScalaMacroTypeable}
 import org.jetbrains.plugins.scala.lang.psi.api.base.ScStableCodeReference
 import org.jetbrains.plugins.scala.lang.psi.api.statements.ScFunction
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory._
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.types.{ScLiteralType, ScType}
 import org.jetbrains.plugins.scala.lang.refactoring.util.ScalaNamesUtil
 
@@ -23,7 +23,7 @@ object ShapelessWitnessSelectDynamic extends ScalaMacroTypeable with ShapelessUt
     }
     ref.refName match {
       case ScalaNamesUtil.BacktickedName(literalText) =>
-        createExpressionWithContextFromText(literalText, ref.getContext, ref).getNonValueType() match {
+        ScalaPsiFactory.inPlaceOf(ref).createExpression(literalText).getNonValueType() match {
           case Right(ScLiteralType(value)) => Some(value.presentation)
           case _ => None
         }
@@ -38,7 +38,7 @@ object ShapelessWitnessSelectDynamic extends ScalaMacroTypeable with ShapelessUt
                   |  type Field[V] = $fqFieldType[$literalText, V]
                   |  type ->>[V] = Field[V]
                   |}""".stripMargin
-    val typeCarrier = createObjectWithContext(text, insertionPlace.getContext, insertionPlace)
+    val typeCarrier = ScalaPsiFactory.inPlaceOf(insertionPlace).createObject(text)
     typeCarrier.`type`().toOption
   }
 }

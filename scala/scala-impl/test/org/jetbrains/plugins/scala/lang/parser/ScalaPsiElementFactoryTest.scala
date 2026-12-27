@@ -4,8 +4,7 @@ import org.jetbrains.plugins.scala.base.SimpleTestCase
 import org.jetbrains.plugins.scala.extensions.{IterableOnceExt, PsiElementExt, StringExt}
 import org.jetbrains.plugins.scala.lang.psi.api.expr.{ScMethodCall, ScNewTemplateDefinition}
 import org.jetbrains.plugins.scala.lang.psi.api.statements.ScFunction
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
-import org.jetbrains.plugins.scala.project.ScalaFeatures
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.util.ModificationTrackerTester
 import org.junit.Assert
 
@@ -18,7 +17,7 @@ class ScalaPsiElementFactoryTest extends SimpleTestCase {
       """Abc(12)
         |(34)""".stripMargin.withNormalizedSeparator
 
-    val constructor = ScalaPsiElementFactory.createConstructorFromText(constructorText, argExpr, place)
+    val constructor = ScalaPsiFactory.inPlaceOf(place).createConstructorInvocation(constructorText)
 
     Assert.assertEquals(constructor.getText, constructorText)
   }
@@ -28,22 +27,20 @@ class ScalaPsiElementFactoryTest extends SimpleTestCase {
     val modTrackerTester = new ModificationTrackerTester(fixture.getProject)
     val fooMethodElement = scalaFile.elements.filterByType[ScFunction].find(_.name == "foo").get
 
-    import ScalaPsiElementFactory._
+    val factory = ScalaPsiFactory.inFileContext(scalaFile)
 
-    val features = ScalaFeatures.default
-
-    createExpressionFromText("2 + 2", features)
-    createWildcardNode(features)
-    createIdentifier("name")
-    createModifierFromText("final")
-    createNewLine()
-    createSemicolon
-    createEmptyModifierList(fooMethodElement)
-    createScalaFileFromText("class MyClass", features)
-    createColon
-    createWhitespace("  ")
-    createScalaDocComment("/** test */")
-    createScalaDocMonospaceSyntaxFromText("test")
+    factory.createExpression("2 + 2")
+    factory.createWildcardNode()
+    factory.createIdentifier("name")
+    factory.createModifier("final")
+    factory.createNewLine()
+    factory.createSemicolon()
+    ScalaPsiFactory.inContext(fooMethodElement).createEmptyModifierList()
+    factory.createFile("class MyClass")
+    factory.createColon()
+    factory.createWhitespace("  ")
+    factory.createScalaDocComment("/** test */")
+    factory.createScalaDocMonospaceSyntax("test")
 
     modTrackerTester.assertPsiModificationCountNotChanged("creating various synthetic elements")
   }

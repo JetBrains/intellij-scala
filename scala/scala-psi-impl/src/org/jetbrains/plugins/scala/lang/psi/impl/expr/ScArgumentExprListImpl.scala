@@ -8,10 +8,9 @@ import org.jetbrains.plugins.scala.lang.lexer.{ScalaTokenType, ScalaTokenTypes}
 import org.jetbrains.plugins.scala.lang.psi.ScalaPsiUtil
 import org.jetbrains.plugins.scala.lang.psi.api.base.{ConstructorInvocationLike, ScConstructorInvocation}
 import org.jetbrains.plugins.scala.lang.psi.api.expr._
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.{createComma, createNewLineNode, createPsiElementFromText}
 import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementImpl
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.types.nonvalue.Parameter
-import org.jetbrains.plugins.scala.project.ScalaFeaturesProvider
 
 import scala.annotation.tailrec
 
@@ -93,7 +92,7 @@ class ScArgumentExprListImpl(node: ASTNode) extends ScalaPsiElementImpl(node) wi
       if (exprs.isEmpty) {
         super.addAfter(element, par)
       } else {
-        super.addAfter(par, createComma)
+        super.addAfter(par, ScalaPsiFactory.detached.createComma())
         super.addAfter(par, element)
       }
     } else {
@@ -129,9 +128,9 @@ class ScArgumentExprListImpl(node: ASTNode) extends ScalaPsiElementImpl(node) wi
     this
   }
 
-  private def comma = createComma.getNode
+  private def comma = ScalaPsiFactory.detached.createComma().getNode
 
-  private def space = createNewLineNode(" ")
+  private def space = ScalaPsiFactory.detached.createNewLineNode(" ")
 
   override def deleteChildInternal(child: ASTNode): Unit = {
     val exprs = this.exprs
@@ -157,7 +156,7 @@ class ScArgumentExprListImpl(node: ASTNode) extends ScalaPsiElementImpl(node) wi
         case call: ScMethodCall =>
           // Simply deleting argument list of a method call could lead to `None.get` in `ScMethodCall.args`
           val callText = call.getText
-          val newElement = createPsiElementFromText(callText, ScalaFeaturesProvider.forPsiOrDefault(call))
+          val newElement = ScalaPsiFactory.inFileContext(call).createElement[PsiElement](callText)
           call.replace(newElement)
         case _ =>
       }

@@ -38,7 +38,7 @@ import org.jetbrains.plugins.scala.lang.psi.api.toplevel.templates.{ScExtendsBlo
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.*
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.{ScEarlyDefinitions, ScTypeParametersOwner}
 import org.jetbrains.plugins.scala.lang.psi.api.{ScalaFile, ScalaPsiElement, ScalaRecursiveElementVisitor}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.*
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.stubs.util.ScalaInheritors
 import org.jetbrains.plugins.scala.lang.psi.types.api.{FunctionType, TypeParameterType}
 import org.jetbrains.plugins.scala.lang.psi.types.result.*
@@ -46,7 +46,7 @@ import org.jetbrains.plugins.scala.lang.psi.types.{Context, ScType, ScTypeExt, T
 import org.jetbrains.plugins.scala.lang.refactoring.ScTypePresentationExt
 import org.jetbrains.plugins.scala.lang.refactoring.ScalaNamesValidator.isIdentifier
 import org.jetbrains.plugins.scala.lang.resolve.ScalaResolveResult
-import org.jetbrains.plugins.scala.project.{ProjectExt, ScalaFeaturesProvider}
+import org.jetbrains.plugins.scala.project.ProjectExt
 
 import java.awt.Component
 import java.util.Collections
@@ -190,7 +190,7 @@ object ScalaRefactoringUtil {
     val rangeText = file.charSequence.substring(startOffset, endOffset)
 
     def selectedInfixExpr(): Option[(ScExpression, ArraySeq[ScType])] = {
-      val expr = createOptionExpressionFromText(rangeText, ScalaFeaturesProvider.forPsiOrDefault(file))(using file.getManager)
+      val expr = ScalaPsiFactory.inFileContext(file).ifWellFormed(_.createElement[ScExpression](rangeText))
       expr match {
         case Some(expression: ScInfixExpr) =>
           val op1 = expression.operation
@@ -240,7 +240,7 @@ object ScalaRefactoringUtil {
       val quote = if (literalStart.isMultiLineString) "\"\"\"" else "\""
 
       val text = s"$prefix$quote$rangeText$quote"
-      createExpressionWithContextFromText(text, literalStart.getContext, literalStart) match {
+      ScalaPsiFactory.inPlaceOf(literalStart).createExpression(text) match {
         case newExpr: ScLiteral =>
           val tpe = newExpr.getTypeWithoutImplicits(ignoreBaseType = true).getOrAny.widenIfLiteral
           Some(newExpr, ArraySeq(tpe))
@@ -263,7 +263,7 @@ object ScalaRefactoringUtil {
 
   def expressionToIntroduce(expr: ScExpression): ScExpression = {
     def copyExpr = expr.copy.asInstanceOf[ScExpression]
-    def liftMethod = createExpressionFromText(expr.getText + " _", ScalaFeaturesProvider.forPsiOrDefault(expr))(using expr.getManager)
+    def liftMethod = ScalaPsiFactory.inFileContext(expr).createExpression(expr.getText + " _")
 
     @tailrec
     def needToLift(srr: ScalaResolveResult): Boolean = srr match {
@@ -289,7 +289,7 @@ object ScalaRefactoringUtil {
         s"def __dummyFunction__ = {\n ${expression.getText.parenthesize(needsParens)} \n}"
 
       def createFunction(needsParens: Boolean) =
-        createMethodWithContext(dummyFunctionText(needsParens), expression.getContext, expression)
+        ScalaPsiFactory.inPlaceOf(expression).createMethod(dummyFunctionText(needsParens))
           .asInstanceOf[ScFunctionDefinition]
 
       val definitionWithoutType =
@@ -1183,7 +1183,7 @@ object ScalaRefactoringUtil {
           case ScPostfixExpr(_, `ref`) =>
           case ScPrefixExpr(`ref`, _) =>
           case _ =>
-            val newRef = createExpressionWithContextFromText(ref.getText, position).asInstanceOf[ScReferenceExpression]
+            val newRef = ScalaPsiFactory.inContext(position).createExpression(ref.getText).asInstanceOf[ScReferenceExpression]
             result &= ref.resolve() == newRef.resolve()
         }
         super.visitReferenceExpression(ref)

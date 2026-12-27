@@ -25,7 +25,7 @@ import org.jetbrains.plugins.scala.lang.psi.api.toplevel.ScPackaging
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.imports._
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.ScObject
 import org.jetbrains.plugins.scala.lang.psi.api.ScalaPsiElement
-import org.jetbrains.plugins.scala.lang.psi.impl.{ScalaFileImpl, ScalaPsiElementFactory, ScalaStubBasedElementImpl}
+import org.jetbrains.plugins.scala.lang.psi.impl.{ScalaFileImpl, ScalaPsiFactory, ScalaStubBasedElementImpl}
 import org.jetbrains.plugins.scala.lang.psi.types.api.designator.ScDesignatorType
 import org.jetbrains.plugins.scala.lang.psi.util.ScalaPsiNamesUtil
 import org.jetbrains.plugins.scala.lang.refactoring.util.ScalaNamesUtil
@@ -45,7 +45,7 @@ sealed trait ScImportsOrExportsHolder extends ScalaPsiElement {
       val lineBreaks = wsNode.getText.count(_ == '\n')
       if (lineBreaks >= 2) {
         val nlText = wsNode.getText.replaceFirst("[\n]", "")
-        val nl = ScalaPsiElementFactory.createNewLine(nlText)(using getManager)
+        val nl = ScalaPsiFactory.detached(using getManager).createNewLine(nlText)
         getNode.replaceChild(wsNode, nl.getNode)
       }
     }
@@ -304,12 +304,12 @@ trait ScImportsHolder extends ScImportsOrExportsHolder {
         val oldTextNoIndent = ws.getText.reverse.dropWhile(c => c == ' ' || c == '\t').reverse
         val newText = oldTextNoIndent + indent
         if (!ws.textMatches(newText)) {
-          val indented = ScalaPsiElementFactory.createNewLine(newText)
+          val indented = ScalaPsiFactory.detached.createNewLine(newText)
           ws.replace(indented)
         }
       case _ =>
         if (indent.nonEmpty) {
-          val indented = ScalaPsiElementFactory.createNewLine(s"$indent")
+          val indented = ScalaPsiFactory.detached.createNewLine(s"$indent")
           addBefore(indented, element)
         }
     }

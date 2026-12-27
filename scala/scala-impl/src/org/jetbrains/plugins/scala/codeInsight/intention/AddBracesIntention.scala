@@ -12,8 +12,7 @@ import org.jetbrains.plugins.scala.editor.AutoBraceAdvertiser
 import org.jetbrains.plugins.scala.extensions.PsiElementExt
 import org.jetbrains.plugins.scala.lang.psi.api.expr._
 import org.jetbrains.plugins.scala.lang.psi.api.statements.{ScFunctionDefinition, ScPatternDefinition}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.createExpressionFromText
-import org.jetbrains.plugins.scala.project.ScalaFeaturesProvider
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.util.IntentionAvailabilityChecker
 
 /**
@@ -73,7 +72,7 @@ class AddBracesIntention extends PsiElementBaseIntentionAction with DumbAware {
         CodeEditUtil.replaceChild(
           expr.getParent.getNode,
           expr.getNode,
-          createExpressionFromText("{\n%s}".format(expr.getText), ScalaFeaturesProvider.forPsiOrDefault(expr))(using expr.getManager).getNode
+          ScalaPsiFactory.inFileContext(expr).createExpression("{\n%s}".format(expr.getText)).getNode
         )
 
         if (!IntentionPreviewUtils.isIntentionPreviewActive)

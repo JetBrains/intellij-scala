@@ -2,7 +2,7 @@ package org.jetbrains.plugins.scala.codeInspection.collections
 
 import org.jetbrains.plugins.scala.codeInspection.ScalaInspectionBundle
 import org.jetbrains.plugins.scala.lang.psi.api.expr.{ScExpression, ScMethodCall}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.types.{Context, ScTypeExt}
 import org.jetbrains.plugins.scala.lang.psi.types.api.FunctionType
 import org.jetbrains.plugins.scala.lang.psi.types.result._
@@ -42,7 +42,7 @@ object MapGetOrElse extends SimplificationType() {
       case Typeable(FunctionType(retType, _)) => retType
       case _ => return false
     }
-    ScalaPsiElementFactory.createExpressionWithContextFromText(replacementText, qual.getContext) match {
+    ScalaPsiFactory.inContext(qual.getContext).createExpression(replacementText) match {
       case ScMethodCall(ScMethodCall(_, Seq(firstArg)), _) =>
         mapArgRetType.conforms(firstArg.`type`().getOrNothing.widenIfLiteral)
       case _ => false

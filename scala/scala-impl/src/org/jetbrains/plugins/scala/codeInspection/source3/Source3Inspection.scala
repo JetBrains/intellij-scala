@@ -16,7 +16,7 @@ import org.jetbrains.plugins.scala.lang.psi.api.base.patterns.{ScConstructorPatt
 import org.jetbrains.plugins.scala.lang.psi.api.base.types.{ScCompoundTypeElement, ScWildcardTypeElement}
 import org.jetbrains.plugins.scala.lang.psi.api.expr._
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.imports.{ScImportExpr, ScImportSelector}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.types.ScType
 import org.jetbrains.plugins.scala.lang.psi.types.api.ParameterizedType
 import org.jetbrains.plugins.scala.project.ProjectPsiElementExt
@@ -53,7 +53,7 @@ class Source3Inspection extends LocalInspectionTool {
           underscore,
           getDisplayName,
           createReplacingQuickFix(wildcardTypeElement, ScalaInspectionBundle.message("replace.with.questionmark")) { e =>
-            ScalaPsiElementFactory.createTypeElementFromText(e.getText.replaceFirst("_", "?"), e, null)
+            ScalaPsiFactory.inContext(e).createTypeElement(e.getText.replaceFirst("_", "?"))
           }
         )
       case gen@ScGenerator(pattern, _) if addGeneratorCase && features.`case in pattern bindings` && gen.caseKeyword.isEmpty &&
@@ -68,7 +68,7 @@ class Source3Inspection extends LocalInspectionTool {
           element,
           getDisplayName,
           createReplacingQuickFix(element, ScalaInspectionBundle.message("replace.with.star")) { underscore =>
-            ScalaPsiElementFactory.createImportFromText("import a.*", underscore.getContext, null).lastLeaf
+            ScalaPsiFactory.inContext(underscore.getContext).createImport("import a.*").lastLeaf
           }
         )
       case ElementType(ScalaTokenTypes.tFUNTYPE) if scala3ImportsAllowed && convertImportAlias && features.`Scala 3 renaming imports` && element.getParent.is[ScImportSelector] =>
@@ -76,7 +76,7 @@ class Source3Inspection extends LocalInspectionTool {
           element,
           getDisplayName,
           createReplacingQuickFix(element, ScalaInspectionBundle.message("replace.with.as")) { arrow =>
-            ScalaPsiElementFactory.createImportFromText("import a.{x as y}", arrow.getContext, null)
+            ScalaPsiFactory.inContext(arrow.getContext).createImport("import a.{x as y}")
               .importExprs.head.selectors.head.findFirstChildByType(ScalaTokenType.AsKeyword).get
           }
         )
@@ -91,7 +91,7 @@ class Source3Inspection extends LocalInspectionTool {
               case expr if expr.getText.endsWith("_") => typed.expr.getText + " "
               case _ => typed.expr.getText
             }
-            ScalaPsiElementFactory.createExpressionWithContextFromText(s"call($innerText*)", typed.getContext, typed)
+            ScalaPsiFactory.inPlaceOf(typed).createExpression(s"call($innerText*)")
               .asInstanceOf[ScMethodCall].argumentExpressions.head
           }
         )
@@ -101,7 +101,7 @@ class Source3Inspection extends LocalInspectionTool {
           named,
           getDisplayName,
           createReplacingQuickFix(named, ScalaInspectionBundle.message("replace.with.name.followed.by.star", named.name)) { named =>
-            ScalaPsiElementFactory.createPatternFromTextWithContext(s"Seq(${named.name}*)", named.getContext, named)
+            ScalaPsiFactory.inPlaceOf(named).createPattern(s"Seq(${named.name}*)")
               .asInstanceOf[ScConstructorPattern].args.patterns.head
           }
         )
@@ -111,7 +111,7 @@ class Source3Inspection extends LocalInspectionTool {
           withKw,
           getDisplayName,
           createReplacingQuickFix(withKw, ScalaInspectionBundle.message("replace.with.and.char")) { withKw =>
-            ScalaPsiElementFactory.createIdentifier("&")(using withKw).getPsi
+            ScalaPsiFactory.detached(using withKw).createIdentifier("&").getPsi
           }
         )
       case _ =>

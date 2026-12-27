@@ -11,7 +11,7 @@ import org.jetbrains.plugins.scala.lang.psi.api.base.ScReference
 import org.jetbrains.plugins.scala.lang.psi.api.statements.ScFunctionDefinition
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.templates.ScDerivesClause
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.ScObject
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.impl.toplevel.typedef.DerivesUtil.synthesizeDerivedGiven
 
 import scala.annotation.nowarn
@@ -35,8 +35,7 @@ object ScDerivesClauseAnnotator extends ElementAnnotator[ScDerivesClause] {
       if (companion.isSyntheticObject) ScalaPsiUtil.getCompanionModule(companion).getOrElse(companion)
       else                             companion
 
-    val derivedMember = ScalaPsiElementFactory
-      .safe(_.createMethodWithContext(syntheticDerivedMemberText, syntheticMemberContext, companion))
+    val derivedMember = ScalaPsiFactory.attempt(ScalaPsiFactory.inContext(syntheticMemberContext).createMethod(syntheticDerivedMemberText))
       .collect { case fdef: ScFunctionDefinition =>
         fdef.syntheticNavigationElement = syntheticMemberContext
         fdef.syntheticContainingClass = companion

@@ -11,7 +11,8 @@ import org.jetbrains.plugins.scala.codeInsight.intention.CreateCompanionObjectIn
 import org.jetbrains.plugins.scala.extensions.Parent
 import org.jetbrains.plugins.scala.lang.formatting.settings.ScalaCodeStyleSettings
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.{ScTypeDefinitionLike, ScObject}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory.TemplateDefKind
 
 /**
   * mattfowler
@@ -26,7 +27,7 @@ class CreateCompanionObjectIntention extends PsiElementBaseIntentionAction with 
       val parent = clazz.getParent
       val obj = parent.addAfter(companion, psiElement.getParent)
       if (ScalaCodeStyleSettings.getInstance(project).USE_SCALAFMT_FORMATTER)
-        parent.addAfter(ScalaPsiElementFactory.createNewLine()(using project), psiElement.getParent)
+        parent.addAfter(ScalaPsiFactory.detached(using project).createNewLine(), psiElement.getParent)
 
       if (!IntentionPreviewUtils.isPreviewElement(psiElement))
         moveCaret(project, editor, obj)
@@ -56,15 +57,12 @@ class CreateCompanionObjectIntention extends PsiElementBaseIntentionAction with 
 }
 
 object CreateCompanionObjectIntention {
-  import ScalaPsiElementFactory.TemplateDefKind
 
   private[codeInsight] def createCompanionObject(clazz: ScTypeDefinitionLike): ScObject =
-    ScalaPsiElementFactory.TemplateDefinitionBuilder(
+    ScalaPsiFactory.inPlaceOf(clazz).createTemplateDefinition(
       kind = TemplateDefKind.Object,
       name = clazz.name,
       body = "\n \n",
-      context = clazz.getContext,
-      child = clazz,
       needsBlock = true
-    ).createTemplateDefinition().asInstanceOf[ScObject]
+    ).asInstanceOf[ScObject]
 }

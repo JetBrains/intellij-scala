@@ -17,9 +17,9 @@ import org.jetbrains.plugins.scala.extensions._
 import org.jetbrains.plugins.scala.lang.lexer.ScalaTokenTypes
 import org.jetbrains.plugins.scala.lang.psi.api.base.patterns._
 import org.jetbrains.plugins.scala.lang.psi.api.expr._
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory._
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.types.{Context, ScTypeExt}
-import org.jetbrains.plugins.scala.project.{ProjectContext, ScalaFeaturesProvider}
+import org.jetbrains.plugins.scala.project.ProjectContext
 
 import scala.jdk.CollectionConverters._
 
@@ -69,7 +69,7 @@ object MatchToPartialFunctionInspection {
       case _ => return true
     }
 
-    createExpressionWithContextFromText(refText + "{case _ => }", call.getContext, call) match {
+    ScalaPsiFactory.inPlaceOf(call).createExpression(refText + "{case _ => }") match {
       case ScMethodCall(ref: ScReferenceExpression, _) => ref.resolve() == oldReference.resolve()
       case _ => true
     }
@@ -115,18 +115,18 @@ object MatchToPartialFunctionInspection {
     private def doApplyFix(statement: ScMatch, expression: ScExpression)
                           (implicit project: Project): Unit = {
       val matchStmtCopy = statement.copy.asInstanceOf[ScMatch]
-      val features = ScalaFeaturesProvider.forPsiOrDefault(expression)
+      val factory = ScalaPsiFactory.inFileContext(expression)
       val newBlock = findLeftBrace(matchStmtCopy) match {
         case Some(leftBrace) =>
           addNamingPatterns(matchStmtCopy, needNamingPattern(statement))
           matchStmtCopy.deleteChildRange(matchStmtCopy.getFirstChild, leftBrace.getPrevSibling)
-          createExpressionFromText(matchStmtCopy.getText, features)
+          factory.createExpression(matchStmtCopy.getText)
         case None =>
           findMatchKeyword(matchStmtCopy) match {
             case Some(matchKw) =>
               addNamingPatterns(matchStmtCopy, needNamingPattern(statement))
               matchStmtCopy.deleteChildRange(matchStmtCopy.getFirstChild, matchKw)
-              createExpressionFromText("{" + matchStmtCopy.getText + "\n}", features)
+              factory.createExpression("{" + matchStmtCopy.getText + "\n}")
             case None => return
           }
       }
@@ -136,7 +136,7 @@ object MatchToPartialFunctionInspection {
       IntentionPreviewUtils.write { () =>
         expression.getParent match {
           case (argList: ScArgumentExprList) childOf (call@ScMethodCall(ElementText(invoked), _)) if argList.exprs.size == 1 =>
-            val replacement = createExpressionFromText(invoked + " " + newBlock.getText, features)
+            val replacement = factory.createExpression(invoked + " " + newBlock.getText)
             call.replace(replacement)
           case block@ScBlock(`expression`) =>
             block.replace(newBlock)
@@ -172,7 +172,7 @@ object MatchToPartialFunctionInspection {
           (p, name + " @ " + text)
       }.foreach {
         case (pattern, text) =>
-          val replacement = createPatternFromText(text, ScalaFeaturesProvider.forPsiOrDefault(pattern))
+          val replacement = ScalaPsiFactory.inFileContext(pattern).createPattern(text)
           pattern.replace(replacement)
       }
     }

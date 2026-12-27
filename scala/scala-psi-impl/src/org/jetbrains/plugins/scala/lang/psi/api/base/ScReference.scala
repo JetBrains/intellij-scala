@@ -15,11 +15,10 @@ import org.jetbrains.plugins.scala.lang.psi.api.toplevel.imports.usages.{ImportE
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.imports.{ScImportExpr, ScImportSelector}
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef._
 import org.jetbrains.plugins.scala.lang.psi.api.{ScPackage, ScalaElementVisitor, ScalaPsiElement, ScalaRecursiveElementVisitor}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.{createExpressionFromText, createIdentifier, createReferenceFromText}
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.light.isWrapper
 import org.jetbrains.plugins.scala.lang.psi.{ScImportsHolder, ScalaPsiUtil}
 import org.jetbrains.plugins.scala.lang.resolve._
-import org.jetbrains.plugins.scala.project.ScalaFeaturesProvider
 import org.jetbrains.plugins.scala.util.ScEquivalenceUtil
 
 trait ScReference extends ScalaPsiElement with ScPolyResolvable {
@@ -64,7 +63,7 @@ trait ScReference extends ScalaPsiElement with ScPolyResolvable {
     if (!isIdentifier(newName)) return this
     val id = nameId.getNode
     val parent = id.getTreeParent
-    parent.replaceChild(id, createIdentifier(newName))
+    parent.replaceChild(id, ScalaPsiFactory.detached.createIdentifier(newName))
     this
   }
 
@@ -327,9 +326,9 @@ trait ScReference extends ScalaPsiElement with ScPolyResolvable {
       val refText = if (addImport) pckg.getName else qualifiedName
       this match {
         case stRef: ScStableCodeReference =>
-          stRef.replace(createReferenceFromText(refText))
+          stRef.replace(ScalaPsiFactory.detached.createStableReference(refText, escapeKeywords = true))
         case ref: ScReferenceExpression =>
-          ref.replace(createExpressionFromText(refText, ScalaFeaturesProvider.forPsiOrDefault(ref)))
+          ref.replace(ScalaPsiFactory.inFileContext(ref).createExpression(refText))
         case _ => null
       }
     }

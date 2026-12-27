@@ -8,7 +8,7 @@ import org.jetbrains.plugins.scala.annotator.annotationHolder.ScalaAnnotationHol
 import org.jetbrains.plugins.scala.lang.psi.api.expr.ScExpression
 import org.jetbrains.plugins.scala.lang.psi.api.statements.{ScFunctionDefinition, ScPatternDefinition}
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.imports.ScImportStmt
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.types.*
 import org.jetbrains.plugins.scala.project.{ModuleExt, ProjectPsiFileExt}
 import org.jetbrains.sbt.language.SbtFileImpl
@@ -76,7 +76,7 @@ object SbtAnnotator {
 
     val maybeExpectedType = for {
       typeName <- allowedTypes
-      typeElement = ScalaPsiElementFactory.createTypeElementFromText(typeName, expression.getContext, expression)
+      typeElement = ScalaPsiFactory.inPlaceOf(expression).createTypeElement(typeName)
       expectedType <- typeElement.`type`().toOption
     } yield expectedType
 

@@ -16,7 +16,7 @@ import org.jetbrains.plugins.scala.lang.psi.api.base.types.{ScInfixTypeElement, 
 import org.jetbrains.plugins.scala.lang.psi.api.expr._
 import org.jetbrains.plugins.scala.lang.psi.api.statements.ScFunctionDefinition
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef._
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.createPatternFromTextWithContext
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.types.api.{FunctionType, PartialFunctionType}
 import org.jetbrains.plugins.scala.util.CommonQualifiedNames.{AnyFqn, AnyRefFqn, NothingFqn}
 
@@ -84,11 +84,7 @@ package object clauses {
       (pattern, typeElement) <- findTypeElement(element)
       codeReference <- getCodeReference(typeElement)
 
-      replacement = createPatternFromTextWithContext(
-        components.presentablePatternText(Right(codeReference)),
-        pattern.getContext,
-        pattern
-      )
+      replacement = ScalaPsiFactory.inPlaceOf(pattern).createPattern(components.presentablePatternText(Right(codeReference)))
     } pattern.replace(replacement)
   }
 

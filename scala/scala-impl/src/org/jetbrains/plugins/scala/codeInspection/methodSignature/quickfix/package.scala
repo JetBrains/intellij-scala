@@ -8,16 +8,15 @@ import org.jetbrains.plugins.scala.lang.psi.api.ScalaPsiElement
 import org.jetbrains.plugins.scala.lang.psi.api.expr._
 import org.jetbrains.plugins.scala.lang.psi.api.statements.{ScFunction, ScFunctionDefinition}
 import org.jetbrains.plugins.scala.lang.psi.fake.FakePsiMethod
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.types.api.PsiTypeConstants
-import org.jetbrains.plugins.scala.project.{ProjectContext, ScalaFeaturesProvider}
+import org.jetbrains.plugins.scala.project.ProjectContext
 
 import java.util.regex.Pattern
 import scala.annotation.tailrec
 
 package object quickfix {
 
-  import ScalaPsiElementFactory.{createBlockFromExpr, createDeclaration}
   import ScalaTokenTypes.{tASSIGN, tCOLON}
 
   private val MutatorNamePattern = Pattern.compile(
@@ -34,7 +33,7 @@ package object quickfix {
     for {
       expression <- definition.body
       if !expression.is[ScBlockExpr]
-      block = createBlockFromExpr(expression, ScalaFeaturesProvider.forPsiOrDefault(expression))
+      block = ScalaPsiFactory.inFileContext(expression).createBracedBlock(expression)
     } expression.replace(block)
 
     for {
@@ -44,7 +43,7 @@ package object quickfix {
 
   def addUnitTypeElement(definition: ScFunctionDefinition)
                         (implicit context: ProjectContext): Unit = {
-    val declaration = createDeclaration("x", "Unit", isVariable = false, null, ScalaFeaturesProvider.forPsiOrDefault(definition))
+    val declaration = ScalaPsiFactory.inFileContext(definition).createValueOrVariable("x", "Unit", isVariable = false, null)
     for {
       colon <- findChild(declaration)
       assignment <- findChild(declaration, tASSIGN)

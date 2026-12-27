@@ -7,8 +7,8 @@ import org.jetbrains.plugins.scala.codeInspection.format.LegacyStringFormattingI
 import org.jetbrains.plugins.scala.codeInspection.{PsiElementVisitorSimple, ScalaInspectionBundle}
 import org.jetbrains.plugins.scala.format._
 import org.jetbrains.plugins.scala.lang.psi.api.base.ScInterpolatedStringLiteral
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.createExpressionFromText
-import org.jetbrains.plugins.scala.project.ScalaFeaturesProvider
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
+
 
 class LegacyStringFormattingInspection extends LocalInspectionTool {
 
@@ -33,10 +33,9 @@ object LegacyStringFormattingInspection {
 
     override protected def invoke(context: ActionContext, element: PsiElement, updater: ModPsiUpdater): Unit =
       AnyStringParser.parse(element).foreach { parts =>
-        val expression = createExpressionFromText(
-          InterpolatedStringFormatter(ScInterpolatedStringLiteral.Kind.Standard).format(parts),
-          ScalaFeaturesProvider.forPsiOrDefault(element)
-        )(using context.project())
+        val expression = ScalaPsiFactory.inFileContext(element).createExpression(
+          InterpolatedStringFormatter(ScInterpolatedStringLiteral.Kind.Standard).format(parts)
+        )
         element.replace(expression)
       }
   }

@@ -15,13 +15,13 @@ import org.jetbrains.plugins.scala.lang.psi.api.statements._
 import org.jetbrains.plugins.scala.lang.psi.api.statements.params.{ScParameter, ScParameterClause}
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.{ScMember, ScTypeDefinition}
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.{ScNamedElement, ScTypedDefinition}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory._
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.impl.toplevel.typedef.TypeDefinitionMembers
 import org.jetbrains.plugins.scala.lang.psi.types.api.presentation.ScTypeText
 import org.jetbrains.plugins.scala.lang.psi.types.api.{FunctionType, StdTypes}
 import org.jetbrains.plugins.scala.lang.psi.types.{BaseTypes, Context, ScType, ScTypeExt, TermSignature, TypePresentationContext}
 import org.jetbrains.plugins.scala.lang.refactoring._
-import org.jetbrains.plugins.scala.project.{ProjectContext, ScalaFeaturesProvider}
+import org.jetbrains.plugins.scala.project.ProjectContext
 import org.jetbrains.plugins.scala.settings.annotations.Implementation
 
 class AddOnlyStrategy(editor: Option[Editor] = None) extends Strategy {
@@ -137,7 +137,7 @@ class AddOnlyStrategy(editor: Option[Editor] = None) extends Strategy {
 
     maybeExpression.foreach {
       case call@Implementation.EmptyCollectionFactoryCall(ref) if true =>
-        val replacement = createPsiElementFromText(ref.getText, ScalaFeaturesProvider.forPsiOrDefault(ref))(using ref.projectContext)
+        val replacement = ScalaPsiFactory.inFileContext(ref).createElement[PsiElement](ref.getText)
         call.replace(replacement)
       case _ =>
     }
@@ -148,7 +148,7 @@ object AddOnlyStrategy {
   case class TypeForAnnotation(ty: ScType, ctx: PsiElement, addSuperTypes: Boolean = true) {
     def typeWithSuperTypes: Seq[ScTypeElement] =
       if (addSuperTypes) AddOnlyStrategy.annotationsFor(ty, ctx)
-      else Seq(createTypeElementFromText(ty.canonicalCodeText(ctx), ScalaFeaturesProvider.forPsiOrDefault(ctx))(using ctx))
+      else Seq(ScalaPsiFactory.inFileContext(ctx).createTypeElement(ty.canonicalCodeText(ctx)))
   }
 
   case class TypeAnnotationWithVariants(annotation: ScTypeElement, validVariants: Seq[ScTypeText])
@@ -250,7 +250,7 @@ object AddOnlyStrategy {
           case Parent(Parent(Parent(block: ScBlockExpr))) if !block.isEnclosedByColon => p
           // ensure that the parameter is wrapped in parentheses before we add the type annotation.
           case clause: ScParameterClause if clause.parameters.length == 1 =>
-            clause.replace(createClauseForFunctionExprFromText(p.getText.parenthesize(), ScalaFeaturesProvider.forPsiOrDefault(clause)))
+            clause.replace(ScalaPsiFactory.inFileContext(clause).createLambdaParameterClause(p.getText.parenthesize()))
               .asInstanceOf[ScParameterClause].parameters.head
           case _ => p
         }
@@ -258,9 +258,9 @@ object AddOnlyStrategy {
         parameter
           .nameId
           .appendSiblings(
-            createColon,
-            createWhitespace,
-            createParameterTypeFromText(annotation.getText, ScalaFeaturesProvider.forPsiOrDefault(parameter))
+            ScalaPsiFactory.detached.createColon(),
+            ScalaPsiFactory.detached.createWhitespace(),
+            ScalaPsiFactory.inFileContext(parameter).createParameterType(annotation.getText)
           ).last
 
       case underscore: ScUnderscoreSection =>
@@ -269,15 +269,15 @@ object AddOnlyStrategy {
           case _: ScArgumentExprList => false
           case _ => true
         }
-        val e = createScalaFileFromText(s"(_: ${annotation.getText})", ScalaFeaturesProvider.forPsiOrDefault(underscore)).getFirstChild.asInstanceOf[ScParenthesisedExpr]
+        val e = ScalaPsiFactory.inFileContext(underscore).createFile(s"(_: ${annotation.getText})").getFirstChild.asInstanceOf[ScParenthesisedExpr]
         underscore.replace(if (needsParentheses) e else e.innerElement.get)
 
       case pattern@(_: ScWildcardPattern | _: ScReferencePattern) =>
-        val patternWithType = createPatternFromText(s"${pattern.getText}: ${annotation.getText}", ScalaFeaturesProvider.forPsiOrDefault(pattern))
+        val patternWithType = ScalaPsiFactory.inFileContext(pattern).createPattern(s"${pattern.getText}: ${annotation.getText}")
         pattern.replace(patternWithType)
 
       case _ =>
-        anchor.appendSiblings(createColon, createWhitespace, annotation).last
+        anchor.appendSiblings(ScalaPsiFactory.detached.createColon(), ScalaPsiFactory.detached.createWhitespace(), annotation).last
     }
   }
 
@@ -287,7 +287,7 @@ object AddOnlyStrategy {
     implicit val context: Context = Context(ctx)
 
     canonicalTypes(`type`)
-      .map(createTypeElementFromText(_, ScalaFeaturesProvider.forPsiOrDefault(ctx)))
+      .map(ScalaPsiFactory.inFileContext(ctx).createTypeElement(_))
   }
 
   private def canonicalTypes(tpe: ScType)(implicit tpc: TypePresentationContext, context: Context): Seq[String] = {

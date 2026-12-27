@@ -20,7 +20,7 @@ import org.jetbrains.plugins.scala.lang.psi.api.statements.ScPatternDefinition
 import org.jetbrains.plugins.scala.lang.psi.api.statements.params.ScParameter
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.ScNamedElement
 import org.jetbrains.plugins.scala.lang.psi.api.{ScalaPsiElement, ScalaRecursiveElementVisitor}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.{createElementFromText, createExpressionFromText, createExpressionWithContextFromText}
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.impl.toplevel.synthetic.SyntheticNamedElement
 import org.jetbrains.plugins.scala.lang.psi.types.{Context, ScTypeExt}
 import org.jetbrains.plugins.scala.lang.refactoring.namesSuggester.NameSuggester
@@ -78,7 +78,7 @@ object TypeCheckCanBeMatchInspection {
         val matchedExprText = expr.getText
         val (caseClausesText, renameData) = buildCaseClausesText(ifStmt, isInstOfUnderFix, onlyFirst)
         val matchStmtText = s"$matchedExprText match { \n " + caseClausesText + "}"
-        val matchStmt = createElementFromText[ScMatch](matchStmtText, ScalaFeaturesProvider.forPsiOrDefault(expr))
+        val matchStmt = ScalaPsiFactory.inFileContext(expr).createElement[ScMatch](matchStmtText)
 
         (Some(matchStmt), renameData)
       case _ => (None, null)
@@ -168,7 +168,7 @@ object TypeCheckCanBeMatchInspection {
             val text = suggestedNames.head
             for {
               expression <- asInstOfEverywhere
-              newExpr = createExpressionFromText(text, ScalaFeaturesProvider.forPsiOrDefault(expression))
+              newExpr = ScalaPsiFactory.inFileContext(expression).createExpression(text)
             } IntentionPreviewUtils.write { () =>
               expression.replaceExpression(newExpr, removeParenthesis = true)
             }
@@ -179,7 +179,7 @@ object TypeCheckCanBeMatchInspection {
       } else {
         IntentionPreviewUtils.write(() => definition.get.delete())
         val text = definedName.get
-        val newExpr = createExpressionFromText(text, ScalaFeaturesProvider.forPsiOrDefault(ifStmt))
+        val newExpr = ScalaPsiFactory.inFileContext(ifStmt).createExpression(text)
         IntentionPreviewUtils.write { () =>
           for {
             expression <- asInstOfEverywhere
@@ -360,7 +360,7 @@ object TypeCheckCanBeMatchInspection {
     if (text.isEmpty)
       None
     else
-      Some(createExpressionWithContextFromText(text, condition))
+      Some(ScalaPsiFactory.inContext(condition).createExpression(text))
   }
 
   private def equiv: (PsiElement, PsiElement) => Boolean =

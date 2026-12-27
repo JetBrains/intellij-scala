@@ -16,11 +16,10 @@ import org.jetbrains.plugins.scala.lang.psi.api.expr._
 import org.jetbrains.plugins.scala.lang.psi.api.statements.{ScFunction, ScTypeAlias}
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.templates.{ScExtendsBlock, ScTemplateParents}
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.ScTypeDefinition
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.{createExpressionFromText, createReferenceFromText}
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.impl.expr.ScInterpolatedExpressionPrefix
 import org.jetbrains.plugins.scala.lang.psi.impl.toplevel.synthetic.ScSyntheticFunction
 import org.jetbrains.plugins.scala.lang.refactoring.util.ScalaNamesUtil
-import org.jetbrains.plugins.scala.project.ScalaFeaturesProvider
 
 import scala.annotation.tailrec
 
@@ -66,8 +65,8 @@ object ScalaInsertHandler {
     import reference.projectContext
 
     val newReference = reference match {
-      case _: ScReferenceExpression => createExpressionFromText(text, ScalaFeaturesProvider.forPsiOrDefault(reference)).asInstanceOf[ScReferenceExpression]
-      case _                        => createReferenceFromText(text)
+      case _: ScReferenceExpression => ScalaPsiFactory.inFileContext(reference).createExpression(text).asInstanceOf[ScReferenceExpression]
+      case _                        => ScalaPsiFactory.detached.createStableReference(text, escapeKeywords = true)
     }
 
     val node = reference.getNode
@@ -188,7 +187,7 @@ final class ScalaInsertHandler extends InsertHandler[ScalaLookupItem] {
           case ref: ScReferenceExpression =>
             ref.getParent match {
               case parentRef: ScReferenceExpression =>
-                val newRef = createExpressionFromText(ref.getText, ScalaFeaturesProvider.forPsiOrDefault(ref))(using ref)
+                val newRef = ScalaPsiFactory.inFileContext(ref).createExpression(ref.getText)
                 Some(parentRef.replace(newRef).getFirstChild)
               case _ => None
             }

@@ -1,17 +1,18 @@
 package org.jetbrains.plugins.scala.lang.psi.impl.factory
 
 import com.intellij.openapi.progress.ProcessCanceledException
-import com.intellij.psi.PsiElement
+import com.intellij.psi.{PsiDocumentManager, PsiElement, PsiManager, PsiTreeChangeAdapter, PsiTreeChangeEvent}
 import com.intellij.psi.util.PsiTreeUtil
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.{LatestScalaVersions, ScalaVersion}
 import org.jetbrains.plugins.scala.base.ScalaLightCodeInsightFixtureTestCase
 import org.jetbrains.plugins.scala.extensions._
 import org.jetbrains.plugins.scala.lang.psi.api.ScalaPsiElement
-import org.jetbrains.plugins.scala.lang.psi.api.expr.{ScFunctionExpr, ScMethodCall, ScReferenceExpression}
+import org.jetbrains.plugins.scala.lang.psi.api.expr.{ScFunctionExpr, ScInfixExpr, ScMethodCall}
 import org.jetbrains.plugins.scala.lang.psi.api.statements.ScFunction
-import org.jetbrains.plugins.scala.lang.psi.impl.{ScalaPsiElementFactory, ScalaPsiFactory}
 import org.jetbrains.plugins.scala.project.{ProjectPsiElementExt, ScalaFeatures, ScalaFeaturesProvider, ScalaLanguageLevel}
-import org.jetbrains.plugins.scala.lang.psi.types.ScTypeExt
+import org.jetbrains.plugins.scala.lang.psi.types.{PhysicalMethodSignature, ScTypeExt}
+import org.jetbrains.plugins.scala.lang.psi.types.recursiveUpdate.ScSubstitutor
 import org.jetbrains.plugins.scala.util.ModificationTrackerTester
 import org.junit.Assert._
 
@@ -28,10 +29,6 @@ class ScalaPsiFactoryContextTest extends ScalaLightCodeInsightFixtureTestCase {
     val original = function.result.get
     val generated = ScalaPsiFactory.inPlaceOf(original).createReferenceExpression("x")
 
-    val legacy = ScalaPsiElementFactory.createExpressionWithContextFromText("x", function, original)
-      .asInstanceOf[ScReferenceExpression]
-    assertSame(legacy.resolve(), generated.resolve())
-    assertSame(legacy.getContext, generated.getContext)
     assertSame(function, generated.getContext)
     assertSame(original, generated.child)
     assertSame(original, generated.getDeepSameElementInContext)
@@ -50,8 +47,6 @@ class ScalaPsiFactoryContextTest extends ScalaLightCodeInsightFixtureTestCase {
     val original = call.argumentExpressions(1)
     val generated = ScalaPsiFactory.inPlaceOf(original).createExpression("???")
 
-    val legacy = ScalaPsiElementFactory.createExpressionWithContextFromText("???", original.getContext, original)
-    assertTrue(generated.expectedType().get.equiv(legacy.expectedType().get))
     assertTrue(generated.expectedType().get.equiv(original.expectedType().get))
     assertFalse(generated.expectedType().get.equiv(call.argumentExpressions.head.expectedType().get))
   }
@@ -106,6 +101,19 @@ class ScalaPsiFactoryContextTest extends ScalaLightCodeInsightFixtureTestCase {
     assertNull(detached.getContainingFile.getContext)
   }
 
+  def testAttachedFeaturesTakePrecedenceWithPsiEvents(): Unit = {
+    val features = ScalaFeatures.onlyByVersion(LatestScalaVersions.Scala_3_5)
+    val factory = ScalaPsiFactory.inContext(lambda()).withFeatures(features).withPsiEvents()
+    val expression = inWriteAction { factory.createExpression("(name = 1, age = 2)") }
+    val fromProvider = ScalaFeaturesProvider.forPsiOrDefault(expression)
+
+    assertTrue(expression.getContainingFile.isPhysical)
+    assertEquals(features, ScalaPsiFactory.inPlaceOf(expression).features)
+    assertEquals(features.languageLevel, fromProvider.languageLevel)
+    assertTrue(fromProvider.`named tuples`)
+    assertFalse(fromProvider.`new context bounds and givens`)
+  }
+
   def testDetachedAndFeatureOverridesIgnoreContextCarriedByLegacyFeatures(): Unit = {
     val parent = lambda()
     val other = parent.result.get
@@ -130,36 +138,120 @@ class ScalaPsiFactoryContextTest extends ScalaLightCodeInsightFixtureTestCase {
     }
   }
 
-  def testFileOptionsPreserveWhitespaceAndForwardEventSystem(): Unit = {
+  def testWholeFilePreservesWhitespaceAndNormalizesLineEndings(): Unit = {
     val factory = ScalaPsiFactory.detached(getProject, ScalaFeatures.default)
-    val text = "\nclass A\n"
-    val legacy = ScalaPsiElementFactory.createScalaFileFromText(text, factory.features)(using getProject)
-    assertEquals("class A", legacy.getText)
-    assertEquals(text, factory.createFile(text).getText)
-    assertEquals(legacy.getText, factory.createFile(text, ScalaPsiFactory.FileOptions(trimText = true)).getText)
-    val file = inWriteAction {
-      factory.createFile(text, ScalaPsiFactory.FileOptions(trimText = true, eventSystemEnabled = true))
-    }
-    assertEquals("class A", file.getText)
-    assertTrue(file.isPhysical)
+    val file = factory.createFile("\r\n  class A\r\n")
+    assertEquals("\n  class A\n", file.getText)
+    assertEquals("\n\n", factory.createNewLine("\n\n").getText)
+    assertFalse(file.getViewProvider.supportsSendingPsiEvents)
     assertSame(file, file.getViewProvider.getPsi(file.getLanguage))
     assertNull(file.context)
     assertEquals(factory.features, file.features)
   }
 
-  def testMalformedAndTrailingInputIsRejected(): Unit = {
+  def testPsiEventsApplyToFilesAndFragmentsAndComposeWithFeatures(): Unit = {
+    val original = lambda().result.get
+    val factory = ScalaPsiFactory.inPlaceOf(original)
+    val features = ScalaFeatures.defaultScala3
+    val signature = new PhysicalMethodSignature(factory.createMethod("def f(x: Int): Int = x"), ScSubstitutor.empty)
+    for (configured <- Seq(
+      factory.withFeatures(features).withPsiEvents(),
+      factory.withPsiEvents().withFeatures(features),
+    )) inWriteCommandAction {
+      val source = "\nenum Color { case Red }\n"
+      val file = configured.createFile(source)
+      val fragment = configured.createElement[ScFunction]("  def f = 1  ")
+      val infix = configured.createExpression("xs map f").asInstanceOf[ScInfixExpr]
+      val call = configured.createEquivalentMethodCall(infix)
+      assertEquals("xs.map(f)", call.getText)
+
+      val generated = Seq(
+        file,
+        fragment,
+        infix,
+        call,
+        configured.createTypeElement("Int | String"),
+        configured.createIdentifier("x").getPsi,
+        configured.members.methodFromSignature(signature, "x"),
+      )
+      for (element <- generated) {
+        val backingFile = element.getContainingFile
+        assertTrue(backingFile.getViewProvider.supportsSendingPsiEvents)
+        assertTrue(backingFile.isPhysical)
+        assertFalse(backingFile.getViewProvider.correspondsToRealFile)
+        assertEquals(features, backingFile.features)
+        assertSame(original.getContext, backingFile.getContext)
+      }
+      assertEquals(source, file.getText)
+      assertEquals("def f = 1", fragment.getText)
+      assertSame(original.getContext, fragment.getContext)
+      assertSame(original, fragment.child)
+      assertFalse(configured.withPsiEvents(false).createExpression("x").getContainingFile.isPhysical)
+    }(using getProject)
+  }
+
+  def testEditingGeneratedExpressionSendsPsiEventsWhenEnabled(): Unit = {
     val factory = ScalaPsiFactory.detached(getProject, ScalaFeatures.default)
-    assertTrue(factory.tryCreateExpression("if (").isEmpty)
-    assertTrue(factory.tryCreateExpression("1; 2").isEmpty)
-    assertTrue(factory.tryCreateTypeElement("Int; String").isEmpty)
-    assertEquals("List[Int]", factory.tryCreateTypeElement("List[Int]").get.getText)
+    for (enabled <- Seq(false, true)) inWriteCommandAction {
+      val expression = factory.withPsiEvents(enabled).createExpression("1 + 2").asInstanceOf[ScInfixExpr]
+      val file = expression.getContainingFile
+      val document = PsiDocumentManager.getInstance(getProject).getDocument(file)
+      if (enabled) assertEquals(file.getText, document.getText)
+
+      var notified = false
+      PsiManager.getInstance(getProject).addPsiTreeChangeListener(new PsiTreeChangeAdapter {
+        override def childReplaced(event: PsiTreeChangeEvent): Unit =
+          if (event.getFile eq file) notified = true
+      }, getTestRootDisposable)
+
+      expression.right.replace(factory.createExpression("3"))
+      assertEquals("1 + 3", expression.getText)
+      assertEquals(enabled, notified)
+      if (enabled) assertEquals(file.getText, document.getText)
+    }(using getProject)
+  }
+
+  def testMalformedAndTrailingInputIsRejectedIfWellFormedIsRequired(): Unit = {
+    val factory = ScalaPsiFactory.detached(getProject, ScalaFeatures.default)
+    assertTrue(factory.ifWellFormed(_.createExpression("if (")).isEmpty)
+    assertTrue(factory.ifWellFormed(_.createExpression("1; 2")).isEmpty)
+    assertTrue(factory.ifWellFormed(_.createTypeElement("Int; String")).isEmpty)
+    assertTrue(factory.ifWellFormed(_.createTypeElement("Map[String, ]")).isEmpty)
+    assertEquals("List[Int]", factory.ifWellFormed(_.createTypeElement("List[Int]")).get.getText)
     val twoMethods = "def f = 1; def g = 2"
-    val legacy = ScalaPsiElementFactory.createMethodFromText(twoMethods, factory.features)(using getProject)
-    assertEquals("def f = 1", legacy.getText)
-    assertTrue(ScalaPsiFactory.attempt(factory.createMethod(twoMethods)).isEmpty)
-    assertTrue(factory.tryCreateExpression("1 + 2").isDefined)
+    assertTrue(factory.ifWellFormed(_.createMethod(twoMethods)).isEmpty)
+    assertTrue(factory.ifWellFormed(_.createExpression("1 + 2")).isDefined)
+    assertTrue(factory.ifWellFormed(_.createElement[ScInfixExpr]("1 + 2")).isDefined)
+    assertTrue(factory.ifWellFormed(_.createElement[ScInfixExpr]("1 + 2; 3")).isEmpty)
+    assertTrue(factory.ifWellFormed(_.createElement[ScMethodCall]("foo(1, ")).isEmpty)
     assertTrue(ScalaPsiFactory.attempt(factory.createParameter("")).isEmpty)
+    assertTrue(factory.createType("").isEmpty)
     assertEquals("{\n  1\n}", factory.createExpression("{\r\n  1\r\n}").getText)
+  }
+
+  def testUnbalancedExpressionTextIsRejectedOnlyIfExact(): Unit = {
+    val factory = ScalaPsiFactory.detached(getProject, ScalaFeatures.default)
+    // The unterminated string extends to the end of its line, over the closing parenthesis of the wrapper.
+    val unbalanced = "{(f(\"abc))}"
+    val expression = factory.createExpression(unbalanced)
+    assertTrue(expression.getText, expression.getText.startsWith(unbalanced))
+    assertNotEquals(unbalanced, expression.getText)
+    assertTrue(ScalaPsiFactory.attempt(factory.createExpression(unbalanced, exact = true)).isEmpty)
+    assertTrue(factory.tryCreateExpression(unbalanced).isEmpty)
+    assertTrue(factory.ifWellFormed(_.createExpression(unbalanced)).isEmpty)
+
+    // The unclosed block extends over the closing parenthesis, too.
+    assertTrue(factory.createExpression("{").getText.startsWith("{"))
+    assertTrue(factory.tryCreateExpression("{").isEmpty)
+
+    // Other incomplete text is still a single expression with exactly that text.
+    for (text <- Seq("foo(1, ", "s\"abc"))
+      assertEquals(text.trim, factory.createExpression(text, exact = true).getText)
+
+    assertEquals("1 + 2", factory.createExpression("1 + 2", exact = true).getText)
+    // Balanced text that is not a single expression is rejected in both modes.
+    assertTrue(ScalaPsiFactory.attempt(factory.createExpression("1; 2")).isEmpty)
+    assertTrue(ScalaPsiFactory.attempt(factory.createExpression("1; 2", exact = true)).isEmpty)
   }
 
   def testExplicitFeaturesReachEveryFragmentFamily(): Unit = {

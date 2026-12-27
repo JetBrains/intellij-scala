@@ -3,8 +3,7 @@ package org.jetbrains.plugins.scala.codeInspection.collections
 import org.jetbrains.plugins.scala.codeInspection.ScalaInspectionBundle
 import org.jetbrains.plugins.scala.lang.psi.api.base.ScLiteral
 import org.jetbrains.plugins.scala.lang.psi.api.expr.ScExpression
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.createExpressionFromText
-import org.jetbrains.plugins.scala.project.ScalaFeaturesProvider
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 
 import scala.collection.immutable.ArraySeq
 
@@ -35,7 +34,7 @@ object DropTakeToSlice extends SimplificationType {
       case (intLiteral(a), q) => s"${q.getText} + $a"
       case _ => s"${left.getText} + ${right.getText}"
     }
-    createExpressionFromText(sumText, ScalaFeaturesProvider.forPsiOrDefault(left))(using left.getManager)
+    ScalaPsiFactory.inFileContext(left).createExpression(sumText)
   }
 
   object intLiteral {

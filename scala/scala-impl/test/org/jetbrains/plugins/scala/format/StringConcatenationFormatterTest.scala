@@ -6,7 +6,7 @@ import org.jetbrains.plugins.scala.extensions.{IteratorExt, PsiElementExt}
 import org.jetbrains.plugins.scala.lang.psi.api.ScalaFile
 import org.jetbrains.plugins.scala.lang.psi.api.expr.ScExpression
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.templates.ScTemplateBody
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.project.ScalaFeatures
 import org.junit.Assert._
 
@@ -205,21 +205,17 @@ class StringConcatenationFormatterTest extends ScalaLightCodeInsightFixtureTestC
     StringConcatenationFormatter.format(parts)
   }
 
-  private lazy val contextFile: ScalaFile = ScalaPsiElementFactory.createScalaFileFromText(
-    """class A {
+  private lazy val contextFile: ScalaFile = ScalaPsiFactory.detached(ScalaFeatures.onlyByVersion(version))(using getProject).createFile("""class A {
       |  def obj: A        = new A
       |  def str: String   = "text"
       |  def strCall(): String   = "text"
       |  def int: Int      = 42
       |  def long: Long    = 23L
       |  def bool: Boolean = true
-      |}
-      |""".stripMargin,
-    ScalaFeatures.onlyByVersion(version)
-  )(using getProject)
+      |}""".stripMargin)
 
   private def exp(s: String): ScExpression = {
     val context = contextFile.depthFirst().findByType[ScTemplateBody].get
-    ScalaPsiElementFactory.createExpressionWithContextFromText(s, context)
+    ScalaPsiFactory.inContext(context).createExpression(s)
   }
 }

@@ -11,7 +11,7 @@ import org.jetbrains.plugins.scala.lang.psi.api.base.literals.ScStringLiteral
 import org.jetbrains.plugins.scala.lang.psi.api.base.patterns.ScReferencePattern
 import org.jetbrains.plugins.scala.lang.psi.api.expr.ScReferenceExpression
 import org.jetbrains.plugins.scala.lang.psi.api.statements.ScPatternDefinition
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.createExpressionFromText
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.packagesearch.codeInspection.DependencyVersionInspection
 import org.jetbrains.plugins.scala.packagesearch.codeInspection.DependencyVersionInspection.DependencyDescriptor
 import org.jetbrains.plugins.scala.project.ScalaFeatures
@@ -36,12 +36,12 @@ class SbtUpdateDependencyVersionQuickFix(elem: PsiElement, newVer: String)
     val features = ScalaFeatures.default
     element match {
       case str: ScStringLiteral =>
-        str.replace(createExpressionFromText("\"" + StringUtil.escapeStringCharacters(newVer) + "\"", features))
+        str.replace(ScalaPsiFactory.detached(features).createExpression("\"" + StringUtil.escapeStringCharacters(newVer) + "\""))
       case ref: ScReferenceExpression =>
         ref.resolve() match {
           case (_: ScReferencePattern) & inNameContext(ScPatternDefinition.expr(expr)) => expr match {
             case str: ScStringLiteral =>
-              str.replace(createExpressionFromText("\"" + StringUtil.escapeStringCharacters(newVer) + "\"", features))
+              str.replace(ScalaPsiFactory.detached(features).createExpression("\"" + StringUtil.escapeStringCharacters(newVer) + "\""))
             case _ =>
           }
         }

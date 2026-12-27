@@ -5,7 +5,7 @@ import org.jetbrains.plugins.scala.base.ScalaLightCodeInsightFixtureTestCase
 import org.jetbrains.plugins.scala.extensions.PsiElementExt
 import org.jetbrains.plugins.scala.lang.psi.api.base.types.ScTypeElement
 import org.jetbrains.plugins.scala.lang.psi.api.statements.params.TypeParamIdOwner
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.types.api.{TypeParameterType, UndefinedType}
 import org.jetbrains.plugins.scala.project.ScalaFeatures
 import org.jetbrains.plugins.scala.ScalaVersion
@@ -37,9 +37,7 @@ abstract class ScalaTypePresentationTestBase extends ScalaLightCodeInsightFixtur
 
   private def makeTypeElement(tpe: String, header: String): ScTypeElement = {
     val file =
-      ScalaPsiElementFactory.createScalaFileFromText(header + "type T[A] = " + tpe, ScalaFeatures.onlyByVersion(version))(
-        using getProject
-      )
+      ScalaPsiFactory.detached(ScalaFeatures.onlyByVersion(version))(using getProject).createFile((header + "type T[A] = " + tpe).trim)
 
     file.elements.collectFirst { case e: ScTypeElement if e.getTextOffset > header.length => e }.get
   }

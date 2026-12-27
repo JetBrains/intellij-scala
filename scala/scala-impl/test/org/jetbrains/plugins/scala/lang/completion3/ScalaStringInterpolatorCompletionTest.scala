@@ -24,6 +24,25 @@ class ScalaStringInterpolatorCompletionTest extends ScalaCompletionTestBase {
   )
 
   @Test
+  def testCompletionWithIncompleteInterpolationLaterInString(): Unit = doCompletionTest(
+    fileText =
+      s"""
+         |object A {
+         |  val zzz = ""
+         |  val y = "$$z$CARET $${val }"
+         |}
+      """.stripMargin,
+    resultText =
+      s"""
+         |object A {
+         |  val zzz = ""
+         |  val y = s"$$zzz$CARET $${val }"
+         |}
+      """.stripMargin,
+    item = "zzz",
+  )
+
+  @Test
   def testBracesBasicEmpty(): Unit = doCompletionTest(
     fileText =
       s"""

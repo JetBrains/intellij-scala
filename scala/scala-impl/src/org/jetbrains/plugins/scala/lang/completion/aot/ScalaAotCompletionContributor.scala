@@ -18,7 +18,7 @@ import org.jetbrains.plugins.scala.lang.psi.api.expr.ScFunctionExpr
 import org.jetbrains.plugins.scala.lang.psi.api.statements.*
 import org.jetbrains.plugins.scala.lang.psi.api.statements.params.{ScParameter, ScParameterClause, ScParameters}
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.ScMember
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.*
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 
 final class ScalaAotCompletionContributor extends ScalaCompletionContributor {
 
@@ -81,10 +81,8 @@ final class ScalaAotCompletionContributor extends ScalaCompletionContributor {
 
       override protected def createConsumer(resultSet: CompletionResultSet, position: PsiElement): org.jetbrains.plugins.scala.lang.completion.aot.TypedConsumer = new TypedConsumer(resultSet)
 
-      override protected def createElement(text: String,
-                                           context: PsiElement,
-                                           child: PsiElement): ScParameter =
-        createClassParamClausesWithContext(text.parenthesize(), context)
+      override protected def createElement(text: String, factory: ScalaPsiFactory): ScParameter =
+        factory.createClassParameterClauses(text.parenthesize())
           .params.head
     }
   )
@@ -159,10 +157,8 @@ object ScalaAotCompletionContributor {
 
   private trait ParameterCompletionProvider extends aot.CompletionProvider[ScParameter] {
 
-    override protected def createElement(text: String,
-                                         context: PsiElement,
-                                         child: PsiElement): ScParameter =
-      createParamClausesWithContext(text.parenthesize(), context, child)
+    override protected def createElement(text: String, factory: ScalaPsiFactory): ScParameter =
+      factory.createParameterClauses(text.parenthesize())
         .params.head
 
     override protected def findTypeElement(parameter: ScParameter): Option[ScTypeElement] =
@@ -180,8 +176,8 @@ object ScalaAotCompletionContributor {
         case _ =>
       }
 
-    override protected final def createElement(text: String, context: PsiElement, child: PsiElement): D =
-      createDeclarationFromText(keyword + " " + text, context, child).asInstanceOf[D]
+    override protected final def createElement(text: String, factory: ScalaPsiFactory): D =
+      factory.createDeclaration(keyword + " " + text).asInstanceOf[D]
 
     override protected final def createConsumer(resultSet: CompletionResultSet, position: PsiElement): org.jetbrains.plugins.scala.lang.completion.aot.UntypedConsumer = new UntypedConsumer(resultSet)
   }
@@ -196,8 +192,8 @@ object ScalaAotCompletionContributor {
         case _ =>
       }
 
-    override protected final def createElement(text: String, context: PsiElement, child: PsiElement): D =
-      createDefinitionWithContext(keyword + " " + text + " = ???", context, child).asInstanceOf[D]
+    override protected final def createElement(text: String, factory: ScalaPsiFactory): D =
+      factory.createDefinition(keyword + " " + text + " = ???").asInstanceOf[D]
 
     override protected final def createConsumer(resultSet: CompletionResultSet, position: PsiElement): Consumer =
       new UntypedConsumer(resultSet)

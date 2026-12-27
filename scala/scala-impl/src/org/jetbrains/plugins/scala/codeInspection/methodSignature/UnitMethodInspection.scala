@@ -7,8 +7,7 @@ import org.jetbrains.plugins.scala.codeInspection.ui.CompilerInspectionOptions
 import org.jetbrains.plugins.scala.codeInspection.{AbstractFixOnPsiElement, ScalaInspectionBundle}
 import org.jetbrains.plugins.scala.extensions.{ObjectExt, PsiElementExt}
 import org.jetbrains.plugins.scala.lang.psi.api.statements.{ScFunction, ScFunctionDeclaration, ScFunctionDefinition}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
-import org.jetbrains.plugins.scala.project.ScalaFeaturesProvider
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.util.IntentionAvailabilityChecker
 
 sealed abstract class UnitMethodInspection extends AbstractMethodSignatureInspection with DumbAware {
@@ -85,10 +84,10 @@ object UnitMethodInspection {
           def addChildNode(element: PsiElement): Unit =
             function.getNode.addChild(element.getNode)
 
-          import ScalaPsiElementFactory.{createColon, createTypeElementFromText, createWhitespace}
-          addChildNode(createColon)
-          addChildNode(createWhitespace)
-          addChildNode(createTypeElementFromText("Unit", ScalaFeaturesProvider.forPsiOrDefault(function)))
+          val factory = ScalaPsiFactory.inFileContext(function)
+          addChildNode(factory.createColon())
+          addChildNode(factory.createWhitespace())
+          addChildNode(factory.createTypeElement("Unit"))
         }
       }
 

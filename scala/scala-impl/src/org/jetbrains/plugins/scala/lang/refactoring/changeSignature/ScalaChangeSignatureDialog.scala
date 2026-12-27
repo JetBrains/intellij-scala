@@ -22,7 +22,7 @@ import org.jetbrains.plugins.scala.extensions.invokeLater
 import org.jetbrains.plugins.scala.icons.Icons
 import org.jetbrains.plugins.scala.lang.psi.api.base.ScPrimaryConstructor
 import org.jetbrains.plugins.scala.lang.psi.api.statements.ScFunction
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.createTypeFromText
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.impl.source.ScalaCodeFragment
 import org.jetbrains.plugins.scala.lang.psi.types._
 import org.jetbrains.plugins.scala.lang.refactoring.ScalaNamesValidator.isIdentifier
@@ -318,7 +318,7 @@ class ScalaChangeSignatureDialog(val method: ScalaMethodDescriptor,
     parameterItems.map(_.typeText.length).maxOption.getOrElse(0)
 
   def getNamesMaxLength: Int = {
-    parameterItems.map(_.parameter.getName.length).maxOption.getOrElse(0)
+    parameterItems.map(_.parameter.name.length).maxOption.getOrElse(0)
   }
 
   def parametersTable: JBTable = Option(myParametersList).map(_.getTable).orNull
@@ -331,7 +331,7 @@ class ScalaChangeSignatureDialog(val method: ScalaMethodDescriptor,
 
   protected def returnType: ScType =
     Option(myReturnTypeCodeFragment).flatMap { fragment =>
-      createTypeFromText(fragment.getText, fragment.getContext, fragment)
+      ScalaPsiFactory.inPlaceOf(fragment).createType(fragment.getText)
     }.getOrElse(api.Any)
 
   protected def splittedItems: Seq[Seq[ScalaParameterTableModelItem]] = {
@@ -570,9 +570,9 @@ class ScalaChangeSignatureDialog(val method: ScalaMethodDescriptor,
     }
 
     protected def nameText(item: ScalaParameterTableModelItem): String = {
-      val maxLength = parameterItems.map(_.parameter.getName.length)
+      val maxLength = parameterItems.map(_.parameter.name.length)
         .maxOption.getOrElse(0)
-      val name = item.parameter.getName
+      val name = item.parameter.name
       name + StringUtil.repeat(" ", maxLength - name.length)
     }
 

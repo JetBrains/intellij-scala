@@ -10,8 +10,7 @@ import org.jetbrains.plugins.scala.lang.psi.api.base.literals.ScStringLiteral
 import org.jetbrains.plugins.scala.lang.psi.api.base.patterns.ScReferencePattern
 import org.jetbrains.plugins.scala.lang.psi.api.expr.ScMethodCall
 import org.jetbrains.plugins.scala.lang.psi.api.statements.ScPatternDefinition
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.createExpressionFromText
-import org.jetbrains.plugins.scala.project.ScalaFeatures
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 
 final class SbtReplaceProjectWithProjectInInspection extends LocalInspectionTool with DumbAware {
   override def buildVisitor(holder: ProblemsHolder, isOnTheFly: Boolean): PsiElementVisitor = PsiElementVisitorSimple(holder) {
@@ -49,7 +48,7 @@ final class SbtReplaceProjectWithProjectInQuickFix(call: ScMethodCall)
                                    (implicit project: Project): Unit = {
     element match {
       case ScMethodCall(_, Seq(_, pathElt)) =>
-        element.replace(createExpressionFromText("project.in(" + pathElt.getText + ")", ScalaFeatures.default))
+        element.replace(ScalaPsiFactory.detached.createExpression(s"project.in(${pathElt.getText})"))
       case _ => // do nothing
     }
   }

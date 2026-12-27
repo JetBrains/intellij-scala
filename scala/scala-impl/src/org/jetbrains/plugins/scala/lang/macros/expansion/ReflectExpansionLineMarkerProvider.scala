@@ -5,8 +5,7 @@ import org.jetbrains.plugins.scala.extensions
 import org.jetbrains.plugins.scala.extensions.inReadAction
 import org.jetbrains.plugins.scala.lang.psi.api.base.{ScAnnotation, ScAnnotationsHolder}
 import org.jetbrains.plugins.scala.lang.psi.api.expr.{ScGenericCall, ScMethodCall}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
-import org.jetbrains.plugins.scala.project.ScalaFeaturesProvider
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.util.MacroExpansion
 
 import java.util.regex.Pattern
@@ -41,11 +40,11 @@ class ReflectExpansionLineMarkerProvider extends MacroExpansionLineMarkerProvide
       case None    =>  //
       case Some(e) =>
         val fixed = ensugarExpansion(expansion.body)
-        val features = ScalaFeaturesProvider.forPsiOrDefault(e)
+        val factory = ScalaPsiFactory.inFileContext(e)
         val psi = if (expansion.tree.startsWith("Block"))
-          ScalaPsiElementFactory.createExpressionFromText(fixed, features)
+          factory.createExpression(fixed)
         else
-          ScalaPsiElementFactory.createBlockExpressionWithoutBracesFromText(fixed, features)
+          factory.createBlockWithoutBraces(fixed)
         reformatCode(psi)
         extensions.inWriteAction(e.replace(psi))
     }

@@ -12,7 +12,7 @@ import org.jetbrains.plugins.scala.codeInsight.ScalaCodeInsightBundle
 import org.jetbrains.plugins.scala.extensions._
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.ScNamedElement
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.{ScClass, ScObject, ScTrait, ScTypeDefinition}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 
 /**
   * Generate toString metod action.
@@ -47,7 +47,7 @@ object ScalaGenerateToStringAction {
         typeName = strippedName(definition)
         methodText = s"""override def toString = s"$typeName$fieldsText""""
 
-        toStringMethod = ScalaPsiElementFactory.createMethodWithContext(methodText, definition, definition.extendsBlock)
+        toStringMethod = ScalaPsiFactory.inPlaceOf(definition.extendsBlock).createMethod(methodText)
       } inWriteAction {
         addMembers(definition, toStringMethod :: Nil, editor.getDocument)
       }

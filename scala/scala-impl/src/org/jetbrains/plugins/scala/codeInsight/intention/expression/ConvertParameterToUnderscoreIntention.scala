@@ -16,8 +16,7 @@ import org.jetbrains.plugins.scala.lang.psi.api.ScalaRecursiveElementVisitor
 import org.jetbrains.plugins.scala.lang.psi.api.base.ScOptionalBracesOwner
 import org.jetbrains.plugins.scala.lang.psi.api.expr._
 import org.jetbrains.plugins.scala.lang.psi.api.statements.params.ScParameter
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.{createExpressionFromText, createNewLine}
-import org.jetbrains.plugins.scala.project.ScalaFeaturesProvider
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 
 import scala.annotation.tailrec
 import scala.collection.mutable
@@ -46,7 +45,7 @@ final class ConvertParameterToUnderscoreIntention extends PsiElementBaseIntentio
             val added = expr.getParent match {
               case parent: ScOptionalBracesOwner if !expr.startsFromNewLine() && parent.isEnclosedByColon =>
                 parent.addAfter(newExpr, expr).tap { _ =>
-                  expr.replace(createNewLine()(using project))
+                  expr.replace(ScalaPsiFactory.detached(using project).createNewLine())
                 }
               case _ => expr.replace(newExpr)
             }
@@ -123,7 +122,7 @@ object ConvertParameterToUnderscoreIntention {
           buf.replace(offset, offset + p.name.length, newParam)
         }
 
-        val newExpr = createExpressionFromText(buf.toString, ScalaFeaturesProvider.forPsiOrDefault(expr))(using expr.getManager)
+        val newExpr = ScalaPsiFactory.inFileContext(expr).createExpression(buf.toString)
         if (isValidExpr(newExpr, expr.parameters.length))
           Right(newExpr)
         else

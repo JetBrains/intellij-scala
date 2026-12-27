@@ -9,7 +9,7 @@ import org.jetbrains.plugins.scala.ScalaBundle
 import org.jetbrains.plugins.scala.codeInspection.{AbstractFixOnTwoPsiElements, ScalaInspectionBundle}
 import org.jetbrains.plugins.scala.extensions.PsiElementExt
 import org.jetbrains.plugins.scala.lang.psi.api.ScalaElementVisitor
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory._
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.scaladoc.lexer.ScalaDocTokenType
 import org.jetbrains.plugins.scala.lang.scaladoc.psi.api.ScDocSyntaxElement
 
@@ -80,7 +80,7 @@ final class ScalaDocHeaderBalanceQuickFix(opening: PsiElement, closing: PsiEleme
   override protected def doApplyFix(openTag: PsiElement, closeTag: PsiElement)
                                    (implicit project: Project): Unit = {
     if (ScalaDocUnbalancedHeaderInspection.isApplicable(openTag, closeTag)) {
-      val newCloseTag = createScalaDocHeaderElement(openTag.getText.length())
+      val newCloseTag = ScalaPsiFactory.detached.createScalaDocHeaderElement(openTag.getText.length())
       closeTag.replace(newCloseTag)
     }
   }
@@ -93,8 +93,8 @@ final class ScalaDocMoveTextToNewLineQuickFix(startElement: PsiElement, endEleme
 
   override protected def doApplyFix(first: PsiElement, second: PsiElement)(implicit project: Project): Unit = {
     val parent = first.getParent
-    parent.addBefore(createScalaDocWhiteSpaceWithNewLine, first)
-    val addedAst = parent.addBefore(createScalaDocLeadingAsterisk, first)
+    parent.addBefore(ScalaPsiFactory.detached.createScalaDocWhiteSpaceWithNewLine(), first)
+    val addedAst = parent.addBefore(ScalaPsiFactory.detached.createScalaDocLeadingAsterisk(), first)
 
     CodeStyleManager.getInstance(project)
       .reformatText(parent.getContainingFile, addedAst.startOffset, first.endOffset)

@@ -19,7 +19,7 @@ import org.jetbrains.plugins.scala.lang.psi.api.base.types._
 import org.jetbrains.plugins.scala.lang.psi.api.statements.{ScTypeAlias, ScTypeAliasDefinition}
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.templates.{ScExtendsBlock, ScTemplateBody}
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.{ScObject, ScTypeDefinition}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.types.{Context, TypePresentationContext}
 import org.jetbrains.plugins.scala.lang.refactoring.ScTypePresentationExt
 import org.jetbrains.plugins.scala.lang.refactoring.introduceVariable.OccurrenceData.ReplaceOptions
@@ -181,8 +181,7 @@ trait IntroduceTypeAlias {
 
       val mtext = typeElement.calcType.canonicalCodeText(parent)
 
-      val definition = ScalaPsiElementFactory
-        .createTypeAliasDefinitionFromText(s"type $typeName = $mtext", typeElement.getContext, typeElement)
+      val definition = ScalaPsiFactory.inPlaceOf(typeElement).createTypeAliasDefinition(s"type $typeName = $mtext")
 
       val resultTypeAlias = ScalaPsiUtil.addTypeAliasBefore(definition, parent, getAhchor(parent, typeElement))
       ScalaPsiUtil.adjustTypes(resultTypeAlias, useTypeAliases = false)
@@ -254,7 +253,7 @@ trait IntroduceTypeAlias {
       implicit val tpc: TypePresentationContext = TypePresentationContext(typeElement)
       implicit val context: Context = Context(typeElement)
 
-      val replacement = ScalaPsiElementFactory.createTypeElementFromText(inName, typeElement.getContext, typeElement)
+      val replacement = ScalaPsiFactory.inPlaceOf(typeElement).createTypeElement(inName)
       //remove parethesis around typeElement
       if (typeElement.getParent.is[ScParenthesisedTypeElement]) {
         typeElement.getNextSibling.delete()

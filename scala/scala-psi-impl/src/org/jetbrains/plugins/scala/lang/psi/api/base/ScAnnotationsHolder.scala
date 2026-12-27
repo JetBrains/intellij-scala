@@ -9,12 +9,11 @@ import org.jetbrains.plugins.scala.lang.psi.adapters.PsiAnnotatedAdapter
 import org.jetbrains.plugins.scala.lang.psi.api.ScalaPsiElement
 import org.jetbrains.plugins.scala.lang.psi.api.base.types.{ScParameterizedTypeElement, ScSimpleTypeElement, ScTypeElement}
 import org.jetbrains.plugins.scala.lang.psi.api.statements.ScTypeAliasDefinition
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.{createAnAnnotation, createNewLine}
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.types.api.ParameterizedType
 import org.jetbrains.plugins.scala.lang.psi.types.api.designator.{ScDesignatorType, ScProjectionType}
 import org.jetbrains.plugins.scala.lang.psi.types.result._
 import org.jetbrains.plugins.scala.lang.psi.types.{AliasType, ScType}
-import org.jetbrains.plugins.scala.project.ScalaFeaturesProvider
 
 import scala.annotation.tailrec
 
@@ -58,8 +57,8 @@ trait ScAnnotationsHolder extends ScalaPsiElement with PsiAnnotatedAdapter {
   def addAnnotation(qualifiedName: String, addNewLine: Boolean): ScAnnotation = {
     val container = findChild[ScAnnotations].get
 
-    val added = container.add(createAnAnnotation(qualifiedName, ScalaFeaturesProvider.forPsiOrDefault(container)))
-    if (addNewLine) container.add(createNewLine())
+    val added = container.add(ScalaPsiFactory.inFileContext(container).createAnnotation(qualifiedName))
+    if (addNewLine) container.add(ScalaPsiFactory.detached.createNewLine())
 
     ScalaPsiUtil.adjustTypes(added)
     added.asInstanceOf[ScAnnotation]

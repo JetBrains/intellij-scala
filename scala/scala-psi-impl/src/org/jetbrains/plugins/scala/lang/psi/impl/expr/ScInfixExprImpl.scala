@@ -3,6 +3,7 @@ package org.jetbrains.plugins.scala.lang.psi.impl.expr
 import com.intellij.lang.ASTNode
 import org.jetbrains.plugins.scala.extensions._
 import org.jetbrains.plugins.scala.lang.psi.api.expr._
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.impl.base.{ScStringLiteralImpl, literals}
 import org.jetbrains.plugins.scala.lang.psi.impl.toplevel.synthetic.ScSyntheticFunction
 import org.jetbrains.plugins.scala.lang.psi.types._
@@ -28,13 +29,11 @@ class ScInfixExprImpl(node: ASTNode) extends MethodInvocationImpl(node) with ScI
   protected override def innerType(expectedType: Option[ScType]): TypeResult = {
     val ScInfixExpr(ElementText(baseText), operation, ElementText(argumentText)) = this: @unchecked
 
-    import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.createExpressionWithContextFromText
     operation.bind().collect {
       //this is assignment statement: x += 1 equals to x = x + 1
       case ScalaResolveResult(element, _) if element.name + "=" == operation.refName =>
         // the desugared assignment stands for this expression, so its expected type is the same
-        createExpressionWithContextFromText(s"$baseText = $baseText ${element.name} $argumentText",
-          getContext, this).`type`(expectedType)
+        ScalaPsiFactory.inPlaceOf(this).createExpression(s"$baseText = $baseText ${element.name} $argumentText").`type`(expectedType)
       case ScalaResolveResult(synth: ScSyntheticFunction, _) =>
         @tailrec
         def foldConstTypes(left: Option[ScType], right: Option[ScType]): TypeResult = (left, right) match {

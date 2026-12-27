@@ -8,7 +8,7 @@ import com.intellij.psi.{PsiElement, PsiElementVisitor, PsiMethod}
 import org.jetbrains.plugins.scala.codeInspection.{AbstractFixOnTwoPsiElements, PsiElementVisitorSimple, ScalaInspectionBundle, conformsToTypeFromClass}
 import org.jetbrains.plugins.scala.extensions._
 import org.jetbrains.plugins.scala.lang.psi.api.expr.{ScExpression, ScPostfixExpr, ScReferenceExpression, ScUnderscoreSection}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.impl.toplevel.synthetic.ScSyntheticFunction
 import org.jetbrains.plugins.scala.lang.psi.types.{Context, ScTypeExt, TypePresentationContext}
 
@@ -64,7 +64,7 @@ class ScalaRedundantConversionInspection extends LocalInspectionTool {
                                      (implicit project: Project): Unit = {
       scExpr match {
         case under: ScUnderscoreSection if under.overExpr.contains(elem) =>
-          elem.replace(ScalaPsiElementFactory.createIdentifier("identity").getPsi)
+          elem.replace(ScalaPsiFactory.detached.createIdentifier("identity").getPsi)
         case _ =>
           elem.replace(scExpr)
       }

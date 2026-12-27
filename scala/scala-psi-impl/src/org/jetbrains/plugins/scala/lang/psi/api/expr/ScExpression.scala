@@ -15,7 +15,7 @@ import org.jetbrains.plugins.scala.lang.psi.api.expr.ExpectedTypes.ParameterType
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.imports.usages.ImportUsed
 import org.jetbrains.plugins.scala.lang.psi.api.{ImplicitArgumentsOwner, InferUtil, ScalaPsiElement, ScalaRecursiveElementVisitor}
 import org.jetbrains.plugins.scala.lang.psi.impl.expr.ExpectedTypePropagation
-import org.jetbrains.plugins.scala.lang.psi.impl.{CompilerType, ScalaPsiElementFactory}
+import org.jetbrains.plugins.scala.lang.psi.impl.{CompilerType, ScalaPsiFactory}
 import org.jetbrains.plugins.scala.lang.psi.implicits.ScImplicitlyConvertible
 import org.jetbrains.plugins.scala.lang.psi.light.LightContextFunctionParameter
 import org.jetbrains.plugins.scala.lang.psi.types._
@@ -26,7 +26,7 @@ import org.jetbrains.plugins.scala.lang.psi.types.result._
 import org.jetbrains.plugins.scala.lang.psi.{ElementScope, ScalaPsiBundle, ScalaPsiUtil}
 import org.jetbrains.plugins.scala.lang.resolve.ScalaResolveResult
 import org.jetbrains.plugins.scala.project.ScalaLanguageLevel.{Scala_2_11, Scala_2_13}
-import org.jetbrains.plugins.scala.project.{ProjectPsiElementExt, ScalaFeaturesProvider}
+import org.jetbrains.plugins.scala.project.ProjectPsiElementExt
 import org.jetbrains.plugins.scala.settings.ScalaProjectSettings
 import org.jetbrains.plugins.scala.util.SAMUtil
 
@@ -100,7 +100,7 @@ trait ScExpression extends ScBlockStatement
 
     val newExpr: PsiElement =
       if (ScalaPsiUtil.needParentheses(this, expr))
-        ScalaPsiElementFactory.createExpressionFromText(expr.getText.parenthesize(), ScalaFeaturesProvider.forPsiOrDefault(expr))
+        ScalaPsiFactory.inFileContext(expr).createExpression(expr.getText.parenthesize())
       else
         expr.copy
 
@@ -429,7 +429,7 @@ object ScExpression {
       }
 
     private def scTypeFrom(typeText: String, context: ScExpression): Either[String, ScType] = {
-      val typeElement = ScalaPsiElementFactory.createTypeElementFromText(typeText, context, null)
+      val typeElement = ScalaPsiFactory.inContext(context).createTypeElement(typeText)
 
       typeElement.elements.filterByType[PsiErrorElement].toSeq match {
         case Seq() => typeElement.elements.filterByType[ScReference].filter(_.resolve() == null).toSeq match {

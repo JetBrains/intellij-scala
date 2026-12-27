@@ -21,7 +21,7 @@ import org.jetbrains.plugins.scala.compiler.actions.internal.compilertrees.ui.tr
 import org.jetbrains.plugins.scala.compiler.actions.internal.compilertrees.{CompilerTreesCollectionListener, PhaseWithTreeText}
 import org.jetbrains.plugins.scala.extensions.inWriteAction
 import org.jetbrains.plugins.scala.lang.psi.api.ScFile
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.project.ModuleExt
 
 import java.awt.event.ActionEvent
@@ -299,7 +299,7 @@ final class CompilerTreesDialog(
     val document = EditorFactory.getInstance.createDocument(documentText)
 
     val scalaFeatures = myModule.features
-    val scalaFile = ScalaPsiElementFactory.createScalaFileFromText(documentText, scalaFeatures)(using myProject)
+    val scalaFile = ScalaPsiFactory.detached(scalaFeatures)(using myProject).createFile(documentText.trim)
     val virtualFile = ScFile.VirtualFile.unapply(scalaFile).get
 
     val editor = EditorFactory.getInstance.createEditor(

@@ -10,9 +10,8 @@ import org.jetbrains.plugins.scala.extensions.PsiElementExt
 import org.jetbrains.plugins.scala.externalLibraries.kindProjector.inspections.KindProjectorUseCorrectLambdaKeywordInspection._
 import org.jetbrains.plugins.scala.lang.formatting.settings.ScalaCodeStyleSettings
 import org.jetbrains.plugins.scala.lang.psi.api.base.types.{ScParameterizedTypeElement, ScSimpleTypeElement}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.createTypeElementFromText
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.project.ProjectPsiElementExt
-import org.jetbrains.plugins.scala.project.ScalaFeaturesProvider
 
 class KindProjectorUseCorrectLambdaKeywordInspection extends LocalInspectionTool {
 
@@ -45,7 +44,7 @@ final class KindProjectorUseCorrectLambdaKeywordQuickFix(e: PsiElement, @SafeFie
 
   override protected def doApplyFix(elem: PsiElement)
                                    (implicit project: Project): Unit = {
-    elem.replace(createTypeElementFromText(replacement, ScalaFeaturesProvider.forPsiOrDefault(elem)))
+    elem.replace(ScalaPsiFactory.inFileContext(elem).createTypeElement(replacement))
   }
 }
 

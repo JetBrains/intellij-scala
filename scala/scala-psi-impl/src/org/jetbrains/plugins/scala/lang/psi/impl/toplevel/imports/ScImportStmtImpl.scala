@@ -19,7 +19,7 @@ import org.jetbrains.plugins.scala.lang.psi.api.toplevel.imports.usages._
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.{ScGiven, ScObject, ScTemplateDefinition, ScTypeDefinition}
 import org.jetbrains.plugins.scala.lang.psi.api.{ScFile, ScalaFile}
 import org.jetbrains.plugins.scala.lang.psi.impl.base.types.ScSimpleTypeElementImpl
-import org.jetbrains.plugins.scala.lang.psi.impl.{ScalaPsiElementFactory, ScalaStubBasedElementImpl}
+import org.jetbrains.plugins.scala.lang.psi.impl.{ScalaPsiFactory, ScalaStubBasedElementImpl}
 import org.jetbrains.plugins.scala.lang.psi.stubs.elements.{ScExportStmtElementType, ScImportOrExportStmtElementType, ScImportStmtElementType}
 import org.jetbrains.plugins.scala.lang.psi.stubs.{ScExportStmtStub, ScImportOrExportStmtStub, ScImportStmtStub}
 import org.jetbrains.plugins.scala.lang.psi.types.api.designator.ScDesignatorType
@@ -119,7 +119,7 @@ object ScImportOrExportImpl {
       case Some(element) => element
       // `import foo as bar` in Scala 3
       case _ if isScala3 && importExpr.selectors.exists(_.isScala3StyleAliasImport) =>
-        ScalaPsiElementFactory.createReferenceFromText("_root_")(using project)
+        ScalaPsiFactory.detached(using project).createStableReference("_root_", escapeKeywords = true)
       case _ =>
         return true
     }
@@ -145,7 +145,7 @@ object ScImportOrExportImpl {
         case Some(element) => element
         // `import foo as bar` in Scala 3
         case _ if isScala3 && importExpr.selectors.exists(_.isScala3StyleAliasImport) =>
-          ScalaPsiElementFactory.createReferenceFromText("_root_")(using project)
+          ScalaPsiFactory.detached(using project).createStableReference("_root_", escapeKeywords = true)
         case _ =>
           return true
       }

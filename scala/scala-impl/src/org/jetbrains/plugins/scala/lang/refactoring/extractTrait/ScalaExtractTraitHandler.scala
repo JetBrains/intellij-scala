@@ -10,6 +10,7 @@ import com.intellij.util.containers.MultiMap
 import org.jetbrains.annotations.TestOnly
 import org.jetbrains.plugins.scala.ScalaBundle
 import org.jetbrains.plugins.scala.extensions._
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.{ScalaPsiUtil, TypeAdjuster}
 import org.jetbrains.plugins.scala.lang.psi.api.ScalaRecursiveElementVisitor
 import org.jetbrains.plugins.scala.lang.psi.api.base.ScReference
@@ -17,7 +18,6 @@ import org.jetbrains.plugins.scala.lang.psi.api.expr.{ScExpression, ScNewTemplat
 import org.jetbrains.plugins.scala.lang.psi.api.statements.params.ScTypeParam
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.templates.ScTemplateBody
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef._
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory._
 import org.jetbrains.plugins.scala.lang.psi.types.{Context, ScTypeExt, ScalaType, TypePresentationContext}
 import org.jetbrains.plugins.scala.lang.refactoring.ScalaRefactoringActionHandler
 import org.jetbrains.plugins.scala.lang.refactoring.memberPullUp.ScalaPullUpProcessor
@@ -79,7 +79,7 @@ class ScalaExtractTraitHandler extends ScalaRefactoringActionHandler {
 
     inWriteCommandAction {
       val traitText = "trait ExtractedTrait {\n\n}"
-      val newTrt = createTemplateDefinitionFromText(traitText, clazz.getContext, clazz)
+      val newTrt = ScalaPsiFactory.inPlaceOf(clazz).createTemplateDefinition(traitText)
       val newTrtAdded = clazz match {
         case anon: ScNewTemplateDefinition =>
           val tBody = PsiTreeUtil.getParentOfType(anon, classOf[ScTemplateBody], true)
@@ -136,7 +136,7 @@ class ScalaExtractTraitHandler extends ScalaRefactoringActionHandler {
       case None =>
       case Some(selfTpe) =>
         val traitText = s"trait ${trt.name} {\n$selfTpe\n}"
-        val dummyTrait = createTemplateDefinitionFromText(traitText, trt.getParent, trt)
+        val dummyTrait = ScalaPsiFactory.inPlaceOf(trt).createTemplateDefinition(traitText)
         val selfTypeElem = dummyTrait.extendsBlock.selfTypeElement.get
         val extendsBlock = trt.extendsBlock
 
@@ -144,14 +144,14 @@ class ScalaExtractTraitHandler extends ScalaRefactoringActionHandler {
 
         val lBrace = templateBody.getFirstChild
         val ste = templateBody.addAfter(selfTypeElem, lBrace)
-        templateBody.addAfter(createNewLine(), lBrace)
+        templateBody.addAfter(ScalaPsiFactory.detached.createNewLine(), lBrace)
         typeAdjuster.markToAdjust(ste)
     }
   }
 
   private def addTypeParameters(trt: ScTrait, typeParamsText: String): Unit = {
     if (typeParamsText == null || typeParamsText.isEmpty) return
-    val clause = createTypeParameterClauseFromTextWithContext(typeParamsText, trt, trt.nameId)
+    val clause = ScalaPsiFactory.inPlaceOf(trt.nameId).createTypeParameterClause(typeParamsText)
     trt.addAfter(clause, trt.nameId)
   }
 

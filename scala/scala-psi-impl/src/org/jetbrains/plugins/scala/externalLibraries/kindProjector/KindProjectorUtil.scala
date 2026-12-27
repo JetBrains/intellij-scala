@@ -8,7 +8,7 @@ import org.jetbrains.plugins.scala.lang.psi.api.base.types._
 import org.jetbrains.plugins.scala.lang.psi.api.statements.ScFunction
 import org.jetbrains.plugins.scala.lang.psi.api.statements.params.ScTypeParam
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.ScTypeDefinition
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.impl.toplevel.synthetic.ScSyntheticClass
 import org.jetbrains.plugins.scala.lang.psi.types.api.Any
 import org.jetbrains.plugins.scala.lang.psi.types.{ScParameterizedType, ScType, ScTypeExt, ScalaType}
@@ -104,7 +104,7 @@ object KindProjectorUtil {
          |}
        """.stripMargin
 
-    ScalaPsiElementFactory.createScalaFileFromText(text, ScalaFeatures.default)(using ctx).getFirstChild
+    ScalaPsiFactory.detached(using ctx).createFile(text.trim).getFirstChild
   }
 
   /**
@@ -183,7 +183,7 @@ object KindProjectorUtil {
                |}
          """.stripMargin
 
-          ScalaPsiElementFactory.createTypeDefinitionWithContext(text, tdef, null)
+          ScalaPsiFactory.inContext(tdef).createTypeDefinition(text)
         }
       }
 

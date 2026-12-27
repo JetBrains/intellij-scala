@@ -2,7 +2,7 @@ package org.jetbrains.plugins.scala.codeInspection.collections
 
 import org.jetbrains.plugins.scala.codeInspection.ScalaInspectionBundle
 import org.jetbrains.plugins.scala.lang.psi.api.expr.{ScExpression, ScMethodCall, ScReferenceExpression}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.types.{Context, ScTypeExt}
 import org.jetbrains.plugins.scala.lang.psi.types.result._
 
@@ -31,7 +31,7 @@ object ExistsEquals extends SimplificationType {
     if (qual == null) return false
 
     val exprText = s"(${qual.getText}).contains(${arg.getText})"
-    ScalaPsiElementFactory.createExpressionWithContextFromText(exprText, qual.getContext, qual) match {
+    ScalaPsiFactory.inPlaceOf(qual).createExpression(exprText) match {
       case ScMethodCall(ref: ScReferenceExpression, Seq(a)) =>
         ref.resolve() != null &&
           a.expectedType(fromUnderscore = false).exists(a.`type`().getOrNothing.conforms(_))

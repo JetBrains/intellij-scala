@@ -14,7 +14,7 @@ import org.jetbrains.plugins.scala.lang.psi.api.base.literals.ScStringLiteral
 import org.jetbrains.plugins.scala.lang.psi.api.base.patterns.ScInterpolationPattern
 import org.jetbrains.plugins.scala.lang.psi.api.base.{ScInterpolated, ScInterpolatedStringLiteral, ScLiteral}
 import org.jetbrains.plugins.scala.lang.psi.api.expr.{ScExpression, ScReferenceExpression}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.createExpressionWithContextFromText
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.scaladoc.psi.api.ScPsiDocToken
 
 import scala.collection.mutable.ListBuffer
@@ -46,7 +46,7 @@ private final class InterpolatedStringReferenceProvider extends PsiReferenceProv
     case _: ScInterpolatedStringLiteral => EMPTY_ARRAY
     case literal: ScStringLiteral if literal.hasValidClosingQuotes && literal.textContains('$') => // TODO remove this hack
       try {
-        createExpressionWithContextFromText("s" + literal.getText, literal.getContext) match {
+        ScalaPsiFactory.inContext(literal.getContext).createElement[ScInterpolatedStringLiteral]("s" + literal.getText) match {
           case interpolated: ScInterpolatedStringLiteral =>
             for {
               child <- interpolated.getInjections.toArray

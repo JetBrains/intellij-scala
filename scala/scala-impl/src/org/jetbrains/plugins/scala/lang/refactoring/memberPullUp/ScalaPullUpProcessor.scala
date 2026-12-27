@@ -15,11 +15,11 @@ import org.jetbrains.plugins.scala.lang.psi.api.base.patterns.ScBindingPattern
 import org.jetbrains.plugins.scala.lang.psi.api.base.types.{ScSimpleTypeElement, ScTypeElementExt}
 import org.jetbrains.plugins.scala.lang.psi.api.statements._
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.{ScMember, ScTemplateDefinition}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory._
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.refactoring.extractTrait.ScalaExtractMemberInfo
 import org.jetbrains.plugins.scala.lang.refactoring.util.ScalaChangeContextUtil
 import org.jetbrains.plugins.scala.lang.refactoring.{Associations, ScTypePresentationExt}
-import org.jetbrains.plugins.scala.project.{ProjectContext, ScalaFeaturesProvider}
+import org.jetbrains.plugins.scala.project.ProjectContext
 
 import scala.collection.mutable
 
@@ -58,12 +58,12 @@ final class ScalaPullUpProcessor(project: Project,
       } {
         handleOldMember(info)
 
-        templateBody.addBefore(createNewLine(), anchor)
+        templateBody.addBefore(ScalaPsiFactory.detached.createNewLine(), anchor)
         val added = templateBody.addBefore(memberCopy, anchor).asInstanceOf[ScMember]
         if (info.isToAbstract) typeAdjuster.markToAdjust(added)
         else movedDefinitions += added
       }
-      templateBody.addBefore(createNewLine(), anchor)
+      templateBody.addBefore(ScalaPsiFactory.detached.createNewLine(), anchor)
 
       for {
         definition <- movedDefinitions
@@ -99,7 +99,7 @@ final class ScalaPullUpProcessor(project: Project,
         val member = decl.copy().asInstanceOf[ScMember]
         Seq(member)
       case ScalaExtractMemberInfo(m, true) =>
-        declarationsText(m).map(createDeclarationFromText(_, m.getParent, m).asInstanceOf[ScMember])
+        declarationsText(m).map(ScalaPsiFactory.inPlaceOf(m).createDeclaration(_).asInstanceOf[ScMember])
       case ScalaExtractMemberInfo(m, false) if m.hasModifierProperty("override") =>
         val copy = m.copy().asInstanceOf[ScMember]
         copy.setModifierProperty("override", value = false)
@@ -134,7 +134,7 @@ final class ScalaPullUpProcessor(project: Project,
         copy.accept(new ScalaRecursiveElementVisitor() {
           override def visitSimpleTypeElement(te: ScSimpleTypeElement): Unit = {
             val tpe = te.calcType
-            te.replace(createTypeElementFromText(tpe.canonicalCodeText(te), ScalaFeaturesProvider.forPsiOrDefault(te))(using te))
+            te.replace(ScalaPsiFactory.inFileContext(te).createTypeElement(tpe.canonicalCodeText(te)))
           }
         })
         Seq(copy.getText)

@@ -12,8 +12,8 @@ import org.jetbrains.plugins.scala.extensions._
 import org.jetbrains.plugins.scala.lang.lexer.ScalaTokenTypes
 import org.jetbrains.plugins.scala.lang.parser.ScalaElementType
 import org.jetbrains.plugins.scala.lang.psi.api.base.patterns.{ScNamingPattern, ScPattern, ScSeqWildcardPattern}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
-import org.jetbrains.plugins.scala.project.{ProjectPsiElementExt, ScalaFeaturesProvider}
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
+import org.jetbrains.plugins.scala.project.ProjectPsiElementExt
 
 object ScPatternTypeUnawareAnnotator extends ElementAnnotator[ScPattern] with DumbAware {
 
@@ -76,7 +76,7 @@ object ScPatternTypeUnawareAnnotator extends ElementAnnotator[ScPattern] with Du
 
     override def invoke(project: Project, editor: Editor, file: PsiFile): Unit = {
       if (!binder.isValid) return
-      val pattern = ScalaPsiElementFactory.createPatternFromText(s"List(_ @ _*)", ScalaFeaturesProvider.forPsiOrDefault(binder))(using project)
+      val pattern = ScalaPsiFactory.inFileContext(binder).createPattern(s"List(_ @ _*)")
       val newBinder = pattern.elements.find(_.elementType == ScalaTokenTypes.tAT)
       newBinder.foreach(binder.replace)
     }
@@ -96,7 +96,7 @@ object ScPatternTypeUnawareAnnotator extends ElementAnnotator[ScPattern] with Du
 
     override def invoke(project: Project, editor: Editor, file: PsiFile): Unit = {
       if (!namingPattern.isValid) return
-      val pattern = ScalaPsiElementFactory.createPatternFromText(s"List(${namingPattern.name}*)", ScalaFeaturesProvider.forPsiOrDefault(namingPattern))(using project)
+      val pattern = ScalaPsiFactory.inFileContext(namingPattern).createPattern(s"List(${namingPattern.name}*)")
       val newPattern = pattern.elements.find(_.elementType == ScalaElementType.SEQ_WILDCARD_PATTERN)
       newPattern.foreach(namingPattern.replace)
     }
@@ -116,7 +116,7 @@ object ScPatternTypeUnawareAnnotator extends ElementAnnotator[ScPattern] with Du
 
     override def invoke(project: Project, editor: Editor, file: PsiFile): Unit = {
       if (!varargShort.isValid) return
-      val pattern = ScalaPsiElementFactory.createPatternFromText(s"List(_: _*)")(project)
+      val pattern = ScalaPsiFactory.createPatternFromText(s"List(_: _*)")(project)
       val varargsFull = pattern.elements.findByType[ScNamingPattern]
       varargsFull.foreach(varargShort.replace)
     }

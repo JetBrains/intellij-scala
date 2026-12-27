@@ -3,7 +3,7 @@ package org.jetbrains.plugins.scala.codeInspection.collections
 import org.jetbrains.plugins.scala.codeInspection.ScalaInspectionBundle
 import org.jetbrains.plugins.scala.extensions.BooleanExt
 import org.jetbrains.plugins.scala.lang.psi.api.expr.ScExpression
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.types.{Context, ScTypeExt}
 
 import scala.collection.immutable.ArraySeq
@@ -30,7 +30,7 @@ object MapFlatten extends SimplificationType {
   private def sameType(expr: ScExpression, text: String): Boolean = {
     implicit val context: Context = Context(expr)
 
-    val newExpr = ScalaPsiElementFactory.createExpressionWithContextFromText(text, expr.getContext, expr)
+    val newExpr = ScalaPsiFactory.inPlaceOf(expr).createExpression(text)
     expr.`type`().exists { oldType =>
       newExpr.`type`().exists { newType =>
         oldType.equiv(newType)

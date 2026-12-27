@@ -19,9 +19,9 @@ import org.jetbrains.plugins.scala.lang.psi.api.toplevel.ScTypedDefinition
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.templates.ScExtendsBlock
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.{ScClass, ScEnum, ScObject, ScTemplateDefinition, ScTrait}
 import org.jetbrains.plugins.scala.lang.psi.api.{ScFile, ScalaRecursiveElementVisitor}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.createElementFromText
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.refactoring.extractMethod.ScalaVariableData
-import org.jetbrains.plugins.scala.project.{ProjectContext, ScalaFeaturesProvider}
+import org.jetbrains.plugins.scala.project.ProjectContext
 
 /**
  * @note original implementation was inspired by [[com.intellij.refactoring.anonymousToInner.AnonymousToInnerHandler]]
@@ -95,7 +95,7 @@ object ScalaAnonymousToInnerHandler {
     val args = variables.map(_.variable.getName).mkString(", ")
     val text = s"""new $name($args)""".stripMargin
 
-    createElementFromText[ScNewTemplateDefinition](text, ScalaFeaturesProvider.forPsiOrDefault(newTemplate))
+    ScalaPsiFactory.inFileContext(newTemplate).createElement[ScNewTemplateDefinition](text)
   }
 
   private def collectUsedVariables(anonClass: ScExtendsBlock): Seq[ScalaVariableData] = {
@@ -146,7 +146,7 @@ object ScalaAnonymousToInnerHandler {
     val parameters = variables.map(v => s"${v.name}: ${v.`type`.getPresentableText}").mkString(", ")
     val text = s"private class $name($parameters) extends ${anonClass.getText}"
 
-    val newClass = createElementFromText[ScClass](text, ScalaFeaturesProvider.forPsiOrDefault(anonClass))
+    val newClass = ScalaPsiFactory.inFileContext(anonClass).createElement[ScClass](text)
 
     val parameterOldNameToNewName = variables.map(v => v.variable.getName -> v.name).toMap
     newClass.accept(new ScalaRecursiveElementVisitor() {

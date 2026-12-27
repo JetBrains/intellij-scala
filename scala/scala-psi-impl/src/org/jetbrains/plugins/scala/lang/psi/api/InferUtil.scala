@@ -11,7 +11,7 @@ import org.jetbrains.plugins.scala.lang.psi.api.statements.params.{ScParameter, 
 import org.jetbrains.plugins.scala.lang.psi.api.statements.{ScExtension, ScFunction, ScFunctionExt, ScSignatureClause}
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.ScNamedElement
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.ScObject
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.implicits.ImplicitCollector.ImplicitState
 import org.jetbrains.plugins.scala.lang.psi.implicits.{DivergenceChecker, ImplicitCollector}
 import org.jetbrains.plugins.scala.lang.psi.light.LightContextFunctionParameter
@@ -559,10 +559,7 @@ object InferUtil {
                 AmbiguousImplicitParameters(results)
 
             val psiParam = param.paramInCode.getOrElse(
-              ScalaPsiElementFactory.createParameterFromText(
-                param.name + " : Int",
-                ScalaFeaturesProvider.forPsiOrDefault(place)
-              )
+              ScalaPsiFactory.inFileContext(place).createParameter(param.name + " : Int")
             )
 
             new ScalaResolveResult(
@@ -794,11 +791,7 @@ object InferUtil {
                 }
 
                 import literals.ScNullLiteral
-                val nullLiteral = ScalaPsiElementFactory.createExpressionWithContextFromText(
-                  "null",
-                  expr.getContext,
-                  expr
-                ).asInstanceOf[ScNullLiteral]
+                val nullLiteral = ScalaPsiFactory.inPlaceOf(expr).createExpression("null").asInstanceOf[ScNullLiteral]
                 ScNullLiteral(nullLiteral) = result
 
                 val updatedResultType = nullLiteral.getTypeAfterImplicitConversion(expectedOption = Some(expectedRet))

@@ -453,7 +453,7 @@ abstract class ConstructorInvocationAnnotatorTestBase extends AnnotatorSimpleTes
   }
 
   protected def messages(@Language(value = "Scala", prefix = Header) code: String): List[Message] = {
-    val file: ScalaFile = (Header + code).parseWithEventSystem
+    val file: ScalaFile = inWriteAction((Header + code).parseWithEventSystem)
 
     implicit val mock: AnnotatorHolderMock = new AnnotatorHolderMock(file)
 

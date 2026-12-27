@@ -13,7 +13,7 @@ import org.jetbrains.plugins.scala.codeInsight.ScalaCodeInsightBundle
 import org.jetbrains.plugins.scala.extensions._
 import org.jetbrains.plugins.scala.lang.psi.ScalaPsiUtil
 import org.jetbrains.plugins.scala.lang.psi.api.expr._
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.createElementFromText
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.project.{ProjectContext, ScalaFeatures, ScalaFeaturesProvider}
 
 import scala.collection.mutable
@@ -59,7 +59,8 @@ final class MergeElseIfIntention extends PsiElementBaseIntentionAction with Dumb
 
     implicit val ctx: ProjectContext = element.getManager
     implicit val features: ScalaFeatures = ScalaFeaturesProvider.forPsiOrDefault(element)
-    val newIfStmt = ScalaPsiUtil.convertIfToBracelessIfNeeded(createElementFromText[ScIf](expr.toString(), features), recursive = true)
+    val factory = ScalaPsiFactory.inFileContext(element)
+    val newIfStmt = ScalaPsiUtil.convertIfToBracelessIfNeeded(factory.createElement[ScIf](expr.toString()), recursive = true)
     val newElseOffset = ifStmt.getTextOffset + newIfStmt.elseKeyword.get.getStartOffsetInParent
 
     IntentionPreviewUtils.write { () =>

@@ -13,7 +13,7 @@ import org.jetbrains.plugins.scala.codeInsight.ScalaCodeInsightBundle
 import org.jetbrains.plugins.scala.extensions._
 import org.jetbrains.plugins.scala.lang.psi.ScalaPsiUtil
 import org.jetbrains.plugins.scala.lang.psi.api.expr.{ScExpression, ScIf, ScInfixExpr, ScParenthesisedExpr}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.createElementFromText
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.project.{ScalaFeatures, ScalaFeaturesProvider}
 
 final class SplitIfIntention extends PsiElementBaseIntentionAction with DumbAware {
@@ -51,8 +51,9 @@ final class SplitIfIntention extends PsiElementBaseIntentionAction with DumbAwar
 
     import ifStmt.projectContext
     implicit val features: ScalaFeatures = ScalaFeaturesProvider.forPsiOrDefault(element)
+    val factory = ScalaPsiFactory.inFileContext(element)
     val start = ifStmt.getTextRange.getStartOffset
-    val newIfStmt = ScalaPsiUtil.convertIfToBracelessIfNeeded(createElementFromText[ScIf](prefix + suffix, features), recursive = true)
+    val newIfStmt = ScalaPsiUtil.convertIfToBracelessIfNeeded(factory.createElement[ScIf](prefix + suffix), recursive = true)
     val diff = newIfStmt.condition.get.getTextRange.getStartOffset - newIfStmt.getTextRange.getStartOffset
 
     IntentionPreviewUtils.write { () =>

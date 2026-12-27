@@ -8,11 +8,11 @@ import org.jetbrains.plugins.scala.extensions.PsiElementExt
 import org.jetbrains.plugins.scala.lang.completion.ScalaKeyword
 import org.jetbrains.plugins.scala.lang.psi.api.base.ScLiteral
 import org.jetbrains.plugins.scala.lang.psi.api.expr._
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.{createExpressionFromText, createExpressionWithContextFromText}
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.types.result._
 import org.jetbrains.plugins.scala.lang.psi.types.{Context, ScTypeExt, api}
 import org.jetbrains.plugins.scala.lang.refactoring.util.ScalaRefactoringUtil.getShortText
-import org.jetbrains.plugins.scala.project.{ProjectContext, ScalaFeaturesProvider}
+import org.jetbrains.plugins.scala.project.ProjectContext
 
 final class SimplifyBooleanInspection extends LocalInspectionTool {
   override def buildVisitor(holder: ProblemsHolder, isOnTheFly: Boolean): PsiElementVisitor = PsiElementVisitorSimple(holder) {
@@ -53,7 +53,7 @@ object SimplifyBooleanUtil {
 
   def simplify(expr: ScExpression, isTopLevel: Boolean = true): ScExpression = {
     if (canBeSimplified(expr, isTopLevel) && booleanConst(expr).isEmpty) {
-      val exprCopy = createExpressionWithContextFromText(expr.getText, expr.getContext, expr)
+      val exprCopy = ScalaPsiFactory.inPlaceOf(expr).createExpression(expr.getText)
       val children = getScExprChildren(exprCopy)
       children.foreach(child => exprCopy.getNode.replaceChild(child.getNode, simplify(child, isTopLevel = false).getNode))
       simplifyTrivially(exprCopy)
@@ -97,7 +97,7 @@ object SimplifyBooleanUtil {
       else {
         booleanConst(operand) match {
           case Some(bool: Boolean) =>
-            createExpressionFromText((!bool).toString, ScalaFeaturesProvider.forPsiOrDefault(expr))(using expr.getManager)
+            ScalaPsiFactory.inFileContext(expr).createExpression((!bool).toString)
           case None => expr
         }
       }
@@ -118,7 +118,7 @@ object SimplifyBooleanUtil {
 
   private def simplifyInfixWithLiteral(value: Boolean, operation: String, expr: ScExpression): ScExpression = {
     implicit val projectContext: ProjectContext = expr.projectContext
-    val features = ScalaFeaturesProvider.forPsiOrDefault(expr)
+    val factory = ScalaPsiFactory.inFileContext(expr)
     val text: String = booleanConst(expr) match {
       case Some(bool: Boolean) =>
         val result: Boolean = operation match {
@@ -131,7 +131,7 @@ object SimplifyBooleanUtil {
       case _ => (value, operation) match {
         case (true, "==") | (false, "!=") | (false, "^") | (true, "&&") | (true, "&") | (false, "||") | (false, "|") => expr.getText
         case (false, "==") | (true, "!=") | (true, "^") =>
-          val negated: ScPrefixExpr = createExpressionFromText("!a", features).asInstanceOf[ScPrefixExpr]
+          val negated: ScPrefixExpr = factory.createExpression("!a").asInstanceOf[ScPrefixExpr]
           val copyExpr = expr.copy.asInstanceOf[ScExpression]
           negated.operand.replaceExpression(copyExpr, removeParenthesis = true)
           negated.getText
@@ -142,6 +142,6 @@ object SimplifyBooleanUtil {
         case _ => throw new IllegalArgumentException("Wrong operation")
       }
     }
-    createExpressionFromText(text, features)
+    factory.createExpression(text)
   }
 }

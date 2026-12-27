@@ -17,8 +17,7 @@ import org.jetbrains.plugins.scala.lang.psi.api.toplevel.ScTypedDefinition
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.templates.{ScExtendsBlock, ScTemplateBody}
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.{ScClass, ScConstructorOwner, ScEnum, ScObject, ScTemplateDefinition}
 import org.jetbrains.plugins.scala.lang.psi.fake.FakePsiMethod
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.createParameterFromText
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.impl.expr.{PatternTypeInference, ScForImpl}
 import org.jetbrains.plugins.scala.lang.psi.implicits.ImplicitConversionResolveResult
 import org.jetbrains.plugins.scala.lang.psi.types.Compatibility.Expression
@@ -34,7 +33,7 @@ import org.jetbrains.plugins.scala.lang.resolve.ScalaResolveState.ResolveStateEx
 import org.jetbrains.plugins.scala.lang.resolve.processor.DynamicResolveProcessor._
 import org.jetbrains.plugins.scala.lang.resolve.processor.MethodResolveProcessor._
 import org.jetbrains.plugins.scala.lang.resolve.processor._
-import org.jetbrains.plugins.scala.project.{ProjectContext, ProjectPsiElementExt, ScalaFeaturesProvider}
+import org.jetbrains.plugins.scala.project.{ProjectContext, ProjectPsiElementExt}
 
 import scala.annotation.tailrec
 
@@ -417,7 +416,7 @@ class ReferenceExpressionResolver(implicit projectContext: ProjectContext) {
         case _: CompletionProcessor =>
         case _ =>
           proc.execute(
-            createParameterFromText(refName + ": Any", ScalaFeaturesProvider.forPsiOrDefault(ref)),
+            ScalaPsiFactory.inFileContext(ref).createParameter(refName + ": Any"),
             ScalaResolveState.withNamedParam
           )
       }
@@ -916,7 +915,7 @@ class ReferenceExpressionResolver(implicit projectContext: ProjectContext) {
   }
 
   private def createRef(context: PsiElement, text: String): ScReferenceExpression =
-    ScalaPsiElementFactory.createExpressionWithContextFromText(text, context)
+    ScalaPsiFactory.inContext(context).createExpression(text)
       .asInstanceOf[ScReferenceExpression]
 
   /**

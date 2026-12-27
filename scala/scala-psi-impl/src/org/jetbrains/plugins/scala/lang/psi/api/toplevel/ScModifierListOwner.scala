@@ -7,7 +7,7 @@ import org.jetbrains.plugins.scala.lang.parser.ScalaElementType
 import org.jetbrains.plugins.scala.lang.psi.adapters.PsiModifierListOwnerAdapter
 import org.jetbrains.plugins.scala.lang.psi.api.ScalaPsiElement
 import org.jetbrains.plugins.scala.lang.psi.api.base._
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 
 trait ScModifierListOwner extends ScalaPsiElement with ScAnnotationsHolder with PsiModifierListOwnerAdapter {
   /**
@@ -22,7 +22,7 @@ trait ScModifierListOwner extends ScalaPsiElement with ScAnnotationsHolder with 
 
   private val _getModifierList = cached("getModifierList", ModTracker.anyScalaPsiChange, () => {
     val child = this.stubOrPsiChild[ScModifierList](ScalaElementType.MODIFIERS)
-    child.getOrElse(ScalaPsiElementFactory.createEmptyModifierList(this))
+    child.getOrElse(ScalaPsiFactory.inContext(this).createEmptyModifierList())
   })
 
   override def hasAnnotation(fqn: String): Boolean = super[ScAnnotationsHolder].hasAnnotation(fqn)

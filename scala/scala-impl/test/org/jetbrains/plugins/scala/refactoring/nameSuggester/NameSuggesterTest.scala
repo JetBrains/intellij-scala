@@ -2,7 +2,7 @@ package org.jetbrains.plugins.scala.refactoring.nameSuggester
 
 import com.intellij.psi.PsiElement
 import org.jetbrains.plugins.scala.base.ScalaLightCodeInsightFixtureTestCase
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.createTypeElementFromText
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.refactoring.namesSuggester.ScalaNameSuggestionProvider
 import org.jetbrains.plugins.scala.project.ScalaFeatures
 import org.jetbrains.plugins.scala.util.runners.{MultipleScalaVersionsJUnit4Runner, RunWithScalaVersions, TestScalaVersion}
@@ -103,7 +103,7 @@ abstract class NameSuggesterTest extends AbstractNameSuggesterTest {
   }
 
   protected def testNamesByType(typeElementText: String, expected: String*): Unit = {
-    val typeElement = createTypeElementFromText(typeElementText, ScalaFeatures.onlyByVersion(version))(using getProject)
+    val typeElement = ScalaPsiFactory.detached(ScalaFeatures.onlyByVersion(version))(using getProject).createTypeElement(typeElementText)
     testNamesByElement(typeElement, expected)
   }
 }

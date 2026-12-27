@@ -22,10 +22,11 @@ import org.jetbrains.plugins.scala.lang.psi.api.statements.params.ScClassParamet
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.ScModifierListOwner
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.templates.ScTemplateBody
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.ScTemplateDefinition
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaMemberFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory.ExtensionMethodConstructionInfo
 import org.jetbrains.plugins.scala.lang.psi.types.{Context, TypePresentationContext}
 import org.jetbrains.plugins.scala.overrideImplement._
-import org.jetbrains.plugins.scala.project.ScalaFeaturesProvider
 import org.jetbrains.plugins.scala.util.TypeAnnotationUtil
 
 import javax.swing.Icon
@@ -143,26 +144,23 @@ class ScalaOverrideContributor extends ScalaCompletionContributor {
   })
 
   private def createText(classMember: ClassMember, clazz: ScTemplateDefinition, full: Boolean, withBody: Boolean)(implicit context: Context): String = {
-    import ScalaPsiElementFactory._
     import TypeAnnotationUtil._
-    import clazz.projectContext
 
-    val scalaFeatures = ScalaFeaturesProvider.forPsiOrDefault(clazz)
+    val memberFactory = ScalaPsiFactory.inFileContext(clazz).members
 
     val text: String = classMember match {
       case member @ ScMethodMember(signature, isOverride) =>
         val mBody = if (isOverride) ScalaGenerationInfo.getMethodBody(member, clazz, isImplement = false) else "???"
         val fun =
           if (full)
-            createOverrideImplementMethod(
+            memberFactory.overrideMethod(
               signature,
               needsOverrideModifier = true,
               mBody,
-              scalaFeatures,
               withComment = false,
               withAnnotation = false
             )
-          else createMethodFromSignature(signature, mBody, scalaFeatures, withComment = false, withAnnotation = false)
+          else memberFactory.methodFromSignature(signature, mBody, withComment = false, withAnnotation = false)
 
         removeTypeAnnotationIfNeeded(fun)
         fun.getText
@@ -174,9 +172,8 @@ class ScalaOverrideContributor extends ScalaCompletionContributor {
           val needsOverride = member.isOverride || ScalaGenerationInfo.toAddOverrideToImplemented
           ExtensionMethodConstructionInfo(methodSignature, needsOverride, methodBody)
         }
-        val newExtension = ScalaPsiElementFactory.createOverrideImplementExtensionMethod(
+        val newExtension = memberFactory.overrideExtensionMethod(
           extensionMethodConstructionInfo,
-          scalaFeatures,
           wrapMultipleExtensionsWithBraces = !clazz.containingFile.exists(_.useIndentationBasedSyntax),
           withComment = false
         )
@@ -188,25 +185,23 @@ class ScalaOverrideContributor extends ScalaCompletionContributor {
         removeTypeAnnotationIfNeeded(newExtension)
         newExtension.getText
       case ScAliasMember(element, substitutor, _) =>
-        getOverrideImplementTypeSign(element, substitutor, needsOverride = false)
+        ScalaMemberFactory.overrideTypeSignature(element, substitutor, needsOverride = false)
       case member: ScValueMember =>
-        val variable = createOverrideImplementVariable(
+        val variable = memberFactory.overrideVariable(
           member.element,
           member.substitutor,
           needsOverrideModifier = false,
           isVal = true,
-          features = scalaFeatures,
           withBody = withBody
         )
         removeTypeAnnotationIfNeeded(variable)
         variable.getText
       case member: ScVariableMember =>
-        val variable = createOverrideImplementVariable(
+        val variable = memberFactory.overrideVariable(
           member.element,
           member.substitutor,
           needsOverrideModifier = false,
           isVal = false,
-          features = scalaFeatures,
           withBody = withBody
         )
         removeTypeAnnotationIfNeeded(variable)

@@ -12,7 +12,7 @@ import org.jetbrains.plugins.scala.codeInsight.ScalaCodeInsightBundle
 import org.jetbrains.plugins.scala.extensions._
 import org.jetbrains.plugins.scala.lang.psi.ScalaPsiUtil
 import org.jetbrains.plugins.scala.lang.psi.api.expr.{ScIf, ScParenthesisedExpr, ScReturn}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.createElementFromText
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.types.ScTypeExt
 import org.jetbrains.plugins.scala.lang.psi.types.result.Typeable
 import org.jetbrains.plugins.scala.project.{ProjectContext, ScalaFeatures, ScalaFeaturesProvider}
@@ -49,7 +49,7 @@ final class ExpandBooleanIntention extends PsiElementBaseIntentionAction {
       implicit val context: ProjectContext = project
       implicit val features: ScalaFeatures = ScalaFeaturesProvider.forPsiOrDefault(element)
       val replacementText = s"if ($expressionText) { return true } else { return false }"
-      val replacement = ScalaPsiUtil.convertIfToBracelessIfNeeded(createElementFromText[ScIf](replacementText, features), recursive = false)
+      val replacement = ScalaPsiUtil.convertIfToBracelessIfNeeded(ScalaPsiFactory.inFileContext(element).withFeatures(features).createElement[ScIf](replacementText), recursive = false)
       statement.replaceExpression(replacement, removeParenthesis = true)
 
       editor.getCaretModel.moveToOffset(start)

@@ -14,7 +14,7 @@ import org.jetbrains.plugins.scala.lang.psi.api.statements.ScFunction
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.{ScNamedElement, ScTypedDefinition}
 import org.jetbrains.plugins.scala.lang.psi.api.{ScalaPsiElement, ScalaRecursiveElementVisitor}
 import org.jetbrains.plugins.scala.lang.psi.dataFlow.impl.reachingDefs.VariableInfo
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory._
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.types.api.FunctionType
 import org.jetbrains.plugins.scala.lang.psi.types.recursiveUpdate.ScSubstitutor
 import org.jetbrains.plugins.scala.lang.psi.types.result._
@@ -25,7 +25,7 @@ import org.jetbrains.plugins.scala.lang.refactoring.extractMethod.duplicates.Dup
 import org.jetbrains.plugins.scala.lang.refactoring.util.ScalaNamesUtil
 import org.jetbrains.plugins.scala.lang.resolve.processor.CompletionProcessor
 import org.jetbrains.plugins.scala.lang.resolve.{ScalaResolveResult, ScalaResolveState, StdKinds}
-import org.jetbrains.plugins.scala.project.{ProjectContext, ScalaFeaturesProvider}
+import org.jetbrains.plugins.scala.project.ProjectContext
 import org.jetbrains.plugins.scala.settings.ScalaApplicationSettings
 import org.jetbrains.plugins.scala.settings.annotations._
 
@@ -121,7 +121,7 @@ object ScalaExtractMethodUtils {
     val firstPart = s"${accessMod}def $methodName$typeParamsText$paramsText$retType {\n$notPassedParamsText"
     val offset = firstPart.length
     val secondPart = s"$elementsText$returnText\n}"
-    val method = createMethodFromText(firstPart + secondPart, ScalaFeaturesProvider.forPsiOrDefault(target))(using target)
+    val method = ScalaPsiFactory.inFileContext(target).createMethod(firstPart + secondPart)
 
     if (!settings.lastReturn) {
       val returnVisitor = new ScalaRecursiveElementVisitor {
@@ -141,7 +141,7 @@ object ScalaExtractMethodUtils {
             )
             case None => "" //should not occur
           }
-          val retElem = createExpressionFromText(s"return $newText", ScalaFeaturesProvider.forPsiOrDefault(ret))(using ret.getManager)
+          val retElem = ScalaPsiFactory.inFileContext(ret).createExpression(s"return $newText")
           ret.replace(retElem)
         }
       }
@@ -161,13 +161,13 @@ object ScalaExtractMethodUtils {
                   implicit val projectContext: ProjectContext = method.projectContext
                   def tail(): Unit = {
                     if (param.oldName != param.newName) {
-                      val newRef = createExpressionFromText(param.newName, ScalaFeaturesProvider.forPsiOrDefault(ref))
+                      val newRef = ScalaPsiFactory.inFileContext(ref).createExpression(param.newName)
                       ref.getParent.getNode.replaceChild(ref.getNode, newRef.getNode)
                     }
                   }
                   ref.getParent match {
                     case sect: ScUnderscoreSection if param.isFunction =>
-                      val newRef = createExpressionFromText(param.newName, ScalaFeaturesProvider.forPsiOrDefault(ref))
+                      val newRef = ScalaPsiFactory.inFileContext(ref).createExpression(param.newName)
                       sect.getParent.getNode.replaceChild(sect.getNode, newRef.getNode)
                     case _ if param.isEmptyParamFunction =>
                       ref.getParent match {
@@ -178,7 +178,7 @@ object ScalaExtractMethodUtils {
                             case Some(FunctionType(_, params)) if params.isEmpty => tail()
                             case _ =>
                               //we need to replace by method call
-                              val newRef = createExpressionFromText(s"${param.newName}()", ScalaFeaturesProvider.forPsiOrDefault(ref))
+                              val newRef = ScalaPsiFactory.inFileContext(ref).createExpression(s"${param.newName}()")
                               ref.getParent.getNode.replaceChild(ref.getNode, newRef.getNode)
                           }
                       }
@@ -211,7 +211,7 @@ object ScalaExtractMethodUtils {
     newVisitor.visitScalaElement(method)
     for ((named, newName) <- bindTo) {
       val id = named.asInstanceOf[ScNamedElement].nameId
-      id.getParent.getNode.replaceChild(id.getNode, createIdentifier(newName)(using id.getManager))
+      id.getParent.getNode.replaceChild(id.getNode, ScalaPsiFactory.detached(using id.getManager).createIdentifier(newName))
     }
     method
   }
@@ -380,7 +380,7 @@ object ScalaExtractMethodUtils {
     implicit val projectContext: ProjectContext = settings.projectContext
 
     val target = elements.head
-    val features = ScalaFeaturesProvider.forPsiOrDefault(target)
+    val factory = ScalaPsiFactory.inFileContext(target)
     val element = elements.findByType[ScalaPsiElement].getOrElse(return)
     val processor = new CompletionProcessor(StdKinds.refExprLastRef, element) {
       override val includePrefixImports: Boolean = false
@@ -422,7 +422,7 @@ object ScalaExtractMethodUtils {
 
     def insertCallStmt(): PsiElement = {
       def insertExpression(text: String): PsiElement = {
-        val expr = createExpressionFromText(text, features)
+        val expr = factory.createExpression(text)
         target.replace(expr)
       }
       if (settings.lastReturn) insertExpression(s"return $methodCallText")
@@ -467,8 +467,8 @@ object ScalaExtractMethodUtils {
                |  case Right(result) $arrow result
                |}""".stripMargin.replace("\r", "")
         }
-        val expr = createExpressionFromText(exprText, features)
-        val declaration = createDeclaration(pattern, "", isVariable = !isVal, expr, features)
+        val expr = factory.createExpression(exprText)
+        val declaration = factory.createValueOrVariable(pattern, "", isVariable = !isVal, expr)
         val result = target.replace(declaration)
         result
       }
@@ -481,14 +481,14 @@ object ScalaExtractMethodUtils {
       implicit val tpc: TypePresentationContext = TypePresentationContext(lastElem.getParent)
       def addElement(elem: PsiElement) = {
         lastElem = lastElem.getParent.addAfter(elem, lastElem)
-        lastElem.getParent.addBefore(createNewLine()(using elem.getManager), lastElem)
+        lastElem.getParent.addBefore(ScalaPsiFactory.detached(using elem.getManager).createNewLine(), lastElem)
         lastElem
       }
 
       def addAssignment(ret: ExtractMethodOutput, exprText: String): Unit = {
         val stmt =
-          if (ret.needNewDefinition) createDeclaration(ret.returnType, ret.paramName, !ret.isVal, exprText, features)
-          else createExpressionFromText(ret.paramName + " = " + exprText, features)
+          if (ret.needNewDefinition) factory.createValueOrVariable(ret.returnType, ret.paramName, !ret.isVal, exprText)
+          else factory.createExpression(ret.paramName + " = " + exprText)
 
         addElement(stmt)
       }
@@ -500,8 +500,8 @@ object ScalaExtractMethodUtils {
         if (allVals || allVars) {
           val patternArgsText = outputTypedNames.mkString("(", ", ", ")")
           val patternText = ics.className + patternArgsText
-          val expr = createExpressionFromText(mFreshName, features)
-          val stmt = createDeclaration(patternText, "", isVariable = allVars, expr, features)
+          val expr = factory.createExpression(mFreshName)
+          val stmt = factory.createValueOrVariable(patternText, "", isVariable = allVars, expr)
           addElement(stmt)
         } else {
           addExtractorsFromClass()

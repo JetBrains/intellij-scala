@@ -14,8 +14,8 @@ import org.jetbrains.plugins.scala.extensions.PsiElementExt
 import org.jetbrains.plugins.scala.format._
 import org.jetbrains.plugins.scala.lang.psi.api.base.ScInterpolatedStringLiteral
 import org.jetbrains.plugins.scala.lang.psi.api.base.literals.ScStringLiteral
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.createExpressionFromText
-import org.jetbrains.plugins.scala.project.{ProjectContext, ProjectPsiElementExt, ScalaFeaturesProvider}
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
+import org.jetbrains.plugins.scala.project.{ProjectContext, ProjectPsiElementExt}
 import org.jetbrains.plugins.scala.util.MultilineStringUtil
 
 final class StringToMultilineStringIntention extends PsiElementBaseIntentionAction {
@@ -64,7 +64,6 @@ object StringToMultilineStringIntention {
     element.parentOfType(classOf[ScStringLiteral], strict = false)
 
   private def regularToMultiline(literal: ScStringLiteral, editor: Editor): Unit = {
-    import literal.projectContext
 
     val document = editor.getDocument
     val documentText = document.getImmutableCharSequence
@@ -112,7 +111,7 @@ object StringToMultilineStringIntention {
       noUnicodeEscapesInRawStrings = literal.noUnicodeEscapesInRawStrings
     )
     val newLiteralText = s"$prefix$Quotes$content$Quotes"
-    val newLiteral = createExpressionFromText(newLiteralText, ScalaFeaturesProvider.forPsiOrDefault(literal))
+    val newLiteral = ScalaPsiFactory.inFileContext(literal).createExpression(newLiteralText)
     val replaced = literal.replace(newLiteral).asInstanceOf[ScStringLiteral]
     addMargins(replaced, interpolatorLength = prefix.length)
   }
@@ -176,7 +175,7 @@ object StringToMultilineStringIntention {
       noUnicodeEscapesInRawStrings = literal.noUnicodeEscapesInRawStrings
     )
     val newLiteralText = s"$prefix$Quote$content$Quote"
-    val newLiteral = createExpressionFromText(newLiteralText, ScalaFeaturesProvider.forPsiOrDefault(literal))
+    val newLiteral = ScalaPsiFactory.inFileContext(literal).createExpression(newLiteralText)
     elementToReplace.replace(newLiteral)
     fixCaretPosition(prefix.length)
   }

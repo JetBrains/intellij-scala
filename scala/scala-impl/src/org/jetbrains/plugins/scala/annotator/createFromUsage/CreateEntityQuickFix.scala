@@ -20,9 +20,9 @@ import org.jetbrains.plugins.scala.lang.psi.api.expr._
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.templates.{ScExtendsBlock, ScTemplateBody}
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef._
 import org.jetbrains.plugins.scala.lang.psi.api.{ScalaFile, ScalaPsiElement}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory._
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory.TemplateDefKind
 import org.jetbrains.plugins.scala.lang.psi.types.api.ExtractClass
-import org.jetbrains.plugins.scala.project.ScalaFeaturesProvider
 import org.jetbrains.plugins.scala.util.TypeAnnotationUtil
 
 import scala.util.{Failure, Success, Try}
@@ -138,8 +138,7 @@ abstract class CreateEntityQuickFix(ref: ScReferenceExpression, keyword: String)
 
   private def materializeSyntheticObject(obj: ScObject): ScObject = {
     val clazz = obj.fakeCompanionClassOrCompanionClass
-    val builder = TemplateDefinitionBuilder(kind = TemplateDefKind.Object, context = clazz.getParent, child = clazz, name = clazz.name)
-    val fromText = builder.createTemplateDefinition()
+    val fromText = ScalaPsiFactory.inPlaceOf(clazz).createTemplateDefinition(kind = TemplateDefKind.Object, name = clazz.name)
     clazz.getParent.addAfter(fromText, clazz).asInstanceOf[ScObject]
   }
 
@@ -193,7 +192,7 @@ abstract class CreateEntityQuickFix(ref: ScReferenceExpression, keyword: String)
     for (case (anchor, makePrivate) <- findAnchor()) yield {
       val holder = anchor.getParent
       val textWithAccess = if (makePrivate) s"private $text" else text
-      holder.addAfter(createElementFromText(textWithAccess, ScalaFeaturesProvider.forPsiOrDefault(block)), anchor)
+      holder.addAfter(ScalaPsiFactory.inFileContext(block).createElement[PsiElement](textWithAccess), anchor)
     }
   }
 
@@ -202,15 +201,15 @@ abstract class CreateEntityQuickFix(ref: ScReferenceExpression, keyword: String)
       val holder = anchor.getParent
 
       if (holder.is[ScalaFile]) {
-        val entity = holder.addBefore(createElementFromText(text, ScalaFeaturesProvider.forPsiOrDefault(ref)), anchor)
+        val entity = holder.addBefore(ScalaPsiFactory.inFileContext(ref).createElement[PsiElement](text), anchor)
         val isUsageFirstElementInFile = entity.getPrevSiblingNotWhitespace == null
         if (!isUsageFirstElementInFile)
-          holder.addBefore(createNewLine("\n\n"), entity)
-        holder.addAfter(createNewLine("\n\n"), entity)
+          holder.addBefore(ScalaPsiFactory.detached.createNewLine("\n\n"), entity)
+        holder.addAfter(ScalaPsiFactory.detached.createNewLine("\n\n"), entity)
         entity
       } else {
-        val entity = holder.addAfter(createElementFromText(s"private $text", ScalaFeaturesProvider.forPsiOrDefault(ref)), anchor)
-        holder.addBefore(createNewLine(), entity)
+        val entity = holder.addAfter(ScalaPsiFactory.inFileContext(ref).createElement[PsiElement](s"private $text"), anchor)
+        holder.addBefore(ScalaPsiFactory.detached.createNewLine(), entity)
         entity
       }
     }

@@ -16,8 +16,7 @@ import org.jetbrains.plugins.scala.lang.psi.api.expr.{ScExpression, ScFunctionEx
 import org.jetbrains.plugins.scala.lang.psi.api.statements.params.{ScParameter, ScTypeParam}
 import org.jetbrains.plugins.scala.lang.psi.api.statements.{ScEnumCase, ScExtensionBody, ScFunctionDefinition, ScPatternDefinition, ScVariableDefinition}
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.ScNamedElement
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.{createWildcardNode, createWildcardPattern}
-import org.jetbrains.plugins.scala.project.ScalaFeaturesProvider
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.util.SideEffectsUtil.hasNoSideEffects
 
 private class DeleteUnusedElementFix(e: ScNamedElement, override val getText: String, val removeBindingOnly: Boolean) extends LocalQuickFixAndIntentionActionOnPsiElement(e) with Comparable[AnyRef] {
@@ -38,7 +37,7 @@ private class DeleteUnusedElementFix(e: ScNamedElement, override val getText: St
   }
 
   private def removeInWriteAction(startElement: PsiElement, project: Project): Unit = inWriteAction {
-    def wildcard = createWildcardNode(ScalaFeaturesProvider.forPsiOrDefault(startElement))(using project).getPsi
+    def wildcard = ScalaPsiFactory.inFileContext(startElement).createWildcardNode().getPsi
     startElement match {
       case ref: ScReferencePattern => ref.getContext match {
         case pList: ScPatternList if pList.patterns == Seq(ref) =>
@@ -58,7 +57,7 @@ private class DeleteUnusedElementFix(e: ScNamedElement, override val getText: St
         case _ =>
           // val (a, b) = t
           // val (_, b) = t
-          ref.replace(createWildcardPattern(using project))
+          ref.replace(ScalaPsiFactory.detached(using project).createWildcardPattern())
       }
       case typed: ScTypedPattern => typed.nameId.replace(wildcard)
       case p: ScParameter => p.nameId.replace(wildcard)

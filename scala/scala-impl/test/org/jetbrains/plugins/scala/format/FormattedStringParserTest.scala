@@ -5,7 +5,7 @@ import com.intellij.openapi.project.Project
 import org.jetbrains.plugins.scala.base.ScalaLightCodeInsightFixtureTestCase
 import org.jetbrains.plugins.scala.extensions.ElementText
 import org.jetbrains.plugins.scala.lang.psi.api.expr.ScMethodCall
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory._
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.project.ScalaFeatures
 import org.jetbrains.plugins.scala.util.assertions.MatcherAssertions._
 import org.junit.Assert.{assertEquals, fail}
@@ -238,7 +238,7 @@ class FormattedStringParserTest extends ScalaLightCodeInsightFixtureTestCase {
     val stringWithFormatCall = s""""$formatString".format(${arguments.mkString(", ")})"""
     parseFull(stringWithFormatCall)
     //implicit val project: Project = this.getProject
-    //val expressions = arguments.map(it => createExpressionFromText(it.toString))
+
     //val literal = createScalaElementFromText[ScLiteral]("\"" + formatString + "\"")
     //FormattedStringParser.parseFormatCall(literal, expressions).toList
   }
@@ -249,7 +249,7 @@ class FormattedStringParserTest extends ScalaLightCodeInsightFixtureTestCase {
 
   private def parseFullOpt(stringWithFormatCall: String): Option[List[StringPart]] = {
     implicit val project: Project = this.getProject
-    val file = createScalaFileFromText(stringWithFormatCall, ScalaFeatures.onlyByVersion(version))
+    val file = ScalaPsiFactory.detached(ScalaFeatures.onlyByVersion(version)).createFile(stringWithFormatCall.trim)
     val call = file.getFirstChild.asInstanceOf[ScMethodCall]
     FormattedStringParser.parse(call).map(_.toList)
   }

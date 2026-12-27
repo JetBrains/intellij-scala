@@ -17,13 +17,13 @@ import org.jetbrains.plugins.scala.lang.psi.api.toplevel.templates._
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef._
 import org.jetbrains.plugins.scala.lang.psi.impl.toplevel.synthetic.ScSyntheticClass
 import org.jetbrains.plugins.scala.lang.psi.impl.toplevel.typedef.SyntheticMembersInjector
-import org.jetbrains.plugins.scala.lang.psi.impl.{ScalaPsiElementFactory, ScalaStubBasedElementImpl}
+import org.jetbrains.plugins.scala.lang.psi.impl.{ScalaPsiFactory, ScalaStubBasedElementImpl}
 import org.jetbrains.plugins.scala.lang.psi.stubs.ScExtendsBlockStub
 import org.jetbrains.plugins.scala.lang.psi.types._
 import org.jetbrains.plugins.scala.lang.psi.types.api.designator.ScDesignatorType
 import org.jetbrains.plugins.scala.lang.psi.types.api.{TupleType, TypeParameter, TypeParameterType}
 import org.jetbrains.plugins.scala.lang.resolve.ScalaResolveResult
-import org.jetbrains.plugins.scala.project.{ProjectPsiElementExt, ScalaFeaturesProvider, ScalaLanguageLevel}
+import org.jetbrains.plugins.scala.project.{ProjectPsiElementExt, ScalaLanguageLevel}
 import org.jetbrains.plugins.scala.util.CommonQualifiedNames
 
 import scala.collection.mutable.ArrayBuffer
@@ -248,7 +248,7 @@ class ScExtendsBlockImpl private(stub: ScExtendsBlockStub, node: ASTNode)
   override def addEarlyDefinitions(): ScEarlyDefinitions = {
     earlyDefinitions.getOrElse {
       val text = "class A extends {} with B {}"
-      val templDef = ScalaPsiElementFactory.createTemplateDefinitionFromText(text, getParentByStub.getContext, getParentByStub)
+      val templDef = ScalaPsiFactory.inPlaceOf(getParentByStub).createTemplateDefinition(text)
       val extBlock = templDef.extendsBlock
       val kExtends = extBlock.children.find(_.getNode.getElementType == ScalaTokenTypes.kEXTENDS).get
       val kWith = extBlock.children.find(_.getNode.getElementType == ScalaTokenTypes.kWITH).get
@@ -293,7 +293,7 @@ class ScExtendsBlockImpl private(stub: ScExtendsBlockStub, node: ASTNode)
   private def templateBodies = templateBody.toSeq
 
   private def createEmptyTemplateBody: ScTemplateBody =
-    add(ScalaPsiElementFactory.createTemplateBody(getParentByStub.is[ScGivenDefinition], ScalaFeaturesProvider.forPsiOrDefault(this)))
+    add(ScalaPsiFactory.inFileContext(this).createTemplateBody(getParentByStub.is[ScGivenDefinition]))
       .asInstanceOf[ScTemplateBody]
 }
 

@@ -4,7 +4,7 @@ import com.intellij.psi.PsiElement
 import org.jetbrains.plugins.scala.extensions.ObjectExt
 import org.jetbrains.plugins.scala.lang.psi.api.expr.{MethodInvocation, ScAssignment}
 import org.jetbrains.plugins.scala.lang.psi.api.statements.ScFunction.CommonNames
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.createExpressionFromText
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.implicits.ImplicitConversionResolveResult
 import org.jetbrains.plugins.scala.lang.psi.types.ScType
 import org.jetbrains.plugins.scala.lang.psi.types.api.TypeParameter
@@ -13,7 +13,7 @@ import org.jetbrains.plugins.scala.lang.resolve.processor.DynamicResolveProcesso
 import org.jetbrains.plugins.scala.lang.resolve.processor.MethodResolveProcessor
 import org.jetbrains.plugins.scala.lang.resolve.processor.MethodResolveProcessor.InvocationClause
 import org.jetbrains.plugins.scala.lang.resolve.{ResolveMode, ScalaResolveResult, ScalaResolveResultUtils, ScalaResolveState}
-import org.jetbrains.plugins.scala.project.{ProjectContext, ScalaFeaturesProvider}
+import org.jetbrains.plugins.scala.project.ProjectContext
 
 //data collected to resolve update/apply/dynamic calls
 case class ApplyOrUpdateInvocation(
@@ -132,12 +132,12 @@ object ApplyOrUpdateInvocation {
     clause:       InvocationClause
   ): Seq[InvocationClause] = {
     implicit val projectContext: ProjectContext = call
-    val features = ScalaFeaturesProvider.forPsiOrDefault(call)
+    val factory = ScalaPsiFactory.inFileContext(call)
 
     val newValueForUpdate = call.getContext match {
       case assign: ScAssignment if isUpdateCall =>
         val rightExpr = assign.rightExpression
-          .getOrElse(createExpressionFromText("scala.Predef.???", features))
+          .getOrElse(factory.createExpression("scala.Predef.???"))
 
         Option(Seq(rightExpr))
       case _ => None
@@ -156,7 +156,7 @@ object ApplyOrUpdateInvocation {
       //if the first (non-synthetic) clause has type arguments, they must go along with the
       //synthetic "method name" argument. Otherwise, in scala 2 we might miss errors/fail in overloaded contexts.
       val typeArguments         = clause.targs
-      val emptyStringExpression = createExpressionFromText("\"\"", features)
+      val emptyStringExpression = factory.createExpression("\"\"")
 
       val syntheticClause =
         InvocationClause(

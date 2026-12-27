@@ -10,10 +10,9 @@ import org.jetbrains.plugins.scala.lang.lexer.ScalaTokenTypes
 import org.jetbrains.plugins.scala.lang.psi.ScImportsHolder
 import org.jetbrains.plugins.scala.lang.psi.api.expr.ScExpression
 import org.jetbrains.plugins.scala.lang.psi.api.statements.ScVariableDefinition
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.{createExpressionFromText, createTypeElementFromText}
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.types.{ScType, ScTypeExt}
 import org.jetbrains.plugins.scala.lang.psi.types.api._
-import org.jetbrains.plugins.scala.project.ScalaFeaturesProvider
 
 class VariableNullInitializerInspection extends LocalInspectionTool {
 
@@ -63,13 +62,13 @@ private object VariableNullInitializerInspection {
 
   private class UseUnderscoreInitializerQuickFix(definition: ScVariableDefinition) extends AbstractFixOnPsiElement(ScalaInspectionBundle.message("use.underscore.initializer"), definition) {
     override protected def doApplyFix(element: ScVariableDefinition)(implicit project: Project): Unit =
-      element.expr.filter(isNull).foreach(_.replace(createExpressionFromText("_", ScalaFeaturesProvider.forPsiOrDefault(element))))
+      element.expr.filter(isNull).foreach(_.replace(ScalaPsiFactory.inFileContext(element).createExpression("_")))
   }
 
   private class UseOptionTypeQuickFix(definition: ScVariableDefinition) extends AbstractFixOnPsiElement(ScalaInspectionBundle.message("use.option.type"), definition) {
     override protected def doApplyFix(element: ScVariableDefinition)(implicit project: Project): Unit = {
-      element.expr.filter(isNull).foreach(_.replace(createExpressionFromText("None", ScalaFeaturesProvider.forPsiOrDefault(element))))
-      element.typeElement.foreach(typeElement => typeElement.replace(createTypeElementFromText(s"Option[${typeElement.getText}]", ScalaFeaturesProvider.forPsiOrDefault(definition))))
+      element.expr.filter(isNull).foreach(_.replace(ScalaPsiFactory.inFileContext(element).createExpression("None")))
+      element.typeElement.foreach(typeElement => typeElement.replace(ScalaPsiFactory.inFileContext(definition).createTypeElement(s"Option[${typeElement.getText}]")))
     }
   }
 
@@ -78,7 +77,7 @@ private object VariableNullInitializerInspection {
 
     override protected def doApplyFix(element: ScVariableDefinition)(implicit project: Project): Unit =
       element.expr.filter(isNull).foreach { expression =>
-        expression.replace(createExpressionFromText("uninitialized", ScalaFeaturesProvider.forPsiOrDefault(element)))
+        expression.replace(ScalaPsiFactory.inFileContext(element).createExpression("uninitialized"))
         ScImportsHolder(element).addImportForPath("scala.compiletime.uninitialized", element)
       }
   }

@@ -12,11 +12,10 @@ import org.jetbrains.plugins.scala.lang.psi.api.expr.{ScExpression, ScInfixExpr,
 import org.jetbrains.plugins.scala.lang.psi.api.statements.ScFunctionDefinition
 import org.jetbrains.plugins.scala.lang.psi.api.statements.params.ScParameterClause
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.templates.ScTemplateBody
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.createExpressionFromText
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.types.{Context, ScType, ScTypeExt}
 import org.jetbrains.plugins.scala.lang.psi.types.result._
 import org.jetbrains.plugins.scala.project.ProjectPsiElementExt
-import org.jetbrains.plugins.scala.project.ScalaFeaturesProvider
 import org.jetbrains.plugins.scala.util.SAMUtil
 
 import scala.collection.mutable
@@ -108,7 +107,7 @@ class ReplaceExpressionWithSAMQuickFix(elem: PsiElement, replacement: => String)
 
   override protected def doApplyFix(element: PsiElement)
                                    (implicit project: Project): Unit = {
-    element.replace(createExpressionFromText(replacement, ScalaFeaturesProvider.forPsiOrDefault(element)))
+    element.replace(ScalaPsiFactory.inFileContext(element).createExpression(replacement))
   }
 }
 

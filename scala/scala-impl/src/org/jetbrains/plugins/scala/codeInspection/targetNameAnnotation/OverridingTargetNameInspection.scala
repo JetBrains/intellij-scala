@@ -11,9 +11,8 @@ import org.jetbrains.plugins.scala.lang.psi.api.base.{ScAnnotationsHolder, ScFie
 import org.jetbrains.plugins.scala.lang.psi.api.statements.params.ScClassParameter
 import org.jetbrains.plugins.scala.lang.psi.api.statements.{ScFunction, ScTypeAlias, ScValueDeclaration, ScValueOrVariableDefinition, ScVariableDeclaration}
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.ScModifierListOwner
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.types.Signature
-import org.jetbrains.plugins.scala.project.ScalaFeaturesProvider
 
 import scala.annotation.tailrec
 
@@ -138,7 +137,7 @@ class OverridingWithDifferentTargetNameInspection extends OverridingTargetNameIn
       superExtName <- targetNameAnnotationExternalName(superElement)
     } yield new AbstractFixOnPsiElement(ScalaInspectionBundle.message("fix.targetname.annotation"), listOwner) {
       override protected def doApplyFix(element: ScModifierListOwner)(implicit project: Project): Unit = {
-        val newAnnotationParam = ScalaPsiElementFactory.createExpressionFromText(s""""$superExtName"""", ScalaFeaturesProvider.forPsiOrDefault(element))
+        val newAnnotationParam = ScalaPsiFactory.inFileContext(element).createExpression(s""""$superExtName"""")
         firstAnnotationParam.replace(newAnnotationParam)
       }
     }

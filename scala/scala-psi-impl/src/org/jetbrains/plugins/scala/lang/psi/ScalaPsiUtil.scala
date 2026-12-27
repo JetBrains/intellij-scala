@@ -42,11 +42,10 @@ import org.jetbrains.plugins.scala.lang.psi.api.toplevel.imports.{ScImportExpr, 
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.templates.ScTemplateBody
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef._
 import org.jetbrains.plugins.scala.lang.psi.api.{ScControlFlowOwner, ScPackageLike, ScalaFile, ScalaPsiElement, ScalaRecursiveElementVisitor}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory._
 import org.jetbrains.plugins.scala.lang.psi.impl.expr.ApplyOrUpdateInvocation
 import org.jetbrains.plugins.scala.lang.psi.impl.toplevel.synthetic.{ScSyntheticClass, ScSyntheticFunction}
 import org.jetbrains.plugins.scala.lang.psi.impl.toplevel.typedef.TypeDefinitionMembers
-import org.jetbrains.plugins.scala.lang.psi.impl.{ScPackageImpl, ScalaPsiElementFactory}
+import org.jetbrains.plugins.scala.lang.psi.impl.{ScPackageImpl, ScalaPsiFactory}
 import org.jetbrains.plugins.scala.lang.psi.light.PsiClassWrapper
 import org.jetbrains.plugins.scala.lang.psi.types.Compatibility.Expression
 import org.jetbrains.plugins.scala.lang.psi.types.SmartSuperTypeUtil.TraverseSupers
@@ -59,7 +58,7 @@ import org.jetbrains.plugins.scala.lang.psi.types.result._
 import org.jetbrains.plugins.scala.lang.resolve.{ResolveMode, ScalaResolveResult}
 import org.jetbrains.plugins.scala.lang.resolve.ScalaResolveState.ResolveStateExt
 import org.jetbrains.plugins.scala.lang.resolve.processor._
-import org.jetbrains.plugins.scala.project.{ProjectContext, ProjectExt, ProjectPsiElementExt, ScalaFeatures, ScalaFeaturesProvider, ScalaFileLocation, ScalaLanguageLevel}
+import org.jetbrains.plugins.scala.project.{ProjectContext, ProjectExt, ProjectPsiElementExt, ScalaFeatures, ScalaFileLocation, ScalaLanguageLevel}
 import org.jetbrains.plugins.scala.util.{SAMUtil, ScEquivalenceUtil}
 
 import java.{util => ju}
@@ -986,9 +985,8 @@ object ScalaPsiUtil {
                 from.getText.substring(1, fromLength - 1) +
                 parentText.substring(endInParent)
 
-            val modifiedParent     = createExpressionWithContextFromText(modifiedParentText, parent.getContext)
-            modifiedParent match {
-              case ScInfixExpr(_, newOper, _: ScTuple) =>
+            ScalaPsiFactory.inPlaceOf(parent).tryCreateExpression(modifiedParentText, exact = false) match {
+              case Some(ScInfixExpr(_, newOper, _: ScTuple)) =>
                 newOper.bind() match {
                   case Some(newResolveResult) =>
                     newResolveResult.getElement == resolveResult.getElement && newResolveResult.tuplingUsed
@@ -1006,7 +1004,7 @@ object ScalaPsiUtil {
         expr.getParent match {
           case ScParenthesisedExpr(_) =>
             val text = expr.getText
-            val dummyFile = createScalaFileFromText(text, ScalaFeaturesProvider.forPsiOrDefault(expr))(using expr.getManager)
+            val dummyFile = ScalaPsiFactory.inFileContext(expr).createFile(text.trim)
             dummyFile.firstChild match {
               case Some(newExpr: ScExpression) => !newExpr.textMatches(text)
               case _ => true
@@ -1578,7 +1576,7 @@ object ScalaPsiUtil {
     val clausesTexts = viewsTexts ++ boundsTexts
     if (clausesTexts.isEmpty) return None
 
-    val result = createImplicitClauseFromTextWithContext(clausesTexts, context, isClassParameter, isUsing)
+    val result = ScalaPsiFactory.inContext(context).createImplicitParameterClause(clausesTexts, isClassParameter, isUsing)
     result.parameters
       .flatMap(_.typeElement)
       .zip(views ++ bounds)
@@ -1650,7 +1648,7 @@ object ScalaPsiUtil {
 
     def correctResolve(alias: (ScReference, String)): Boolean = {
       val (aliasRef, text) = alias
-      val ref = createReferenceFromText(text, position.getContext, position)
+      val ref = ScalaPsiFactory.inPlaceOf(position).createStableReference(text)
       aliasRef.multiResolveScala(false)
         .exists(rr => ref.isReferenceTo(rr.element))
     }
@@ -1670,7 +1668,7 @@ object ScalaPsiUtil {
         if aliasRef.multiResolveScala(false).exists(rr => ScEquivalenceUtil.smartEquivalence(rr.getElement, element)) => aliasName
     }
     if (suitableAliases.nonEmpty) {
-      val newRef: ScStableCodeReference = createReferenceFromText(suitableAliases.head)(using refPosition.getManager)
+      val newRef: ScStableCodeReference = ScalaPsiFactory.detached(using refPosition.getManager).createStableReference(suitableAliases.head, escapeKeywords = true)
       Some(newRef)
     } else None
   }
@@ -1698,10 +1696,10 @@ object ScalaPsiUtil {
       parent <- element.parent
     } {
       if (!prevElement.is[PsiWhiteSpace]) {
-        parent.addBefore(createWhitespace(using element.getManager), element)
+        parent.addBefore(ScalaPsiFactory.inFileContext(element).createWhitespace(), element)
       }
       if (!nextElement.is[PsiWhiteSpace]) {
-        parent.addAfter(createWhitespace(using element.getManager), element)
+        parent.addAfter(ScalaPsiFactory.inFileContext(element).createWhitespace(), element)
       }
     }
   }
@@ -1738,7 +1736,7 @@ object ScalaPsiUtil {
 
     def addBefore(e: PsiElement) = parent.addBefore(e, anchor)
 
-    def newLine: PsiElement = createNewLine()(using element.getManager)
+    def newLine: PsiElement = ScalaPsiFactory.detached(using element.getManager).createNewLine()
 
     val anchorEndsLine = isLineTerminator(anchor)
     if (anchorEndsLine) addBefore(newLine)
@@ -1780,9 +1778,8 @@ object ScalaPsiUtil {
   }
 
   def replaceBracesWithParentheses(element: ScalaPsiElement): Unit = {
-    import element.projectContext
 
-    val block = createElementFromText[PsiElement]("(_)", ScalaFeaturesProvider.forPsiOrDefault(element))
+    val block = ScalaPsiFactory.inFileContext(element).createElement[PsiElement]("(_)")
 
     for (lBrace <- element.findFirstChildByType(ScalaTokenTypes.tLBRACE)) {
       lBrace.replace(block.getFirstChild)
@@ -1867,7 +1864,7 @@ object ScalaPsiUtil {
     val elementNode = element.getNode
     val parentNode  = elementNode.getTreeParent
 
-    def newLineNode = ScalaPsiElementFactory.createNewLineNode()(using element.getProject)
+    def newLineNode = ScalaPsiFactory.detached(using element.getProject).createNewLineNode()
 
     comments.foreach { comment =>
       parentNode.addChild(comment.copy().getNode, elementNode)
@@ -2077,12 +2074,12 @@ object ScalaPsiUtil {
     CodeStyleManager.getInstance(ctx.project).reformat(statement, true)
 
     def addThenKw(anchor: PsiElement): Unit =
-      createExpressionFromText("if true then ()", features)
+      ScalaPsiFactory.detached(features).createExpression("if true then ()")
         .findFirstChildByType(ScalaTokenType.ThenKeyword)
         .foreach { thenKw =>
           val addedThen = statement.addAfter(thenKw, anchor)
-          statement.addBefore(createWhitespace, addedThen)
-          statement.addAfter(createWhitespace, addedThen)
+          statement.addBefore(ScalaPsiFactory.detached.createWhitespace(), addedThen)
+          statement.addAfter(ScalaPsiFactory.detached.createWhitespace(), addedThen)
         }
 
     statement.condition.foreach { cond =>
@@ -2137,7 +2134,7 @@ object ScalaPsiUtil {
             rBrace.prevSibling.filterByType[PsiWhiteSpace].foreach { ws =>
               val newWsText = ws.getText.split('\n').dropRight(1).mkString("\n")
               if (newWsText.isEmpty) ws.delete()
-              else ws.replace(createWhitespace(newWsText))
+              else ws.replace(ScalaPsiFactory.detached.createWhitespace(newWsText))
             }
           } else {
             // remove whitespace in line after `}`. E.g.: `} else {` becomes `else {`
@@ -2157,7 +2154,7 @@ object ScalaPsiUtil {
     if (block.isEnclosedByBraces) blockCopy
     else {
       val exprs = blockCopy.statements ++ blockCopy.caseClauses
-      ScalaPsiElementFactory.createBlockWithGivenExpressions(exprs, ScalaFeaturesProvider.forPsiOrDefault(block))
+      ScalaPsiFactory.inFileContext(block).createBlock(exprs)
     }
   }
 

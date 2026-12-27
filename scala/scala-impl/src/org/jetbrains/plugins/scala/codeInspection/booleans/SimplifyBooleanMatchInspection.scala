@@ -12,7 +12,7 @@ import org.jetbrains.plugins.scala.lang.psi.ScalaPsiUtil
 import org.jetbrains.plugins.scala.lang.psi.api.base.literals.ScBooleanLiteral
 import org.jetbrains.plugins.scala.lang.psi.api.base.patterns._
 import org.jetbrains.plugins.scala.lang.psi.api.expr._
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.createElementFromText
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.project.{ScalaFeatures, ScalaFeaturesProvider}
 
 
@@ -68,7 +68,7 @@ object SimpleBooleanMatchUtil {
       case None => stmt
       case Some((clause, value)) =>
         val exprText = if (value) stmt.expression.get.getText else "!" + getParenthesisedText(stmt.expression.get)
-        val ifStmt = createElementFromText[ScIf](s"if ($exprText){ ${getTextWithoutBraces(clause)} }", ScalaFeaturesProvider.forPsiOrDefault(stmt))
+        val ifStmt = ScalaPsiFactory.inFileContext(stmt).createElement[ScIf](s"if ($exprText){ ${getTextWithoutBraces(clause)} }")
         ScalaPsiUtil.convertIfToBracelessIfNeeded(ifStmt, recursive = true)
     }
   }
@@ -77,14 +77,13 @@ object SimpleBooleanMatchUtil {
     getPartitionedClauses(stmt) match {
       case Some((trueClause, falseClause)) if trueClause.expr.nonEmpty && falseClause.expr.nonEmpty =>
         val exprText = stmt.expression.get.getText
-        val ifStmt = createElementFromText[ScIf](
-          s"""
+        val ifStmt = ScalaPsiFactory.inFileContext(stmt).createElement[ScIf](s"""
              |if ($exprText) {
              |${getTextWithoutBraces(trueClause)}
              |} else {
              |${getTextWithoutBraces(falseClause)}
              |}
-           """.stripMargin, ScalaFeaturesProvider.forPsiOrDefault(stmt))
+           """.stripMargin)
         ScalaPsiUtil.convertIfToBracelessIfNeeded(ifStmt, recursive = true)
       case _ => stmt
     }

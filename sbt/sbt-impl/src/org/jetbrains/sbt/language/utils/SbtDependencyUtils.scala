@@ -14,8 +14,8 @@ import org.jetbrains.plugins.scala.lang.psi.api.base.literals.ScStringLiteral
 import org.jetbrains.plugins.scala.lang.psi.api.expr.*
 import org.jetbrains.plugins.scala.lang.psi.api.statements.ScPatternDefinition
 import org.jetbrains.plugins.scala.lang.psi.api.{ScalaElementVisitor, ScalaFile}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
-import org.jetbrains.plugins.scala.project.{ProjectContext, ProjectExt, ProjectPsiElementExt, ScalaFeaturesProvider}
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
+import org.jetbrains.plugins.scala.project.{ProjectContext, ProjectExt, ProjectPsiElementExt}
 import org.jetbrains.sbt.Sbt
 import org.jetbrains.sbt.SbtUtil.{getBuildModuleData, getSbtModuleData}
 import org.jetbrains.sbt.language.utils.SbtDependencyUtils.GetMode.GetDep
@@ -514,7 +514,7 @@ object SbtDependencyUtils {
         doInSbtWriteCommandAction({
           seqCall.args.addExpr(dependency.copy().asInstanceOf[ScExpression])
           seqCall.args.addExpr(generateArtifactPsiExpression(info, infix))
-          infix.operation.replace(ScalaPsiElementFactory.createElementFromText("++=", ScalaFeaturesProvider.forPsiOrDefault(infix))(using project))
+          infix.operation.replace(ScalaPsiFactory.inFileContext(infix).createElement[PsiElement]("++="))
           dependency.replace(seqCall)
         }, psiFile)
 
@@ -530,10 +530,7 @@ object SbtDependencyUtils {
           case subInfix: ScInfixExpr if subInfix.operation.refName == "++" =>
             doInSbtWriteCommandAction(
               subInfix.replace(
-                ScalaPsiElementFactory.createExpressionFromText(
-                  s"${subInfix.getText} ++ Seq(${generateArtifactText(info)})",
-                  ScalaFeaturesProvider.forPsiOrDefault(infix)
-                )(using project)),
+                ScalaPsiFactory.inFileContext(infix).createExpression(s"${subInfix.getText} ++ Seq(${generateArtifactText(info)})")),
               psiFile
             )
             Option(infix.right)
@@ -602,22 +599,16 @@ object SbtDependencyUtils {
       .compute(() => f)
 
   private def generateSeqPsiMethodCall(ctx: PsiElement): ScMethodCall =
-    ScalaPsiElementFactory.createElementFromText[ScMethodCall](s"$SEQ()", ScalaFeaturesProvider.forPsiOrDefault(ctx))(using ctx)
+    ScalaPsiFactory.inFileContext(ctx).createElement[ScMethodCall](s"$SEQ()")
 
   private def generateLibraryDependency(info: SbtArtifactInfo, ctx: PsiElement): ScInfixExpr =
-    ScalaPsiElementFactory.createElementFromText[ScInfixExpr](
-      s"$LIBRARY_DEPENDENCIES += ${generateArtifactText(info)}",
-      ScalaFeaturesProvider.forPsiOrDefault(ctx)
-    )(using ctx)
+    ScalaPsiFactory.inFileContext(ctx).createElement[ScInfixExpr](s"$LIBRARY_DEPENDENCIES += ${generateArtifactText(info)}")
 
    def generateArtifactPsiExpression(info: SbtArtifactInfo, ctx: PsiElement): ScExpression =
-    ScalaPsiElementFactory.createElementFromText[ScExpression](
-      generateArtifactText(info),
-      ScalaFeaturesProvider.forPsiOrDefault(ctx)
-    )(using ctx)
+    ScalaPsiFactory.inFileContext(ctx).createElement[ScExpression](generateArtifactText(info))
 
   private def generateNewLine(implicit ctx: ProjectContext): PsiElement =
-    ScalaPsiElementFactory.createNewLine()
+    ScalaPsiFactory.detached.createNewLine()
 
   def generateArtifactText(info: SbtArtifactInfo): String =
     generateArtifactTextVerbose(info.groupId, info.artifactId, info.version, info.configuration)
@@ -639,7 +630,7 @@ object SbtDependencyUtils {
     s"""resolvers += Resolver.url("${unifiedDependencyRepository.getId}", url("${unifiedDependencyRepository.getUrl}"))"""
 
   def generateResolverPsiExpression(unifiedDependencyRepository: UnifiedDependencyRepository, ctx: PsiElement): ScExpression =
-    ScalaPsiElementFactory.createExpressionFromText(generateResolverText(unifiedDependencyRepository), ScalaFeaturesProvider.forPsiOrDefault(ctx))(using ctx)
+    ScalaPsiFactory.inFileContext(ctx).createExpression(generateResolverText(unifiedDependencyRepository))
 
   def getRelativePath(elem: PsiElement)(implicit project: ProjectContext): Option[String] = {
     for {

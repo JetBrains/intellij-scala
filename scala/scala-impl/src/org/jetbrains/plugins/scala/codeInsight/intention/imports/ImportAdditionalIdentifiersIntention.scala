@@ -9,7 +9,7 @@ import org.jetbrains.plugins.scala.ScalaBundle
 import org.jetbrains.plugins.scala.extensions._
 import org.jetbrains.plugins.scala.lang.psi.api.base.ScStableCodeReference
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.imports.ScImportExpr
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 
 import scala.annotation.tailrec
 
@@ -55,7 +55,7 @@ class ImportAdditionalIdentifiersIntention extends PsiElementBaseIntentionAction
               val name = s"${qualifier.getText}.{${id.nameId.getText}}"
 
               IntentionPreviewUtils.write { () =>
-                val replaced = imp.replace(ScalaPsiElementFactory.createImportExprFromText(name, element))
+                val replaced = imp.replace(ScalaPsiFactory.inContext(element).createImportExpression(name))
                 val document = editor.getDocument
                 val documentManager = PsiDocumentManager.getInstance(project)
                 documentManager.doPostponedOperationsAndUnblockDocument(document)

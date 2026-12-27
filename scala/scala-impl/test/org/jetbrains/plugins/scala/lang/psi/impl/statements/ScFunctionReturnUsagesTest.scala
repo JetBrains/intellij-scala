@@ -5,7 +5,7 @@ import com.intellij.psi.{PsiDocumentManager, PsiFile}
 import org.jetbrains.plugins.scala.base.SimpleTestCase
 import org.jetbrains.plugins.scala.extensions._
 import org.jetbrains.plugins.scala.lang.psi.api.statements.ScFunctionDefinition
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.junit.Assert._
 
 class ScFunctionReturnUsagesTest extends SimpleTestCase {
@@ -62,7 +62,7 @@ class ScFunctionReturnUsagesTest extends SimpleTestCase {
     assertFalse(function.isPhysical)
     val before = function.returnUsages
     inWriteAction {
-      function.body.get.replace(ScalaPsiElementFactory.createExpressionFromText("{ return (); 2 }", scalaCodeParsingFeatures))
+      function.body.get.replace(ScalaPsiFactory.detached(scalaCodeParsingFeatures).createExpression("{ return (); 2 }"))
     }
     val after = function.returnUsages
     assertNotSame(before, after)

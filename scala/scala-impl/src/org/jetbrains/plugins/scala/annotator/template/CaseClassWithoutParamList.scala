@@ -10,9 +10,8 @@ import org.jetbrains.plugins.scala.ScalaBundle
 import org.jetbrains.plugins.scala.annotator.{AnnotatorPart, ScalaAnnotationHolder}
 import org.jetbrains.plugins.scala.lang.lexer.ScalaTokenType.ObjectKeyword
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.ScClass
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory._
-import org.jetbrains.plugins.scala.project.{ProjectPsiElementExt, ScalaFeaturesProvider, ScalaLanguageLevel}
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
+import org.jetbrains.plugins.scala.project.{ProjectPsiElementExt, ScalaLanguageLevel}
 
 object CaseClassWithoutParamList extends AnnotatorPart[ScClass] with DumbAware {
 
@@ -51,7 +50,7 @@ final class AddEmptyParenthesesToPrimaryConstructorFix(c: ScClass) extends Inten
     c.isValid
 
   override def invoke(project: Project, editor: Editor, file: PsiFile): Unit =
-    c.clauses.foreach(_.addClause(createClauseFromText(features = ScalaFeaturesProvider.forPsiOrDefault(c))(using c.getManager)))
+    c.clauses.foreach(_.addClause(ScalaPsiFactory.inFileContext(c).createParameterClause()))
 
   override def getFileModifierForPreview(target: PsiFile): FileModifier =
     new AddEmptyParenthesesToPrimaryConstructorFix(PsiTreeUtil.findSameElementInCopy(c, target))
@@ -76,7 +75,7 @@ final class ConvertToObjectFix(c: ScClass) extends IntentionAction with DumbAwar
       classKeywordTextRange.getLength
     )
 
-    val objectElement = ScalaPsiElementFactory.createObjectWithContext(objectText, c.getContext, c)
+    val objectElement = ScalaPsiFactory.inPlaceOf(c).createObject(objectText)
     c.replace(objectElement)
     // TODO update references to class.
     // new X  -> X

@@ -38,7 +38,7 @@ import org.jetbrains.plugins.scala.lang.psi.api.toplevel.templates.ScDerivesClau
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.{ScMember, ScObject, ScTypeDefinition}
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.{ScPackaging, ScTypedDefinition}
 import org.jetbrains.plugins.scala.lang.psi.api.{ImplicitArgumentsOwner, ScalaFile}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.impl.toplevel.typedef.DerivesUtil
 import org.jetbrains.plugins.scala.lang.psi.{ScImportsHolder, ScalaPsiUtil}
 import org.jetbrains.plugins.scala.lang.resolve.ScalaResolveResult
@@ -574,7 +574,7 @@ class ScalaImportOptimizer(isOnTheFly: Boolean) extends ImportOptimizer {
         val texts = importInfosNew.map(textCreator.getImportExprText(_, settings))
         val newImportStmtText = s"import ${texts.mkString(", ")}"
 
-        val newImport = ScalaPsiElementFactory.createImportFromText(newImportStmtText, importHolder)
+        val newImport = ScalaPsiFactory.inContext(importHolder).createImport(newImportStmtText)
         importStmt.replace(newImport)
       }
     }
@@ -940,7 +940,7 @@ object ScalaImportOptimizer {
   private def resolvesAtRangeStart(name: String, rangeStartPsi: PsiElement): Boolean = {
     if (rangeStartPsi == null) false
     else {
-      val ref = ScalaPsiElementFactory.createReferenceFromText(name, rangeStartPsi.getContext, rangeStartPsi)
+      val ref = ScalaPsiFactory.inPlaceOf(rangeStartPsi).createStableReference(name)
       val srr = ref.bind()
 
       val element = srr.collect {

@@ -19,7 +19,7 @@ import org.jetbrains.plugins.scala.lang.psi.api.toplevel.templates.ScTemplateBod
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.*
 import org.jetbrains.plugins.scala.lang.psi.api.{ScalaFile, ScalaPsiElement, ScalaRecursiveElementVisitor}
 import org.jetbrains.plugins.scala.lang.psi.dataFlow.impl.reachingDefs.ReachingDefinitionsCollector
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.{createNewLine, createTemplateDefinitionFromText}
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.types.api.Unit
 import org.jetbrains.plugins.scala.lang.psi.types.result.*
 import org.jetbrains.plugins.scala.lang.psi.types.{Context, ScType, ScTypeExt}
@@ -319,7 +319,7 @@ class ScalaExtractMethodHandler extends ScalaRefactoringActionHandler {
     if (method == null) return
     val ics = settings.innerClassSettings
 
-    def newLine = createNewLine()(using method.getManager)
+    def newLine = ScalaPsiFactory.detached(using method.getManager).createNewLine()
 
     def addElementBefore(elem: PsiElement, parent: PsiElement, @Nullable nextSibling: PsiElement, typeAdjuster: TypeAdjuster) = {
       val added = parent.addBefore(elem, nextSibling)
@@ -331,7 +331,7 @@ class ScalaExtractMethodHandler extends ScalaRefactoringActionHandler {
       if (!ics.needClass) return
 
       val classText = ics.classText(canonTextForTypes = true)
-      val clazz = createTemplateDefinitionFromText(classText, anchorNext.getContext, anchorNext)
+      val clazz = ScalaPsiFactory.inPlaceOf(anchorNext).createTemplateDefinition(classText)
       addElementBefore(clazz, anchorNext.getParent, anchorNext, typeAdjuster)
       addElementBefore(newLine, anchorNext.getParent, anchorNext, typeAdjuster)
     }

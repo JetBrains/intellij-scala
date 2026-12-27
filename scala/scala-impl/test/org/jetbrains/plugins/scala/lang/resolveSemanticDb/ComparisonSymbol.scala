@@ -11,7 +11,7 @@ import org.jetbrains.plugins.scala.lang.psi.api.toplevel.ScPackaging
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.templates.ScTemplateBody
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.{ScClass, ScConstructorOwner, ScGivenDefinition, ScMember, ScObject, ScTypeDefinition}
 import org.jetbrains.plugins.scala.lang.psi.api.{ScPackageLike, ScalaFile}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.impl.toplevel.synthetic.{ScSyntheticClass, ScSyntheticFunction, SyntheticClasses}
 
 import scala.jdk.CollectionConverters.CollectionHasAsScala
@@ -120,7 +120,7 @@ object ComparisonSymbol {
           val file = e.getContainingFile
 
           val hasPackage =
-            if (ScalaPsiElementFactory.SyntheticFileKey.isIn(file)) false
+            if (ScalaPsiFactory.isSyntheticFile(file)) false
             else file match {
               case p: PsiClassOwner if p.getPackageName.nonEmpty => true
               case _ => false

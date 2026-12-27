@@ -10,10 +10,9 @@ import org.jetbrains.plugins.scala.extensions._
 import org.jetbrains.plugins.scala.lang.psi.TypeAdjuster
 import org.jetbrains.plugins.scala.lang.psi.api.ScalaPsiElement
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.{ScMember, ScTemplateDefinition}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.createOverrideImplementMethod
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.light.ScFunctionWrapper
 import org.jetbrains.plugins.scala.lang.psi.types.PhysicalMethodSignature
-import org.jetbrains.plugins.scala.project.ScalaFeaturesProvider
 import org.jetbrains.plugins.scala.util.TypeAnnotationUtil
 
 import scala.annotation.nowarn
@@ -30,7 +29,7 @@ class ScalaMethodImplementor extends MethodImplementor {
       }
     } yield {
       val body = ScalaGenerationInfo.defaultValue
-      val prototype = createOverrideImplementMethod(member.signature, needsOverrideModifier = true, body, ScalaFeaturesProvider.forPsiOrDefault(inClass))(using inClass.getManager)
+      val prototype = ScalaPsiFactory.inFileContext(inClass).members.overrideMethod(member.signature, needsOverrideModifier = true, body)
       TypeAnnotationUtil.removeTypeAnnotationIfNeeded(prototype)
       prototypeToBaseMethod += (prototype -> method)
       prototype

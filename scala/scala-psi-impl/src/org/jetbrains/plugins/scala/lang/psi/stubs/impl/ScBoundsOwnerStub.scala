@@ -4,7 +4,7 @@ import com.intellij.psi.PsiNamedElement
 import com.intellij.psi.stubs.NamedStub
 import com.intellij.util.SofterReference
 import org.jetbrains.plugins.scala.lang.psi.api.base.types.{ScContextBound, ScTypeElement}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.{createContextBoundFromText, createTypeElementFromText}
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.stubs.ScStubElement
 
 trait ScBoundsOwnerStub[E <: PsiNamedElement] extends NamedStub[E] with ScStubElement[E] with PsiOwner[E] {
@@ -25,20 +25,14 @@ trait ScBoundsOwnerStub[E <: PsiNamedElement] extends NamedStub[E] with ScStubEl
   private var contextElementsReferences: SofterReference[Seq[ScContextBound]] = scala.compiletime.uninitialized
 
   def viewBounds: Seq[ScTypeElement] = {
-    getFromReference(viewElementsReferences) {
-      case (context, child) =>
-        viewBoundsTexts.map {
-          createTypeElementFromText(_, context, child)
-        }.toSeq
+    getFromReference(viewElementsReferences) { context =>
+      viewBoundsTexts.map(ScalaPsiFactory.inContext(context).createTypeElement(_)).toSeq
     } (viewElementsReferences = _)
   }
 
   def contextBounds: Seq[ScContextBound] = {
-    getFromReference(contextElementsReferences) {
-      case (context, child) =>
-        contextBoundsTexts.map {
-          createContextBoundFromText(_, context, child)
-        }.toSeq
+    getFromReference(contextElementsReferences) { context =>
+      contextBoundsTexts.map(ScalaPsiFactory.inContext(context).createContextBound(_)).toSeq
     } (contextElementsReferences = _)
   }
 }

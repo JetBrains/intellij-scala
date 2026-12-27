@@ -4,7 +4,7 @@ import com.intellij.modcommand.{ActionContext, ModCommand, ModPsiUpdater, PsiBas
 import com.intellij.openapi.project.DumbAware
 import org.jetbrains.plugins.scala.codeInspection.ScalaInspectionBundle
 import org.jetbrains.plugins.scala.lang.psi.api.expr.{ScGenericCall, ScInfixExpr, ScReferenceExpression}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 
 final class ConvertFromInfixExpressionQuickFix(expr: ScInfixExpr)
   extends PsiBasedModCommandAction[ScInfixExpr](expr)
@@ -16,7 +16,7 @@ final class ConvertFromInfixExpressionQuickFix(expr: ScInfixExpr)
       val start = expr.getTextRange.getStartOffset
       val diff = context.offset() - expr.operation.nameId.getTextRange.getStartOffset
 
-      val methodCallExpr = ScalaPsiElementFactory.createEquivMethodCall(expr)
+      val methodCallExpr = ScalaPsiFactory.inPlaceOf(expr).createEquivalentMethodCall(expr)
       val referenceExpr = methodCallExpr.getInvokedExpr match {
         case ref: ScReferenceExpression => ref
         case ScGenericCall(ref, _) => ref

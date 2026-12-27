@@ -10,10 +10,9 @@ import org.jetbrains.plugins.scala.lang.psi.api.base.{ScReference, ScStableCodeR
 import org.jetbrains.plugins.scala.lang.psi.api.expr.ScReferenceExpression
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.imports.{ScImportExpr, ScImportSelector}
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.{ScMember, ScTemplateDefinition}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.{createExpressionFromText, createExpressionWithContextFromText, createReferenceFromText}
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.refactoring.Associations
 import org.jetbrains.plugins.scala.lang.refactoring.util.ScalaChangeContextUtil
-import org.jetbrains.plugins.scala.project.ScalaFeaturesProvider
 
 import java.{util => ju}
 
@@ -85,7 +84,7 @@ final class ScalaMoveMemberHandler extends MoveJavaMemberHandler {
   }
 
   private def changeQualifier(qualifier: ScReference, targetClass: PsiClass): Boolean = {
-    val newReference = createExpressionWithContextFromText(targetClass.name, qualifier.getContext, qualifier)
+    val newReference = ScalaPsiFactory.inPlaceOf(qualifier).createExpression(targetClass.name)
     val newQualifier = qualifier.replace(newReference)
     newQualifier.asInstanceOf[ScReferenceExpression].bindToElement(targetClass)
     true
@@ -97,9 +96,9 @@ final class ScalaMoveMemberHandler extends MoveJavaMemberHandler {
     val textWithQualifier = s"${targetClass.name}.${reference.refName}"
     val qualified = reference match {
       case _: ScReferenceExpression =>
-        createExpressionFromText(textWithQualifier, ScalaFeaturesProvider.forPsiOrDefault(reference))
+        ScalaPsiFactory.inFileContext(reference).createExpression(textWithQualifier)
       case _: ScStableCodeReference =>
-        createReferenceFromText(textWithQualifier)
+        ScalaPsiFactory.detached.createStableReference(textWithQualifier, escapeKeywords = true)
       case _ => return false
     }
 

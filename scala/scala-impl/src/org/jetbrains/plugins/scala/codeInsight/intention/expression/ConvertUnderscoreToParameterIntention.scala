@@ -19,11 +19,11 @@ import org.jetbrains.plugins.scala.ScalaBundle
 import org.jetbrains.plugins.scala.extensions._
 import org.jetbrains.plugins.scala.lang.psi.ScalaPsiUtil
 import org.jetbrains.plugins.scala.lang.psi.api.expr._
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.{createExpressionFromText, createReferenceExpressionFromText}
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.types.result._
 import org.jetbrains.plugins.scala.lang.refactoring.namesSuggester.NameSuggester
 import org.jetbrains.plugins.scala.lang.refactoring.util.ScalaVariableValidator
-import org.jetbrains.plugins.scala.project.{ProjectContext, ScalaFeaturesProvider}
+import org.jetbrains.plugins.scala.project.ProjectContext
 
 import java.util.regex.{MatchResult, Pattern}
 import scala.collection.mutable
@@ -108,7 +108,7 @@ class ConvertUnderscoreToParameterIntention extends PsiElementBaseIntentionActio
         case _ =>
       }
 
-      val newParam = createReferenceExpressionFromText(un)
+      val newParam = ScalaPsiFactory.detached.createReferenceExpression(un)
       underscoreToParam.put(u, newParam)
     }
 
@@ -135,7 +135,7 @@ class ConvertUnderscoreToParameterIntention extends PsiElementBaseIntentionActio
     }
     buf.append(newExpressionText)
 
-    val newExpr = createExpressionFromText(buf.toString(), ScalaFeaturesProvider.forPsiOrDefault(expr))
+    val newExpr = ScalaPsiFactory.inFileContext(expr).createExpression(buf.toString())
     val newParentEndOffset =
       if (ApplicationManager.getApplication.isUnitTestMode) {
         parentEndOffset

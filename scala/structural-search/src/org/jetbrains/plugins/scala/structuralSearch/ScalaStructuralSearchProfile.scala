@@ -32,7 +32,7 @@ import org.jetbrains.plugins.scala.lang.psi.api.statements.{ScFunction, ScTypeAl
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.imports.{ScExportStmt, ScImportExpr}
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.{ScGiven, ScTypeDefinition}
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.{ScNamedElement, ScTypeBoundsOwner}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.types.result.Typeable
 import org.jetbrains.plugins.scala.project.{ModuleExt, ProjectExt, ScalaFeatures}
 import org.jetbrains.plugins.scala.structuralSearch.ScalaStructuralSearchProfile.REPLACEMENT_CONTEXT
@@ -93,7 +93,7 @@ final class ScalaStructuralSearchProfile extends StructuralSearchProfileBase {
     features match {
       case Some(features) =>
         // The context is only the placeholder (see getContext), so the pattern is the whole file.
-        val file = ScalaPsiElementFactory.createScalaFileFromText(text, features, shouldTrimText = false)(using project)
+        val file = ScalaPsiFactory.detached(project, features).createFile(text)
         if (context == PatternTreeContext.File) Array(file) else file.getChildren
       case None =>
         super.createPatternTree(text, context, fileType, language, contextId, project, physical)

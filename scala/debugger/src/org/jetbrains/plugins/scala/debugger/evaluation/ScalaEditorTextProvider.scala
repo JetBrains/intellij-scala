@@ -9,7 +9,7 @@ import org.jetbrains.plugins.scala.extensions.childOf
 import org.jetbrains.plugins.scala.lang.psi.api.base.patterns.ScBindingPattern
 import org.jetbrains.plugins.scala.lang.psi.api.expr._
 import org.jetbrains.plugins.scala.lang.psi.api.statements.params.ScParameter
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.util.SideEffectsUtil
 
 import scala.util.Try
@@ -25,7 +25,7 @@ class ScalaEditorTextProvider extends EditorTextProvider {
       case None => null
       case Some(elem) =>
         Try {
-          val expressionCopy = ScalaPsiElementFactory.createExpressionWithContextFromText(elem.getText, elem.getContext, elem)
+          val expressionCopy = ScalaPsiFactory.inPlaceOf(elem).createExpression(elem.getText)
           new Pair[PsiElement, TextRange](expressionCopy, elem.getTextRange)
         }.toOption.orNull
     }

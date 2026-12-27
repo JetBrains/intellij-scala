@@ -35,7 +35,7 @@ import org.jetbrains.plugins.scala.lang.psi.api.toplevel.imports.ScImportStmt
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.templates.ScTemplateBody
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.{ScMember, ScTypeDefinition}
 import org.jetbrains.plugins.scala.lang.psi.api.{ScFile, ScalaFile}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.impl.expr.ScBlockImpl
 import org.jetbrains.plugins.scala.lang.psi.{ScalaPsiUtil, TypeAdjuster}
 import org.jetbrains.plugins.scala.lang.scaladoc.psi.api.ScDocComment
@@ -305,9 +305,9 @@ object ScalaFmtPreFormatProcessor {
 
     val elementsInCopy = this.getElementsOfRange(firstElementInCopy, lastElementInCopy).toArray
 
-    import ScalaPsiElementFactory.{createNewLine, createScalaDocComment}
-    val startMarkers: Seq[PsiElement] = firstElementInCopy.prependSiblings(createScalaDocComment(StartMarker), createNewLine())
-    val endMarkers: Seq[PsiElement] = lastElementInCopy.appendSiblings(createNewLine(), createScalaDocComment(EndMarker))
+    val markerFactory = ScalaPsiFactory.inFileContext(firstElementInCopy)
+    val startMarkers: Seq[PsiElement] = firstElementInCopy.prependSiblings(markerFactory.createScalaDocComment(StartMarker), markerFactory.createNewLine())
+    val endMarkers: Seq[PsiElement] = lastElementInCopy.appendSiblings(markerFactory.createNewLine(), markerFactory.createScalaDocComment(EndMarker))
 
     def canContainRemovableChildren(element: PsiElement): Boolean = element match {
       case _: ScBlock | _: ScTemplateBody | _: ScalaFile | _: ScPackaging | _: ScPatternDefinition => true
@@ -708,7 +708,7 @@ object ScalaFmtPreFormatProcessor {
     formattedCode: WrappedCode,
     features: ScalaFeatures
   )(implicit project: Project): Either[CantFindMarkerElementInFormattedCode, RewriteElements] = {
-    val wrapFile = ScalaPsiElementFactory.createScalaFileFromText(formattedCode.text, features, shouldTrimText = false)
+    val wrapFile = ScalaPsiFactory.detached(features).createFile(formattedCode.text)
     val elementsUnwrapped: Either[CantFindMarkerElementInFormattedCode, Seq[PsiElement]] =
       if (formattedCode.wrapped) unwrap(wrapFile)
       else Right(Seq(wrapFile))
@@ -1053,7 +1053,7 @@ object ScalaFmtPreFormatProcessor {
       if (textNew.isEmpty) {
         None
       } else {
-        Some(ScalaPsiElementFactory.createWhitespace(textNew))
+        Some(ScalaPsiFactory.detached.createWhitespace(textNew))
       }
     }
 
@@ -1062,12 +1062,12 @@ object ScalaFmtPreFormatProcessor {
       if (!text.contains("\n") || additionalIndent == 0) {
         ws
       } else if (additionalIndent > 0) {
-        ScalaPsiElementFactory.createWhitespace(text + " " * additionalIndent)
+        ScalaPsiFactory.detached.createWhitespace(text + " " * additionalIndent)
       } else {
         val newLineIndex = text.lastIndexOf("\n") + 1
         val currentIndent = text.length - newLineIndex
         val finalIndent = Math.max(0, currentIndent + additionalIndent)
-        ScalaPsiElementFactory.createWhitespace(text.substring(0, newLineIndex + finalIndent))
+        ScalaPsiFactory.detached.createWhitespace(text.substring(0, newLineIndex + finalIndent))
       }
     }
 
@@ -1081,7 +1081,7 @@ object ScalaFmtPreFormatProcessor {
       if (rest.isEmpty) {
         None
       } else {
-        Some(ScalaPsiElementFactory.createWhitespace(rest))
+        Some(ScalaPsiFactory.detached.createWhitespace(rest))
       }
     }
 

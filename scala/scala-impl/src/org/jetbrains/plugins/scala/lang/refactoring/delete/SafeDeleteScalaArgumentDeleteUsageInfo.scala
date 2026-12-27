@@ -4,7 +4,7 @@ import com.intellij.psi.PsiElement
 import com.intellij.refactoring.safeDelete.usageInfo.SafeDeleteReferenceJavaDeleteUsageInfo
 import org.jetbrains.plugins.scala.extensions.{Parent, _}
 import org.jetbrains.plugins.scala.lang.psi.api.expr.{ScInfixExpr, ScMethodCall}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 
 
 class SafeDeleteScalaArgumentDeleteUsageInfo(element: PsiElement, referencedElement: PsiElement, isSafeDelete: Boolean)
@@ -15,7 +15,7 @@ class SafeDeleteScalaArgumentDeleteUsageInfo(element: PsiElement, referencedElem
     element match {
       case Parent(infix@ScInfixExpr(_, _, `element`)) =>
         infix
-          .replace(ScalaPsiElementFactory.createEquivMethodCall(infix))
+          .replace(ScalaPsiFactory.inPlaceOf(infix).createEquivalentMethodCall(infix))
           .asOptionOf[ScMethodCall]
           .flatMap(_.argumentExpressions.headOption)
           .foreach { arg =>

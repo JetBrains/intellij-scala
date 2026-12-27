@@ -16,12 +16,12 @@ import org.jetbrains.plugins.scala.lang.psi.api.expr._
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.ScEarlyDefinitions
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.templates.{ScExtendsBlock, ScTemplateParents}
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.{ScMember, ScTemplateDefinition}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory._
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.refactoring._
 import org.jetbrains.plugins.scala.lang.refactoring.introduceField.ScalaIntroduceFieldHandlerBase._
 import org.jetbrains.plugins.scala.lang.refactoring.util.ScalaRefactoringUtil
 import org.jetbrains.plugins.scala.lang.refactoring.util.ScalaRefactoringUtil._
-import org.jetbrains.plugins.scala.project.{ProjectContext, ScalaFeaturesProvider}
+import org.jetbrains.plugins.scala.project.ProjectContext
 import org.jetbrains.plugins.scala.statistics.ScalaRefactoringUsagesCollector
 
 class ScalaIntroduceFieldFromExpressionHandler extends ScalaIntroduceFieldHandlerBase {
@@ -104,19 +104,19 @@ class ScalaIntroduceFieldFromExpressionHandler extends ScalaIntroduceFieldHandle
     val anchor = anchorForNewDeclaration(replacedOccurences, aClass)
     val initInDecl = settings.initInDeclaration
     var createdDeclaration: PsiElement = null
-    val features = ScalaFeaturesProvider.forPsiOrDefault(aClass)
+    val factory = ScalaPsiFactory.inFileContext(aClass)
     if (initInDecl) {
-      createdDeclaration = createDeclaration(name, typeName, settings.defineVar, expression, features)
+      createdDeclaration = factory.createValueOrVariable(name, typeName, settings.defineVar, expression)
     } else {
-      val underscore = createExpressionFromText("_", features)
-      createdDeclaration = createDeclaration(name, typeName, settings.defineVar, underscore, features)
+      val underscore = factory.createExpression("_")
+      createdDeclaration = factory.createValueOrVariable(name, typeName, settings.defineVar, underscore)
 
       anchorForInitializer(replacedOccurences, ifc.file) match {
         case Some(anchorForInit) =>
           val parent = anchorForInit.getParent
-          val assignStmt = createExpressionFromText(s"$name = ${expression.getText}", features)
+          val assignStmt = factory.createExpression(s"$name = ${expression.getText}")
           parent.addBefore(assignStmt, anchorForInit)
-          parent.addBefore(createNewLine(), anchorForInit)
+          parent.addBefore(ScalaPsiFactory.detached.createNewLine(), anchorForInit)
         case None => throw new IntroduceException
 
       }
@@ -125,7 +125,7 @@ class ScalaIntroduceFieldFromExpressionHandler extends ScalaIntroduceFieldHandle
     settings.visibilityLevel match {
       case "" =>
       case other =>
-        val modifier = createModifierFromText(other)
+        val modifier = ScalaPsiFactory.detached.createModifier(other)
         createdDeclaration.asInstanceOf[ScMember].getModifierList.add(modifier)
     }
 
@@ -144,7 +144,7 @@ class ScalaIntroduceFieldFromExpressionHandler extends ScalaIntroduceFieldHandle
         PsiDocumentManager.getInstance(project).commitDocument(document)
       case _ childOf parent =>
         createdDeclaration = parent.addBefore(createdDeclaration, anchor)
-        parent.addBefore(createNewLine(), anchor)
+        parent.addBefore(ScalaPsiFactory.detached.createNewLine(), anchor)
     }
 
     ScalaPsiUtil.adjustTypes(createdDeclaration)

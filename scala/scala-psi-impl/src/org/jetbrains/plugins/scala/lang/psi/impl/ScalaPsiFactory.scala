@@ -1,20 +1,25 @@
 package org.jetbrains.plugins.scala.lang.psi.impl
 
-import com.intellij.lang.ASTNode
+import com.intellij.lang.{ASTNode, LanguageParserDefinitions, PsiBuilderFactory}
 import com.intellij.openapi.diagnostic.ControlFlowException
 import com.intellij.openapi.project.Project
+import com.intellij.openapi.util.Key
 import com.intellij.openapi.util.text.StringUtil.convertLineSeparators
 import com.intellij.psi._
+import com.intellij.psi.impl.source.codeStyle.CodeEditUtil
+import com.intellij.psi.impl.source.tree.TreeElement
 import com.intellij.psi.tree.IElementType
 import com.intellij.psi.util.PsiTreeUtil
+import com.intellij.testFramework.LightVirtualFile
 import com.intellij.util.IncorrectOperationException
 import org.apache.commons.lang3.StringUtils
 import org.jetbrains.annotations.{NonNls, Nullable}
+import org.jetbrains.plugins.scala.{Scala3Language, ScalaLanguage}
 import org.jetbrains.plugins.scala.extensions._
 import org.jetbrains.plugins.scala.lang.lexer.{ScalaKeywordTokenType, ScalaLexer, ScalaTokenType, ScalaTokenTypes}
 import org.jetbrains.plugins.scala.lang.parser.ScalaElementType
 import org.jetbrains.plugins.scala.lang.parser.parsing.{CompilationUnit, base, expressions, params, statements, top, types}
-import org.jetbrains.plugins.scala.lang.parser.parsing.builder.ScalaPsiBuilder
+import org.jetbrains.plugins.scala.lang.parser.parsing.builder.{ScalaPsiBuilder, ScalaPsiBuilderFactory}
 import org.jetbrains.plugins.scala.lang.psi.api.{ScalaFile, ScalaPsiElement}
 import org.jetbrains.plugins.scala.lang.psi.api.base._
 import org.jetbrains.plugins.scala.lang.psi.api.base.literals.ScStringLiteral
@@ -29,6 +34,7 @@ import org.jetbrains.plugins.scala.lang.psi.api.toplevel.templates.{ScTemplateBo
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef._
 import org.jetbrains.plugins.scala.lang.psi.impl.expr.ScBlockImpl
 import org.jetbrains.plugins.scala.lang.psi.types._
+import org.jetbrains.plugins.scala.lang.psi.types.result._
 import org.jetbrains.plugins.scala.lang.scaladoc.psi.api._
 import org.jetbrains.plugins.scala.project.{ProjectContext, ProjectExt, ScalaFeatures, ScalaFeaturesProvider}
 import org.jetbrains.plugins.scalaDirective.psi.api.ScDirective
@@ -52,6 +58,8 @@ final class ScalaPsiFactory private (
   private val fileContext: Option[PsiElement],
   private val fragmentContext: Option[PsiElement],
   private val representedElement: Option[PsiElement],
+  val psiEventsEnabled: Boolean = false,
+  private val strict: Boolean = false,
 ) {
   import ScalaPsiFactory._
   import org.jetbrains.plugins.scala.lang.lexer.ScalaTokenTypes._
@@ -61,22 +69,55 @@ final class ScalaPsiFactory private (
   @inline
   private implicit def projectContext: ProjectContext = project
 
+  /** The PSI relationships of a factory never change; only its configuration does. */
+  @inline
+  private def copy(
+    features: ScalaFeatures = this.features,
+    psiEventsEnabled: Boolean = this.psiEventsEnabled,
+    strict: Boolean = this.strict,
+  ): ScalaPsiFactory =
+    new ScalaPsiFactory(project, features, fileContext, fragmentContext, representedElement, psiEventsEnabled, strict)
+
   /** Changes the language configuration without changing any PSI relationships. */
   def withFeatures(features: ScalaFeatures): ScalaPsiFactory =
-    new ScalaPsiFactory(project, languageFeatures(features), fileContext, fragmentContext, representedElement)
+    copy(features = languageFeatures(features))
 
-  /** Whole files may contain errors. Event-enabled files require write access, as with other physical PSI. */
-  def createFile(text: String, options: FileOptions = FileOptions()): ScalaFile =
-    parseFile(
-      text,
-      shouldTrimText = options.trimText,
-      eventSystemEnabled = options.eventSystemEnabled,
-    )
+  /** Enables IntelliJ PSI change notifications for the in-memory files backing all generated PSI.
+   * Use the event-enabled factory under write access.
+   */
+  def withPsiEvents(enabled: Boolean = true): ScalaPsiFactory =
+    if (enabled == psiEventsEnabled) this
+    else copy(psiEventsEnabled = enabled)
 
-  def createExpression(text: String): ScExpression =
-    created[ScExpression](text)(parseExpression(convertLineSeparators(text)))
+  /**
+   * Runs `create` with a copy of this factory that rejects incomplete code, and returns `None` when
+   * creation fails. By default, the `create*` methods accept incomplete code and retain its error elements.
+   * Inside `create`, an element parsed from a text must be free of error elements and span that whole text:
+   * {{{
+   *   factory.ifWellFormed(_.createExpression(text)) // None for "foo(1, " and for "1; 2"
+   * }}}
+   * To only turn a creation failure into `None`, without rejecting error elements, use [[ScalaPsiFactory.attempt]].
+   */
+  def ifWellFormed[E](create: ScalaPsiFactory => E): Option[E] =
+    attempt(create(withStrictness(true)))
 
-  def tryCreateExpression(text: String): Option[ScExpression] = attempt(createExpression(text))
+  private def withStrictness(strict: Boolean): ScalaPsiFactory =
+    if (strict == this.strict) this
+    else copy(strict = strict)
+
+  /** Parses a whole file, preserving surrounding whitespace and normalizing line separators. */
+  def createFile(text: String): ScalaFile =
+    parseSyntheticFile(text)(CompilationUnit()(using _))(identity)
+
+  /**
+   * Like the other `create*` methods, this accepts incomplete code. That includes text that is not balanced,
+   * such as an unterminated string or an unclosed bracket: the created expression then extends past the given
+   * text. With `exact`, the creation fails unless the expression has exactly the given text.
+   */
+  def createExpression(text: String, exact: Boolean = false): ScExpression =
+    created[ScExpression](text)(parseExpression(convertLineSeparators(text), exact))
+
+  def tryCreateExpression(text: String, exact: Boolean = true): Option[ScExpression] = attempt(createExpression(text, exact))
 
   def createTypeElement(text: String, isPattern: Boolean = false, typeVariables: Boolean = false): ScTypeElement =
     parse[ScTypeElement](text)(types.ParamType.parseWithoutScParamTypeCreation(isPattern, typeVariables)(using _))
@@ -114,7 +155,7 @@ final class ScalaPsiFactory private (
   }
 
   def createReferenceExpression(text: String): ScReferenceExpression =
-    created[ScReferenceExpression](text)(parseExpression(convertLineSeparators(text)))
+    created[ScReferenceExpression](text)(parseExpression(convertLineSeparators(text), exact = true))
 
   def createStableReference(text: String, escapeKeywords: Boolean = false): ScStableCodeReference =
     parse[ScStableCodeReference](if (escapeKeywords) escapeKeywordsFqn(text) else text) {
@@ -135,7 +176,7 @@ final class ScalaPsiFactory private (
 
   def createClassParameter(text: String): ScClassParameter =
     created[ScClassParameter](text) {
-      parseFile(s"class a($text)").typeDefinitions.head.asInstanceOf[ScClass]
+      createFile(s"class a($text)").typeDefinitions.head.asInstanceOf[ScClass]
         .constructor.get.parameters.head
     }
 
@@ -202,11 +243,11 @@ final class ScalaPsiFactory private (
   }
 
   def createStringLiteral(text: String): ScStringLiteral =
-    created[ScStringLiteral](text)(parseExpression(convertLineSeparators(text)))
+    created[ScStringLiteral](text)(parseExpression(convertLineSeparators(text), exact = true))
 
   def createBlockWithoutBraces(text: String): ScBlock =
     created[ScBlock](text) {
-      parseSyntheticFile(text)(expressions.Block.Braceless(stopOnOutdent = false, needNode = true)(using _))(
+      parseSyntheticFile(text.trim)(expressions.Block.Braceless(stopOnOutdent = false, needNode = true)(using _))(
         _.getFirstChild match {
           case b: ScBlockImpl => b
           case _             => null
@@ -222,7 +263,7 @@ final class ScalaPsiFactory private (
 
   def createIdentifier(name: String): ASTNode = {
     try {
-      parseFile(s"package ${escapeKeyword(name)}").getNode
+      createFile(s"package ${escapeKeyword(name)}".trim).getNode
         .getLastChildNode.getLastChildNode.getLastChildNode
     }
     catch {
@@ -234,13 +275,13 @@ final class ScalaPsiFactory private (
   def createModifier(text: String): PsiElement =
     parseTopLevelElement[ScClass](s"$text class a").getModifierList.getFirstChild
 
-  def createWhitespace(text: String = " "): PsiElement = parseExpression(s"1$text+ 1").findElementAt(1)
+  def createWhitespace(text: String = " "): PsiElement = parseExpression(s"1$text+ 1", exact = true).findElementAt(1)
 
   def createNewLine(text: String = "\n"): PsiElement =
-    parseFile(text, shouldTrimText = false).getFirstChild
+    createFile(text).getFirstChild
 
   def createComment(text: String): PsiComment = {
-    val definition = parseFile(s"$text\nclass a").getFirstChild.asInstanceOf[ScClass]
+    val definition = parseTopLevelElement[ScClass](s"$text\nclass a")
     definition.allComments.headOption.getOrElse {
       throw ScalaPsiElementCreationException("scala comment", text)
     }
@@ -250,28 +291,28 @@ final class ScalaPsiFactory private (
 
   def createDirectiveValue(text: String): PsiElement = {
     val directiveText = s"//> using key $text"
-    parseFile(directiveText).getFirstChild
-      .asInstanceOf[ScDirective]
+    parseTopLevelElement[ScDirective](directiveText)
       .value
       .getOrElse(throw ScalaPsiElementCreationException("directive value", text))
   }
 
   def createWildcardNode(): ASTNode = {
     val wildcard = if (features.isScala3) "*" else "_"
-    parseFile(s"import a.$wildcard").getLastChild.getLastChild.getLastChild.getNode
+    createFile(s"import a.$wildcard").getLastChild.getLastChild.getLastChild.getNode
   }
 
   /** Parses a top-level element. Error PSI is retained for editor operations on incomplete code. */
   def createElement[E <: PsiElement: ClassTag](text: String): E = {
-    createFile(text, FileOptions(trimText = true)).getFirstChild match {
-      case element: E => attachIfScala(element)
+    createFile(text.trim).getFirstChild match {
+      case element: E if isAccepted(element, text) => attachIfScala(element)
       case _ => throw ScalaPsiElementCreationException(classTag[E].runtimeClass.getSimpleName, text)
     }
   }
 
   def tryCreateElement[E <: PsiElement: ClassTag](text: String): Option[E] = attempt(createElement[E](text))
 
-  def createType(text: String): Option[ScType] = createTypeElement(text).`type`().toOption
+  def createType(text: String): Option[ScType] =
+    tryCreateTypeElement(text).map(_.`type`().getOrAny) // FIXME this should probably be a None instead of Some(Any)
 
   def createClassParameterClause(text: String = "()"): ScParameterClause =
     created[ScParameterClause](text) {
@@ -312,9 +353,10 @@ final class ScalaPsiFactory private (
 
   def createBlock[CC[+X] <: collection.Seq[X]](expressions: CC[PsiElement]): ScBlockExpr =
     attach {
-      val block = parseTopLevelElement[ScBlockExpr](expressions.mkString("{\n", "\n", "\n}"))
-      block.exprs.zip(expressions).foreach { case (placeholder, expr) =>
-        placeholder.replace(expr)
+      val text = Iterator.fill(expressions.size)("placeholder").mkString("{\n", "\n", "\n}")
+      val block = parseTopLevelElement[ScBlockExpr](text)
+      block.exprs.zip(expressions).foreach { case (placeholder, element) =>
+        placeholder.replace(element)
       }
       block
     }
@@ -331,7 +373,7 @@ final class ScalaPsiFactory private (
       case tp if isPresentableText => tp.presentableText
       case tp                      => tp.canonicalText(tpc)
     }
-    val expr = Option(exprText).map(parseExpression)
+    val expr = Option(exprText).map(parseExpression(_, exact = true))
     createValueOrVariable(name, typeText, isVariable, expr.orNull)
   }
 
@@ -341,7 +383,7 @@ final class ScalaPsiFactory private (
   def createVal(parameter: ScClassParameter): ScClassParameter =
     attach {
       val clauseText = replaceKeywordTokenIn(parameter).parenthesize()
-      parseFile(s"class a$clauseText").typeDefinitions.head
+      createFile(s"class a$clauseText").typeDefinitions.head
         .asInstanceOf[ScClass].constructor.get.parameters.head
     }
 
@@ -416,7 +458,7 @@ final class ScalaPsiFactory private (
     parseTopLevelElement[ScalaPsiElement]("var f: Int").findChildrenByType(tCOLON).head
 
   def createComma(): PsiElement =
-    parseFile(",").findChildrenByType(tCOMMA).head
+    createFile(",").findChildrenByType(tCOMMA).head
 
   def createLBrace(): PsiElement =
     parseTopLevelElement[ScBlockExpr]("{}").getLBrace.get
@@ -428,7 +470,7 @@ final class ScalaPsiFactory private (
     parseTopLevelElement[ScPatternDefinition]("val x = 0").findFirstChildByType(tASSIGN).get
 
   def createWithKeyword(): PsiElement =
-    parseFile("class A extends B with C")
+    createFile("class A extends B with C")
       .typeDefinitions
       .headOption
       .flatMap(_.extendsBlock.templateParents)
@@ -481,11 +523,11 @@ final class ScalaPsiFactory private (
     attach(PsiTreeUtil.findChildOfType(parseDocComment(s"/**[[$text]]*/"), classOf[ScDocResolvableCodeReference]))
 
   def createXmlEndTag(@NonNls tagName: String): ScXmlEndTag =
-    attach(parseFile(s"val a = <$tagName></$tagName>")
+    attach(createFile(s"val a = <$tagName></$tagName>")
       .getFirstChild.getLastChild.getFirstChild.getLastChild.asInstanceOf[ScXmlEndTag])
 
   def createXmlStartTag(@NonNls tagName: String, @NonNls attributes: String = ""): ScXmlStartTag =
-    attach(parseFile(s"val a = <$tagName$attributes></$tagName>")
+    attach(createFile(s"val a = <$tagName$attributes></$tagName>")
       .getFirstChild.getLastChild.getFirstChild.getFirstChild.asInstanceOf[ScXmlStartTag])
 
   def createInterpolatedStringPrefix(@NonNls prefix: String): PsiElement =
@@ -508,7 +550,7 @@ final class ScalaPsiFactory private (
     val typeArgText = infix.typeArgs.map(_.getText).getOrElse("")
     val exprText = s"(${base.getText}).$operationText$typeArgText$clauseText"
 
-    val exprA = ScalaPsiFactory.inPlaceOf(base).withFeatures(features).createExpression(base.getText)
+    val exprA = factoryInPlaceOf(base).createExpression(base.getText)
 
     val methodCall = createExpression(exprText)
     val referenceExpression = methodCall match {
@@ -527,10 +569,13 @@ final class ScalaPsiFactory private (
     val operandText = operand.getText
     val qualRefText = s"($operandText).${postfix.operation.getText}"
     val expr = createExpression(qualRefText).asInstanceOf[ScReferenceExpression]
-    val qualWithoutPars = ScalaPsiFactory.inPlaceOf(operand).withFeatures(features).createExpression(operandText)
+    val qualWithoutPars = factoryInPlaceOf(operand).createExpression(operandText)
     expr.qualifier.foreach(_.replaceExpression(qualWithoutPars, removeParenthesis = true))
     expr
   }
+
+  private def factoryInPlaceOf(original: PsiElement): ScalaPsiFactory =
+    ScalaPsiFactory.inPlaceOf(original).withFeatures(features).withPsiEvents(psiEventsEnabled).withStrictness(strict)
 
   def parseElement[E <: ScalaPsiElement: ClassTag](text: String)(rule: ScalaPsiBuilder => Any): E = parse[E](text)(rule)
 
@@ -539,9 +584,9 @@ final class ScalaPsiFactory private (
 
   private def parse[E <: ScalaPsiElement: ClassTag](text: String)(rule: ScalaPsiBuilder => Any): E =
     created[E](text) {
-      parseSyntheticFile(text)(builder => {
+      parseSyntheticFile(text.trim)(builder => {
         rule(builder)
-        if (!builder.eof()) throw ScalaPsiElementCreationException(classTag[E].runtimeClass.getSimpleName, text)
+        if (strict && !builder.eof()) throw ScalaPsiElementCreationException(classTag[E].runtimeClass.getSimpleName, text)
       })(_.getFirstChild)
     }
 
@@ -553,11 +598,18 @@ final class ScalaPsiFactory private (
         throw ScalaPsiElementCreationException(classTag[E].runtimeClass.getSimpleName, text, cause = cause)
     }
     element match {
-      case result: E if !PsiTreeUtil.hasErrorElements(result) && result.getText == convertLineSeparators(text).trim =>
-        attach(result)
+      case result: E if isAccepted(result, text) => attach(result)
       case _ => throw ScalaPsiElementCreationException(classTag[E].runtimeClass.getSimpleName, text)
     }
   }
+
+  /** Incomplete code is accepted unless the creation runs inside [[ifWellFormed]]. */
+  private def isAccepted(element: PsiElement, text: String): Boolean =
+    !strict || {
+      val source = convertLineSeparators(text)
+      !PsiTreeUtil.hasErrorElements(element) &&
+        (element.textMatches(source.trim) || element.textMatches(source.stripTrailing()))
+    }
 
   private def attachIfScala[E <: PsiElement](element: E): E = {
     element match {
@@ -576,23 +628,37 @@ final class ScalaPsiFactory private (
   // Raw parsing helpers retain synthetic wrapper parents and may accept incomplete PSI.
   // Attach fragment context only after extracting and, where required, validating the result.
   private def parseTopLevelElement[E <: PsiElement](@NonNls text: String): E =
-    parseFile(text).getFirstChild.asInstanceOf[E]
+    createFile(text.trim).getFirstChild.asInstanceOf[E]
 
-  private def parseExpression(@NonNls text: String): ScExpression = {
+  private def parseExpression(@NonNls text: String, exact: Boolean): ScExpression = {
     // Ignore surrounding whitespace when matching the expression extracted from its wrapper.
     val TrimmedText = text.trim
-    parseValueExpression(s"val b = ($text)") match {
+    val inParentheses = parseValueExpression(s"val b = ($text)")
+    inParentheses match {
       case ScParenthesisedExpr(e@ElementText(TrimmedText)) => e
       case _ =>
         // Fallback for better Scala 3 indentation-based syntax support. See ScalaPsiFactoryTest, SCL-21596
         parseValueExpression(s"val b = {\n$text\n}") match {
           case ScBlockExpr.Expressions(e@ElementText(TrimmedText)) => e
+          // An indented RHS with several statements is itself a block. Its leading newline
+          // and indentation are part of the PSI text stored in property and parameter stubs.
+          case _ if features.isScala3 && text.takeWhile(_.isWhitespace).contains('\n') =>
+            parseValueExpression(s"val b =$text")
           case _ =>
-            // Throw exception early if can't create an expression
-            throw ScalaPsiElementCreationException("expression", text)
+            inParentheses match {
+              // Unbalanced text, such as an unterminated string or an unclosed bracket, consumes the closing
+              // parenthesis of the wrapper, so that the expression extends past the given text.
+              case parentheses @ ScParenthesisedExpr(e)
+                if !exact && !hasClosingParenthesis(parentheses) && e.getText.startsWith(TrimmedText) => e
+              // Throw exception early if can't create an expression
+              case _ => throw ScalaPsiElementCreationException("expression", text)
+            }
         }
     }
   }
+
+  private def hasClosingParenthesis(expression: ScParenthesisedExpr): Boolean =
+    expression.getLastChild.getNode.getElementType == tRPARENTHESIS
 
   private def parseValueMember(
     name: String,
@@ -654,35 +720,69 @@ final class ScalaPsiFactory private (
   private def parseValueExpression(@NonNls text: String): ScExpression =
     parseMember(text) match {
       case ScPatternDefinition.expr(body) => body
-      case _                              => throw new IncorrectOperationException("Expression not found")
+      case _                              => throw ScalaPsiElementCreationException("expression", text)
     }
 
-  private def parseFile(
-    text: String,
-    shouldTrimText: Boolean = true,
-    eventSystemEnabled: Boolean = false,
-  ): ScalaFile =
-    parseSyntheticFile(text, shouldTrimText, eventSystemEnabled)(CompilationUnit()(using _))(identity)
+  private def parseSyntheticFile[R <: PsiElement](text: String)(parse: ScalaPsiBuilder => Any)(extract: ScalaFile => R): R = {
+    val source = convertLineSeparators(text)
+    val language = if (features.isScala3) Scala3Language.INSTANCE else ScalaLanguage.INSTANCE
+    val lightVirtualFile = new LightVirtualFile("dummy.scala", "")
+    val fileViewProviderFactory = LanguageFileViewProviders.INSTANCE.forLanguage(language)
+    val viewProvider =
+      fileViewProviderFactory.createFileViewProvider(lightVirtualFile, language, PsiManager.getInstance(project), psiEventsEnabled)
 
-  private def parseSyntheticFile[R <: PsiElement](
-    text: String,
-    shouldTrimText: Boolean = true,
-    eventSystemEnabled: Boolean = false,
-  )(parse: ScalaPsiBuilder => Any)(getResult: ScalaFile => R): R = {
-    ScalaSyntheticFile.parse(project, features, fileContext, text, shouldTrimText, eventSystemEnabled)(parse)((file, _) => getResult(file))
+    val scalaFile = new ScalaFileImpl(viewProvider)
+    // Otherwise the view provider creates and parses a file of its own when asked for its PSI,
+    // for example by a LocalSearchScope, and that file would not have these features.
+    viewProvider match {
+      case provider: SingleRootFileViewProvider => provider.forceCachedPsi(scalaFile)
+      case _ =>
+    }
+    scalaFile.putUserData(SyntheticFileKey, true)
+
+    val parserDefinition = LanguageParserDefinitions.INSTANCE.forLanguage(language)
+    val chameleon = scalaFile.getTreeElement
+    val delegate = PsiBuilderFactory.getInstance.createBuilder(
+      project,
+      chameleon,
+      parserDefinition.createLexer(project),
+      language,
+      source
+    )
+    val builder = ScalaPsiBuilderFactory.create(delegate, features.isScala3, Some(features))
+    val marker = builder.mark()
+    parse(builder)
+    while (!builder.eof()) builder.advanceLexer()
+    marker.done(parserDefinition.getFileNodeType)
+
+    val first = builder.getTreeBuilt.getFirstChildNode.asInstanceOf[TreeElement]
+    chameleon.getFirstChildNode
+    if (first ne null) {
+      val valueBefore = scalaFile.incrementModificationCounterOnSubtreeChange
+      scalaFile.incrementModificationCounterOnSubtreeChange = false
+      try chameleon.rawAddChildren(first) finally {
+        scalaFile.incrementModificationCounterOnSubtreeChange = valueBefore
+      }
+    }
+
+    val result = extract(scalaFile)
+    CodeEditUtil.setNodeGeneratedRecursively(chameleon, true)
+    ScalaFeatures.setAttachedScalaFeatures(scalaFile, features)
+    fileContext.foreach(scalaFile.context = _)
+    result
   }
 
   private def parseTypeInVariable(@NonNls text: String): ScTypeElement =
-    parseFile(s"var f: $text").getLastChild.getLastChild match {
+    createFile(s"var f: $text".trim).getLastChild.getLastChild match {
       case typeElement: ScTypeElement => typeElement
       case _                          => throw ScalaPsiElementCreationException("type element", text)
     }
 
   private def parseTemplateDefinition(text: String): ScTemplateDefinition =
-    parseSyntheticFile(text)(top.TmplDef.parse(using _))(_.getFirstChild.asInstanceOf[ScTemplateDefinition])
+    parseSyntheticFile(text.trim)(top.TmplDef.parse(using _))(_.getFirstChild.asInstanceOf[ScTemplateDefinition])
 
   private def parseDocComment(@NonNls prefix: String): ScDocComment = {
-    val definition = parseFile(s"$prefix class a").getFirstChild.asInstanceOf[ScClass]
+    val definition = parseTopLevelElement[ScClass](s"$prefix class a")
     definition.docComment.getOrElse {
       throw ScalaPsiElementCreationException("scaladoc comment", prefix)
     }
@@ -756,6 +856,9 @@ final class ScalaPsiFactory private (
 }
 
 object ScalaPsiFactory {
+  private val SyntheticFileKey: Key[true] = Key.create("SCALA_SYNTHETIC_FILE_KEY")
+  private[scala] def isSyntheticFile(file: PsiFile): Boolean = SyntheticFileKey.isIn(file)
+
   // The legacy feature provider also returns a PSI context. This factory models that relationship explicitly.
   @tailrec
   private def languageFeatures(features: ScalaFeatures): ScalaFeatures = features match {
@@ -764,11 +867,13 @@ object ScalaPsiFactory {
   }
 
   private def featuresOf(element: PsiElement): ScalaFeatures =
-    Option(element.getContainingFile).flatMap(ScalaFeatures.getAttachedScalaFeatures)
-      .map(languageFeatures).getOrElse(languageFeatures(ScalaFeaturesProvider.forPsiOrDefault(element)))
+    languageFeatures(ScalaFeaturesProvider.featuresFor(element))
 
-  def detached(features: ScalaFeatures = ScalaFeatures.default)(implicit project: ProjectContext): ScalaPsiFactory =
-    detached(project.project, features)
+  def detached(using projectContext: ProjectContext): ScalaPsiFactory =
+    detached(ScalaFeatures.default)
+
+  def detached(features: ScalaFeatures)(using projectContext: ProjectContext): ScalaPsiFactory =
+    detached(projectContext, features)
 
   /** A standalone syntax tree, with no external semantic parent or represented element. */
   def detached(project: Project, features: ScalaFeatures): ScalaPsiFactory =
@@ -798,8 +903,6 @@ object ScalaPsiFactory {
     val parent = Option(original.getContext)
     new ScalaPsiFactory(original.getProject, featuresOf(original), parent, parent, Some(original))
   }
-
-  final case class FileOptions(trimText: Boolean = false, eventSystemEnabled: Boolean = false)
 
   /** Catches creation failures only; cancellation and unrelated exceptions propagate. */
   def attempt[E](create: => E): Option[E] =

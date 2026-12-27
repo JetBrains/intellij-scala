@@ -1627,7 +1627,7 @@ object MethodResolveProcessor {
           }
 
         //        val postFixRef =
-        //          ScalaPsiElementFactory.createExpressionWithContextFromText(s"${baseExpr.getText} ${ref.getText}", infix)
+        //          ScalaPsiFactory.createExpressionWithContextFromText(s"${baseExpr.getText} ${ref.getText}", infix)
 
         val clause =
           InvocationClause(

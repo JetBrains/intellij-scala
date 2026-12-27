@@ -18,7 +18,7 @@ import org.jetbrains.plugins.scala.lang.psi.api.expr._
 import org.jetbrains.plugins.scala.lang.psi.api.statements._
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.imports.{ScImportExpr, ScImportSelector}
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.ScClass
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.impl.search.ScalaOverridingMemberSearcher
 import org.jetbrains.plugins.scala.lang.psi.light._
 import org.jetbrains.plugins.scala.lang.refactoring.changeSignature.changeInfo.ScalaChangeInfo
@@ -109,11 +109,11 @@ class ScalaChangeSignatureUsageProcessor extends ChangeSignatureUsageProcessor w
           val text = element.getText
           element match {
             case _: ScVariableDefinition | _: ScPatternDefinition =>
-              val newElement = ScalaPsiElementFactory.createDefinitionWithContext(text, element.getContext, element)
+              val newElement = ScalaPsiFactory.inPlaceOf(element).createDefinition(text)
               element.getParent.addAfter(newElement, element)
               element.delete()
             case _: ScVariableDeclaration | _: ScValueDeclaration =>
-              val newElement = ScalaPsiElementFactory.createDeclarationFromText(text, element.getContext, element)
+              val newElement = ScalaPsiFactory.inPlaceOf(element).createDeclaration(text)
               element.getParent.addAfter(newElement, element)
               element.delete()
             case _ =>

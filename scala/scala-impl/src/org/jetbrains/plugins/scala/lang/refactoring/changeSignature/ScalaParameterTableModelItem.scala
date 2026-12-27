@@ -3,7 +3,7 @@ package org.jetbrains.plugins.scala.lang.refactoring.changeSignature
 import com.intellij.refactoring.changeSignature.ParameterTableModelItemBase
 import org.jetbrains.plugins.scala.ScalaBundle
 import org.jetbrains.plugins.scala.lang.psi.ScalaPsiUtil
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.impl.source.ScalaCodeFragment
 import org.jetbrains.plugins.scala.lang.psi.types.TypePresentationContext
 import org.jetbrains.plugins.scala.lang.psi.types.result.Typeable
@@ -36,7 +36,7 @@ class ScalaParameterTableModelItem(parameter: ScalaParameterInfo,
     }
 
     if (typeText.isEmpty) {
-      problems += ScalaBundle.message("change.signature.specify.type.for.parameter", parameter.getName)
+      problems += ScalaBundle.message("change.signature.specify.type.for.parameter", parameter.name)
       return
     }
 
@@ -52,10 +52,9 @@ class ScalaParameterTableModelItem(parameter: ScalaParameterInfo,
       problems += ScalaBundle.message("parameter.could.not.be.repeated.and.by.name")
     }
 
-    parameter.scType = ScalaPsiElementFactory.createTypeElementFromText(trimmed, typeCodeFragment, typeCodeFragment) match {
+    parameter.scType = ScalaPsiFactory.inContext(typeCodeFragment).tryCreateTypeElement(trimmed).collect {
       case Typeable(scType) => scType
-      case _ => null
-    }
+    }.orNull
 
     if (parameter.scType == null) {
       problems += ScalaBundle.message("could.not.understand.type", trimmed)

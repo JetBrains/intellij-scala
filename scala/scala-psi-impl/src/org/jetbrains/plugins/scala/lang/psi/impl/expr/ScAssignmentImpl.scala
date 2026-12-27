@@ -4,11 +4,11 @@ import com.intellij.lang.ASTNode
 import com.intellij.psi.{PsiElement, PsiField}
 import org.jetbrains.plugins.scala.caches.{BlockModificationTracker, cached}
 import org.jetbrains.plugins.scala.extensions.PsiNamedElementExt
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.{ScDeclarationSequenceHolder, ScalaPsiUtil}
 import org.jetbrains.plugins.scala.lang.psi.api.expr._
 import org.jetbrains.plugins.scala.lang.psi.api.statements.params.ScClassParameter
 import org.jetbrains.plugins.scala.lang.psi.api.statements.{ScFunction, ScVariable}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
 import org.jetbrains.plugins.scala.lang.psi.types.ScType
 import org.jetbrains.plugins.scala.lang.psi.types.api.Unit
 import org.jetbrains.plugins.scala.lang.psi.types.result._
@@ -45,7 +45,7 @@ class ScAssignmentImpl(node: ASTNode) extends ScExpressionImplBase(node) with Sc
 
   private val _mirrorMethodCall = cached("mirrorMethodCall", BlockModificationTracker(this), () => {
     def setterCall(text: String): Option[ScMethodCall] = {
-      val mirrorExpr = ScalaPsiElementFactory.createExpressionWithContextFromText(text, getContext, this)
+      val mirrorExpr = ScalaPsiFactory.inPlaceOf(this).createExpression(text)
       mirrorExpr match {
         case call@ScMethodCall(referenceExpression: ScReferenceExpression, _) =>
           referenceExpression.assignment = this
@@ -78,7 +78,7 @@ class ScAssignmentImpl(node: ASTNode) extends ScExpressionImplBase(node) with Sc
         val key = methodCall.args.exprs.map(_.getText).mkString(",")
         val value = rightExpression.map(textWithSafeIndentedBlock).getOrElse("")
         val text = s"${invokedExpr.getText}.update($key, $value)"
-        val mirrorExpr = ScalaPsiElementFactory.createExpressionWithContextFromText(text, getContext, this)
+        val mirrorExpr = ScalaPsiFactory.inPlaceOf(this).createExpression(text)
         //todo: improve performance: do not re-evaluate resolve to "update" method
         mirrorExpr match {
           case call: ScMethodCall => Some(call)

@@ -4,7 +4,7 @@ import com.intellij.psi.PsiElement
 import org.jetbrains.plugins.scala.ScalaVersion
 import org.jetbrains.plugins.scala.extensions._
 import org.jetbrains.plugins.scala.lang.psi.api.base.types.ScSimpleTypeElement
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.project.ProjectPsiElementExt
 import org.jetbrains.plugins.scala.settings.ScalaApplicationSettings.{getInstance => ScalaApplicationSettings}
 import org.jetbrains.plugins.scala.util.ScEquivalenceUtil
@@ -35,7 +35,7 @@ object TypePresentationContext {
       if (place.isValid) {
         val context = place.getContext
         if (context != null) {
-          val element = ScalaPsiElementFactory.createTypeElementFromText(name, context, place)
+          val element = ScalaPsiFactory.inPlaceOf(place).createTypeElement(name)
           element match {
             case ScSimpleTypeElement(ResolvesTo(reference)) =>
               ScEquivalenceUtil.smartEquivalence(reference, target)(using Context(context))

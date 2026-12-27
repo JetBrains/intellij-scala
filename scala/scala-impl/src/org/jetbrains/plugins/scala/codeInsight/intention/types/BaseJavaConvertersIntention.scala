@@ -12,7 +12,7 @@ import org.jetbrains.plugins.scala.extensions._
 import org.jetbrains.plugins.scala.lang.psi.ScImportsHolder
 import org.jetbrains.plugins.scala.lang.psi.api.expr.{MethodInvocation, ScBlock, ScBlockExpr, ScExpression, ScGenericCall, ScNewTemplateDefinition, ScParenthesisedExpr, ScReferenceExpression, ScSugarCallExpr}
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.ScPackaging
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.createExpressionFromText
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.types.result.TypeResult
 import org.jetbrains.plugins.scala.lang.psi.types.{Context, ScTypeExt}
 import org.jetbrains.plugins.scala.project._
@@ -79,7 +79,7 @@ abstract class BaseJavaConvertersIntention(methodName: String) extends PsiElemen
         case _ => false
       })
       val replacementText = s"${expression.getText.parenthesize(needsParentheses)}.$methodName"
-      val replacement = createExpressionFromText(replacementText, ScalaFeaturesProvider.forPsiOrDefault(expression))(using expression.getManager)
+      val replacement = ScalaPsiFactory.inFileContext(expression).createExpression(replacementText)
       CodeEditUtil.replaceChild(expression.getParent.getNode, expression.getNode, replacement.getNode)
     }
 

@@ -3,7 +3,7 @@ package org.jetbrains.plugins.scala.lang.surroundWith.surrounders.scaladoc
 import com.intellij.modcommand.ActionContext
 import com.intellij.openapi.util.TextRange
 import com.intellij.psi.PsiElement
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.createScalaDocSimpleData
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.scaladoc.lexer.ScalaDocTokenType
 import org.jetbrains.plugins.scala.lang.surroundWith.ScalaModCommandSurrounder
 
@@ -24,7 +24,7 @@ trait ScalaDocWithSyntaxSurrounder extends ScalaModCommandSurrounder {
     val surroundedText = new StringBuilder()
     elements.foreach(surroundedText append _.getText)
 
-    var newExpr = createScalaDocSimpleData(getNewExprText(surroundedText.toString()))(using element.getManager)
+    var newExpr = ScalaPsiFactory.detached(using element.getManager).createScalaDocSimpleData(getNewExprText(surroundedText.toString()))
 
     while (newExpr != null && newExpr.getNode.getElementType != ScalaDocTokenType.DOC_COMMENT_END) {
       element.getParent.addBefore(newExpr, element)

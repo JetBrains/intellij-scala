@@ -5,7 +5,7 @@ import com.intellij.psi.{PsiElement, PsiWhiteSpace}
 import org.jetbrains.plugins.scala.extensions.ObjectExt
 import org.jetbrains.plugins.scala.lang.psi.api.expr._
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.ScTemplateDefinition
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.createNewLine
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 
 class ScalaUnwrapContext extends AbstractUnwrapper.AbstractContext {
   override def isWhiteSpace(element: PsiElement): Boolean = element.is[PsiWhiteSpace]
@@ -23,7 +23,7 @@ class ScalaUnwrapContext extends AbstractUnwrapper.AbstractContext {
 
   def insertNewLine(): Unit = {
     val lastExtracted = myElementsToExtract.get(myElementsToExtract.size() - 1)
-    val newLine = createNewLine()(using lastExtracted.getManager)
+    val newLine = ScalaPsiFactory.detached(using lastExtracted.getManager).createNewLine()
     if (myIsEffective && lastExtracted.isValid) {
       lastExtracted.getParent.addAfter(newLine, lastExtracted)
     }

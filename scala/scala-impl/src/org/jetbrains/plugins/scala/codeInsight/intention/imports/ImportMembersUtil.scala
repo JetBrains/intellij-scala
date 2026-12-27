@@ -10,8 +10,8 @@ import org.jetbrains.plugins.scala.lang.psi.api.expr.{ScInfixExpr, ScMethodCall,
 import org.jetbrains.plugins.scala.lang.psi.api.statements.ScFunction
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.ScPackaging
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.imports.ScImportExpr
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory._
-import org.jetbrains.plugins.scala.project.{ProjectContext, ScalaFeaturesProvider}
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
+import org.jetbrains.plugins.scala.project.ProjectContext
 
 import java.util
 import scala.annotation.tailrec
@@ -59,18 +59,18 @@ object ImportMembersUtil {
 
     oldRef match {
       case _ childOf (inf @ ScInfixExpr(_: ScReferenceExpression, `oldRef`, _)) =>
-        val call = createEquivMethodCall(inf)
+        val call = ScalaPsiFactory.inPlaceOf(inf).createEquivalentMethodCall(inf)
         val replacedCall = inf.replace(call).asInstanceOf[ScMethodCall]
         val ref = replacedCall.getInvokedExpr.asInstanceOf[ScReferenceExpression]
         replaceWithName(ref, name)
       case _ childOf (postfix @ ScPostfixExpr(qual: ScReferenceExpression, `oldRef`)) =>
-        val withDot = postfix.replace(createExpressionFromText(s"${qual.getText}.$name", ScalaFeaturesProvider.forPsiOrDefault(oldRef)))
+        val withDot = postfix.replace(ScalaPsiFactory.inFileContext(oldRef).createExpression(s"${qual.getText}.$name"))
                 .asInstanceOf[ScReferenceExpression]
         replaceWithName(withDot, name)
       case _: ScReferenceExpression =>
-        oldRef.replace(createExpressionFromText(name, ScalaFeaturesProvider.forPsiOrDefault(oldRef))).asInstanceOf[ScReference]
+        oldRef.replace(ScalaPsiFactory.inFileContext(oldRef).createExpression(name)).asInstanceOf[ScReference]
       case _: ScStableCodeReference =>
-        oldRef.replace(createReferenceFromText(name)).asInstanceOf[ScReference]
+        oldRef.replace(ScalaPsiFactory.detached.createStableReference(name, escapeKeywords = true)).asInstanceOf[ScReference]
       case _ => null
     }
   }
@@ -87,12 +87,12 @@ object ImportMembersUtil {
         implicit val projectContext: ProjectContext = oldRef.projectContext
         oldRef match {
           case _ childOf (inf @ ScInfixExpr(_: ScReferenceExpression, `oldRef`, _)) =>
-            val call = createEquivMethodCall(inf)
+            val call = ScalaPsiFactory.inPlaceOf(inf).createEquivalentMethodCall(inf)
             val replacedCall = inf.replaceExpression(call, removeParenthesis = true).asInstanceOf[ScMethodCall]
             val ref = replacedCall.getInvokedExpr.asInstanceOf[ScReferenceExpression]
             replaceAndBind(ref, name, toBind)
           case _ childOf (postfix @ ScPostfixExpr(_: ScReferenceExpression, `oldRef`)) =>
-            val refExpr = createEquivQualifiedReference(postfix)
+            val refExpr = ScalaPsiFactory.inPlaceOf(postfix).createEquivalentQualifiedReference(postfix)
             val withDot = postfix.replaceExpression(refExpr, removeParenthesis = true).asInstanceOf[ScReferenceExpression]
             replaceAndBind(withDot, name, toBind)
           case expr: ScReferenceExpression =>
@@ -100,11 +100,11 @@ object ImportMembersUtil {
               case m: PsiMember => Option(m.getContainingClass)
               case _ => None
             }
-            val refExpr = createExpressionFromText(name, ScalaFeaturesProvider.forPsiOrDefault(expr))
+            val refExpr = ScalaPsiFactory.inFileContext(expr).createExpression(name)
             val replaced = expr.replaceExpression(refExpr, removeParenthesis = true)
             replaced.asInstanceOf[ScReferenceExpression].bindToElement(toBind, clazz)
           case _: ScStableCodeReference =>
-            val replaced = oldRef.replace(createReferenceFromText(name))
+            val replaced = oldRef.replace(ScalaPsiFactory.detached.createStableReference(name, escapeKeywords = true))
             replaced.asInstanceOf[ScStableCodeReference].bindToElement(toBind)
           case _ =>
         }

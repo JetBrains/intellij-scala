@@ -16,9 +16,9 @@ import org.jetbrains.plugins.scala.lang.psi.api.statements.ScFunction
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.templates.ScExtendsBlock
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.*
 import org.jetbrains.plugins.scala.lang.psi.api.{ScalaFile, ScalaPsiElement}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.*
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.impl.source.ScalaCodeFragment
-import org.jetbrains.plugins.scala.project.{ProjectContext, ScalaFeaturesProvider}
+import org.jetbrains.plugins.scala.project.ProjectContext
 import org.jetbrains.plugins.scala.util.TypeAnnotationUtil
 
 import scala.util.chaining.scalaUtilChainingOps
@@ -44,8 +44,8 @@ abstract class CreateApplyOrUnapplyQuickFix(td: ScTypeDefinition)
     val holder = anchor.getParent
     val hasMembers = holder.children.containsInstanceOf[ScMember]
 
-    val entity = holder.addAfter(createElementFromText(text, ScalaFeaturesProvider.forPsiOrDefault(block)), anchor)
-    if (hasMembers) holder.addAfter(createNewLine(), entity)
+    val entity = holder.addAfter(ScalaPsiFactory.inFileContext(block).createElement[PsiElement](text), anchor)
+    if (hasMembers) holder.addAfter(ScalaPsiFactory.detached.createNewLine(), entity)
 
     entity
   }

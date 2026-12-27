@@ -5,7 +5,7 @@ import com.intellij.psi.impl.DebugUtil.psiToString
 import org.jetbrains.plugins.scala.base.EditorActionTestBase
 import org.jetbrains.plugins.scala.editor.DocumentExt
 import org.jetbrains.plugins.scala.extensions.inWriteCommandAction
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.project.ScalaFeatures
 import org.jetbrains.plugins.scala.util.MarkersUtils
 import org.jetbrains.plugins.scala.util.assertions.AssertionMatchers
@@ -43,11 +43,7 @@ abstract class IncrementalParserTestBase extends EditorActionTestBase with Asser
 
     val expectedPsiText =
       psiToString(
-        ScalaPsiElementFactory.createScalaFileFromText(
-          codeAfter,
-          ScalaFeatures.onlyByVersion(version),
-          shouldTrimText = false
-        ),
+        ScalaPsiFactory.detached(ScalaFeatures.onlyByVersion(version)).createFile(codeAfter),
         true
       ).replace("dummy.scala", "test.scala")
 

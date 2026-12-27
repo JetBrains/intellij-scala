@@ -22,11 +22,11 @@ import org.jetbrains.plugins.scala.lang.psi.api.statements.params.ScClassParamet
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.ScTypedDefinition
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.templates.ScTemplateBody
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.{ScEnum, ScMember, ScTemplateDefinition, ScTrait, ScTypeDefinition}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.createOverrideImplementVariableWithClass
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.impl.toplevel.typedef.TypeDefinitionMembers._
 import org.jetbrains.plugins.scala.lang.psi.types._
 import org.jetbrains.plugins.scala.lang.resolve.ResolveUtils
-import org.jetbrains.plugins.scala.project.{ProjectContext, ScalaFeaturesProvider}
+import org.jetbrains.plugins.scala.project.ProjectContext
 import org.jetbrains.plugins.scala.statistics.ScalaActionUsagesCollector
 
 import scala.collection.immutable.ArraySeq
@@ -43,14 +43,7 @@ object ScalaOIUtil {
     def createMember(parameter: ScClassParameter): ScValue = {
       implicit val projectContext: ProjectContext = parameter.projectContext
 
-      val member = createOverrideImplementVariableWithClass(
-        variable = parameter,
-        substitutor = substitutor,
-        needsOverrideModifier = false,
-        isVal = true,
-        clazz = parameter.containingClass,
-        features = ScalaFeaturesProvider.forPsiOrDefault(tdContext)
-      ).asInstanceOf[ScValue]
+      val member = ScalaPsiFactory.inFileContext(tdContext).members.overrideVariableInClass(variable = parameter, substitutor = substitutor, needsOverrideModifier = false, isVal = true, clazz = parameter.containingClass).asInstanceOf[ScValue]
 
       member.context = tdContext
       member

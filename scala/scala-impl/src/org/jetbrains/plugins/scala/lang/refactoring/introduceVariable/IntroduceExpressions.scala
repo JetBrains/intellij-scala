@@ -24,8 +24,7 @@ import org.jetbrains.plugins.scala.lang.psi.api.expr._
 import org.jetbrains.plugins.scala.lang.psi.api.statements.{ScDeclaredElementsHolder, ScPatternDefinition, ScValueOrVariableDefinition, ScVariableDefinition}
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.templates.{ScExtendsBlock, ScTemplateParents}
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.ScMember
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory._
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.types.{Context, ScType}
 import org.jetbrains.plugins.scala.lang.refactoring._
 import org.jetbrains.plugins.scala.lang.refactoring.introduceVariable.OccurrenceData.ReplaceOptions
@@ -33,7 +32,7 @@ import org.jetbrains.plugins.scala.lang.refactoring.introduceVariable.ScalaIntro
 import org.jetbrains.plugins.scala.lang.refactoring.namesSuggester.NameSuggester
 import org.jetbrains.plugins.scala.lang.refactoring.util.ScalaRefactoringUtil._
 import org.jetbrains.plugins.scala.lang.refactoring.util.{ScalaRefactoringUtil, ScalaVariableValidator, ValidationReporter}
-import org.jetbrains.plugins.scala.project.{ProjectContext, ScalaFeatures, ScalaFeaturesProvider}
+import org.jetbrains.plugins.scala.project.ProjectContext
 import org.jetbrains.plugins.scala.statistics.ScalaRefactoringUsagesCollector
 
 import java.{util => ju}
@@ -362,12 +361,12 @@ object IntroduceExpressions {
 
     // wrap expression in parentheses to avoid parsing errors (SCL-20916)
     val parenthesisedExpr = wrapInParentheses(expression)
-    val features: ScalaFeatures = ScalaFeaturesProvider.forPsiOrDefault(expression)
+    val creationContext: PsiElement = expression
 
     def createForBindingIn(forStmt: ScFor): ScForBinding = {
       val parent: ScEnumerators = forStmt.enumerators.orNull
       val inParentheses = parent.prevSiblings.toList.exists(_.getNode.getElementType == ScalaTokenTypes.tLPARENTHESIS)
-      val created = createForBinding(varName, parenthesisedExpr, typeTextIfNeeded(parent))
+      val created = ScalaPsiFactory.inFileContext(parenthesisedExpr).createForBinding(varName, parenthesisedExpr, typeTextIfNeeded(parent))
       val elem = parent.getChildren.filter(_.getTextRange.contains(firstRange)).head
       var result: ScForBinding = null
       if (elem != null) {
@@ -376,17 +375,17 @@ object IntroduceExpressions {
         if (inParentheses) {
           while (sibling != null && sibling.getText.trim == "") sibling = sibling.getPrevSibling
           if (sibling != null && sibling.getText.endsWith(";")) needSemicolon = false
-          val semicolon = parent.addBefore(createSemicolon, elem)
+          val semicolon = parent.addBefore(ScalaPsiFactory.detached.createSemicolon(), elem)
           result = parent.addBefore(created, semicolon).asInstanceOf[ScForBinding]
           if (needSemicolon) {
-            parent.addBefore(createSemicolon, result)
+            parent.addBefore(ScalaPsiFactory.detached.createSemicolon(), result)
           }
         } else {
           if (sibling.getText.indexOf('\n') != -1) needSemicolon = false
           result = parent.addBefore(created, elem).asInstanceOf[ScForBinding]
-          parent.addBefore(createNewLine()(using elem.getManager), elem)
+          parent.addBefore(ScalaPsiFactory.detached(using elem.getManager).createNewLine(), elem)
           if (needSemicolon) {
-            parent.addBefore(createNewLine(), result)
+            parent.addBefore(ScalaPsiFactory.detached.createNewLine(), result)
           }
         }
       }
@@ -395,7 +394,7 @@ object IntroduceExpressions {
 
     def createVariableDefinition(): PsiElement = {
       if (fastDefinition) {
-        val declaration = createDeclaration(varName, typeTextIfNeeded(firstElement), isVariable, parenthesisedExpr, features)
+        val declaration = ScalaPsiFactory.inFileContext(creationContext).createValueOrVariable(varName, typeTextIfNeeded(firstElement), isVariable, parenthesisedExpr)
         replaceRangeByDeclaration(declaration.getText, firstRange)(using declaration.getProject, editor)
 
         val start = firstRange.getStartOffset
@@ -425,7 +424,7 @@ object IntroduceExpressions {
             // }}}. Because of this, let's create the braced block anyway and remove the braces later if needed.
             if (needBraces) {
               firstRange = firstRange.shiftRight(1)
-              val replaced = commonParent.replace(createExpressionFromText("{" + commonParent.getText + "}", features))
+              val replaced = commonParent.replace(ScalaPsiFactory.inFileContext(creationContext).createExpression("{" + commonParent.getText + "}"))
               replaced.getPrevSibling match {
                 case ws: PsiWhiteSpace if ws.getText.contains("\n") =>
                   if (!ws.getPrevSibling.is[PsiComment]) {
@@ -445,7 +444,7 @@ object IntroduceExpressions {
                         replaced.addAfter(copy, anchor)
                       }
                       // add a single space between the block and the previous element
-                      replaced.getParent.addBefore(createWhitespace, replaced)
+                      replaced.getParent.addBefore(ScalaPsiFactory.detached.createWhitespace(), replaced)
                       firstRange = firstRange.shiftRight(1)
                     }
                   }
@@ -467,7 +466,7 @@ object IntroduceExpressions {
         }
         val anchor = parent.getChildren.find(_.getTextRange.contains(firstRange)).getOrElse(parent.getLastChild)
         if (anchor != null) {
-          val created = createDeclaration(varName, typeTextIfNeeded(anchor), isVariable, parenthesisedExpr, features)
+          val created = ScalaPsiFactory.inFileContext(creationContext).createValueOrVariable(varName, typeTextIfNeeded(anchor), isVariable, parenthesisedExpr)
           val result = ScalaPsiUtil.addStatementBefore(created.asInstanceOf[ScBlockStatement], parent, Some(anchor))
           CodeEditUtil.markToReformat(parent.getNode, needFormatting)
           result
@@ -545,12 +544,12 @@ object IntroduceExpressions {
       if needNewLine(prev)
       parent <- elem.getParent.toOption
     } {
-      parent.addBefore(ScalaPsiElementFactory.createWhitespace("\n")(using element.getProject), elem)
+      parent.addBefore(ScalaPsiFactory.detached(using element.getProject).createWhitespace("\n"), elem)
     }
   }
 
-  private def wrapInParentheses(expression: ScExpression)(implicit ctx: ProjectContext): ScParenthesisedExpr = {
-    val parenthesised = ScalaPsiElementFactory.createElementFromText[ScParenthesisedExpr]("(1)", ScalaFeaturesProvider.forPsiOrDefault(expression))
+  private def wrapInParentheses(expression: ScExpression): ScParenthesisedExpr = {
+    val parenthesised = ScalaPsiFactory.inFileContext(expression).createElement[ScParenthesisedExpr]("(1)")
     parenthesised.innerElement.foreach(_.replace(expression.copy()))
     parenthesised
   }

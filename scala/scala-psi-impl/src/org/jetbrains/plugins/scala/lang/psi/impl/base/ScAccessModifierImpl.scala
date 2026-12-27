@@ -12,7 +12,7 @@ import org.jetbrains.plugins.scala.lang.psi.api.ScalaFile
 import org.jetbrains.plugins.scala.lang.psi.api.base.ScAccessModifier
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.ScPackaging
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.ScTypeDefinition
-import org.jetbrains.plugins.scala.lang.psi.impl.{ScPackageImpl, ScalaPsiElementFactory, ScalaStubBasedElementImpl}
+import org.jetbrains.plugins.scala.lang.psi.impl.{ScPackageImpl, ScalaPsiFactory, ScalaStubBasedElementImpl}
 import org.jetbrains.plugins.scala.lang.psi.stubs.ScAccessModifierStub
 import org.jetbrains.plugins.scala.lang.resolve.ScalaResolveSupport
 
@@ -71,7 +71,7 @@ final class ScAccessModifierImpl private(stub: ScAccessModifierStub, node: ASTNo
 
     override def handleElementRename(newElementName: String): ScAccessModifier = {
       val idNode = findId.getNode
-      idNode.getTreeParent.replaceChild(idNode, ScalaPsiElementFactory.createIdentifier(newElementName))
+      idNode.getTreeParent.replaceChild(idNode, ScalaPsiFactory.detached.createIdentifier(newElementName))
 
       getElement
     }

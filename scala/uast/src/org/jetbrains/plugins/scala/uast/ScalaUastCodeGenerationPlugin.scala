@@ -13,9 +13,8 @@ import org.jetbrains.plugins.scala.lang.psi.api.base.patterns.ScReferencePattern
 import org.jetbrains.plugins.scala.lang.psi.api.base.{ScFieldId, ScPrimaryConstructor, ScReference}
 import org.jetbrains.plugins.scala.lang.psi.api.expr.{ScAssignment, ScBlockExpr}
 import org.jetbrains.plugins.scala.lang.psi.api.statements.{ScFunctionDefinition, ScValueDeclaration, ScValueOrVariable, ScValueOrVariableDefinition, ScVariableDeclaration}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.{createElementFromText, createNewLine, createReferenceFromText}
-import org.jetbrains.plugins.scala.project.{ProjectContext, ScalaFeaturesProvider}
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
+import org.jetbrains.plugins.scala.project.ProjectContext
 import org.jetbrains.uast.UastContextKt.toUElement
 import org.jetbrains.uast.generate.{UastCodeGenerationPlugin, UastElementFactory}
 import org.jetbrains.uast.{UElement, UExpression, UField, UMethod, UParameter, UQualifiedReferenceExpression, UReferenceExpression, UReturnExpression, UastUtils}
@@ -86,7 +85,7 @@ final class ScalaUastCodeGenerationPlugin extends UastCodeGenerationPlugin {
           if (paramPsi == null) return null
 
           val psiElement = fieldSourceVariable.map { fieldPsi =>
-            val scParam = ScalaPsiElementFactory.createClassParameterFromText(fieldPsi.getText, ScalaFeaturesProvider.forPsiOrDefault(constructor))
+            val scParam = ScalaPsiFactory.inFileContext(constructor).createClassParameter(fieldPsi.getText)
             scParam.getModifierList.setModifierProperty(ScalaTokenTypes.kFINAL.text, false)
             scParam.getActualDefaultExpression.foreach(_.delete())
             scParam.getNode.findChildByType(ScalaTokenTypes.tASSIGN).toOption.foreach(_.getPsi.delete())
@@ -97,12 +96,10 @@ final class ScalaUastCodeGenerationPlugin extends UastCodeGenerationPlugin {
         } else {
           val psiElement = fieldSourceVariable.flatMap {
             case definition: ScValueOrVariableDefinition =>
-              definition.expr.map(_.replace(createReferenceFromText(uParameter.getName)))
+              definition.expr.map(_.replace(ScalaPsiFactory.detached.createStableReference(uParameter.getName, escapeKeywords = true)))
             case declaration@(_: ScValueDeclaration | _: ScVariableDeclaration) =>
               declaration.replace(
-                createElementFromText[ScValueOrVariableDefinition](
-                  s"${declaration.getText} = ${uParameter.getName}", ScalaFeaturesProvider.forPsiOrDefault(constructor)
-                )
+                ScalaPsiFactory.inFileContext(constructor).createElement[ScValueOrVariableDefinition](s"${declaration.getText} = ${uParameter.getName}")
               ).toOption
             case _ => None
           }.orNull
@@ -122,14 +119,14 @@ final class ScalaUastCodeGenerationPlugin extends UastCodeGenerationPlugin {
             .append(" = ")
             .append(uParameter.getName)
 
-          createElementFromText[ScAssignment](assignmentBuilder.result(), ScalaFeaturesProvider.forPsiOrDefault(fn))
+          ScalaPsiFactory.inFileContext(fn).createElement[ScAssignment](assignmentBuilder.result())
         }
 
         val psiElement = fn.body.map {
           case block: ScBlockExpr =>
             addToBlock(block, createAssignment, anchor, addBefore)
           case bodyExpr =>
-            val block = ScalaPsiElementFactory.createBlockWithGivenExpression(bodyExpr, ScalaFeaturesProvider.forPsiOrDefault(bodyExpr))
+            val block = ScalaPsiFactory.inFileContext(bodyExpr).createBlock(bodyExpr)
             val assignment = addToBlock(block, createAssignment, anchor, addBefore)
             bodyExpr.replace(block)
             assignment
@@ -144,17 +141,17 @@ final class ScalaUastCodeGenerationPlugin extends UastCodeGenerationPlugin {
 
   private def addToBlock(block: ScBlockExpr, element: PsiElement, @Nullable _anchor: PsiElement, addBefore: Boolean)(implicit pc: ProjectContext): PsiElement = if (_anchor != null) {
     val added = if (addBefore) {
-      val anchor = block.addBefore(createNewLine(), _anchor)
+      val anchor = block.addBefore(ScalaPsiFactory.detached.createNewLine(), _anchor)
       block.addBefore(element, anchor)
     } else {
-      val anchor = block.addAfter(createNewLine(), _anchor)
+      val anchor = block.addAfter(ScalaPsiFactory.detached.createNewLine(), _anchor)
       block.addAfter(element, anchor)
     }
     added
   } else {
     val rBrace = block.getRBrace.orNull
     val added = block.addBefore(element, rBrace)
-    block.addBefore(createNewLine(), rBrace)
+    block.addBefore(ScalaPsiFactory.detached.createNewLine(), rBrace)
     added
   }
 }

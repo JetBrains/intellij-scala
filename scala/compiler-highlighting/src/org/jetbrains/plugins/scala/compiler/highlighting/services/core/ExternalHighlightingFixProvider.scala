@@ -10,7 +10,7 @@ import com.intellij.util.concurrency.annotations.RequiresReadLock
 import org.jetbrains.plugins.scala.annotator.UnresolvedReferenceFixProvider
 import org.jetbrains.plugins.scala.autoImport.quickFix.{CBHSuggestionToImport, ImportCBHSuggestionFix}
 import org.jetbrains.plugins.scala.lang.psi.api.base.ScReference
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 
 /**
  * Generates actionable quick fixes based on external compiler diagnostics.
@@ -33,7 +33,7 @@ private[highlighting] class ExternalHighlightingFixProvider(project: Project) {
       .drop(1)
       .collect { case importLineRegex(ref) => ref }
       .foreach { refText =>
-        val importStmt = ScalaPsiElementFactory.createImportFromText(s"import $refText", place)
+        val importStmt = ScalaPsiFactory.inContext(place).createImport(s"import $refText")
         val ref = importStmt.importExprs.head.reference.get
         val imports = ref.multiResolveScala(false)
           .map { result =>

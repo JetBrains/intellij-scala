@@ -10,7 +10,7 @@ import org.jetbrains.plugins.scala.ScalaLanguage
 import org.jetbrains.plugins.scala.lang.psi.api.base.patterns.ScBindingPattern
 import org.jetbrains.plugins.scala.lang.psi.api.expr.ScReferenceExpression
 import org.jetbrains.plugins.scala.lang.psi.api.statements.params.ScClassParameter
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.refactoring.ScalaNamesValidator.isIdentifier
 
 import scala.annotation.tailrec
@@ -60,7 +60,7 @@ class ScalaSourcePositionProvider extends SourcePositionProvider {
     if (!isIdentifier(name)) return null
     if (name == "$outer" || name.startsWith("x$")) return null
 
-    val ref = ScalaPsiElementFactory.createExpressionWithContextFromText(name, context, context).asInstanceOf[ScReferenceExpression]
+    val ref = ScalaPsiFactory.inContext(context).createExpression(name).asInstanceOf[ScReferenceExpression]
 
     ref.resolve() match {
       case null if name.contains("$") =>

@@ -24,7 +24,7 @@ import org.jetbrains.plugins.scala.lang.psi.api.statements.params.{ScClassParame
 import org.jetbrains.plugins.scala.lang.psi.api.statements.{ScFunction, ScValue, ScValueOrVariable}
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.{ScClass, ScMember, ScObject, ScTemplateDefinition, ScTypeDefinition}
 import org.jetbrains.plugins.scala.lang.psi.fake.FakePsiMethod
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.createExpressionWithContextFromText
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.impl.expr.{ScReferenceExpressionImpl, ScReferenceImpl}
 import org.jetbrains.plugins.scala.lang.psi.types.ScType
 import org.jetbrains.plugins.scala.lang.resolve.processor.CompletionProcessor
@@ -62,7 +62,7 @@ private class ScalaBasicCompletionProvider extends CompletionProvider[Completion
 
     val position = maybePosition.fold(dummyPosition) {
       case (text, offsetContext) =>
-        val copy = createExpressionWithContextFromText(text, offsetContext.getContext)
+        val copy = ScalaPsiFactory.inContext(offsetContext.getContext).createElement[ScExpression](text)
         copy.findElementAt(dummyOffset - offsetContext.getTextRange.getStartOffset + 1)
     }
 
@@ -487,7 +487,7 @@ object ScalaBasicCompletionProvider {
          |  val xxx: $canonicalText = null
          |  xxx.xxx
          |}""".stripMargin
-    createExpressionWithContextFromText(text, reference.getContext, reference) match {
+    ScalaPsiFactory.inPlaceOf(reference).createExpression(text) match {
       case block: ScBlock => block.exprs.lastOption.filterByType[ScReferenceExpressionImpl]
       case _ => None
     }

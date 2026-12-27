@@ -63,7 +63,7 @@ abstract class ScalaTextExtractorTestBase extends BasePlatformTestCase {
     val fileType = ScalaFileType.INSTANCE
     val project = getProject
     val scalaFeatures = this.scalaFeatures
-    // NOTE: we can't use ScalaPsiElementFactory.createScalaFileFromText as it doesn't allow us to create a physical file (it's required for some tests)
+    // NOTE: we can't use ScalaPsiFactory.createScalaFileFromText as it doesn't allow us to create a physical file (it's required for some tests)
     val file = PsiFileFactory.getInstance(project).createFileFromText(fileName, fileType, fileText, 0, createPhysicalFile)
     ScalaFeatures.setAttachedScalaFeatures(file, scalaFeatures)
     file

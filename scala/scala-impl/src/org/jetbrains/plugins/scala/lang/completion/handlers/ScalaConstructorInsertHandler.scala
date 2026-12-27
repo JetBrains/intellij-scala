@@ -15,7 +15,7 @@ import org.jetbrains.plugins.scala.lang.psi.api.base.{ScReference, ScStableCodeR
 import org.jetbrains.plugins.scala.lang.psi.api.expr.{ScArgumentExprList, ScGenericCall, ScMethodCall, ScNewTemplateDefinition, ScReferenceExpression}
 import org.jetbrains.plugins.scala.lang.psi.api.statements.{ScEnumCase, ScEnumClassCase}
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.{ScClass, ScObject}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.{createReferenceExpressionFromText, createReferenceFromText}
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.types.ScType
 import org.jetbrains.plugins.scala.overrideImplement.ClassMember
 import org.jetbrains.plugins.scala.overrideImplement.ScalaOIUtil.{getMembersToImplement, runAction}
@@ -158,9 +158,9 @@ final class ScalaConstructorInsertHandler(typeParametersEvaluator: (ScType => St
 
   private def simplifyReference(`class`: PsiClass, reference: ScReference): ScReference = reference match {
     case ref: ScStableCodeReference =>
-      doSimplifyReference(`class`, ref, createReferenceFromText(_)(using `class`))
+      doSimplifyReference(`class`, ref, ScalaPsiFactory.detached(using `class`).createStableReference(_, escapeKeywords = true))
     case ref: ScReferenceExpression =>
-      doSimplifyReference(`class`, ref, createReferenceExpressionFromText(_)(using `class`))
+      doSimplifyReference(`class`, ref, ScalaPsiFactory.detached(using `class`).createReferenceExpression(_))
     case _ => reference
   }
 

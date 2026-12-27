@@ -16,7 +16,7 @@ import org.jetbrains.plugins.scala.lang.psi.api.base.patterns.ScBindingPattern
 import org.jetbrains.plugins.scala.lang.psi.api.base.types.{ScParameterizedTypeElement, ScSimpleTypeElement, ScTypeElement, ScTypeElementExt, ScTypeProjection}
 import org.jetbrains.plugins.scala.lang.psi.api.expr.ScExpression
 import org.jetbrains.plugins.scala.lang.psi.api.statements.{ScEnumCase, ScExpressionExt, ScFunctionDefinition, ScTypeAlias, ScTypeAliasDefinition, ScValueOrVariableDefinition}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.types.api.designator.ScDesignatorType
 import org.jetbrains.plugins.scala.lang.psi.types.api.presentation.TypePresentation
 import org.jetbrains.plugins.scala.lang.psi.types.{Context, ScTypeExt, ScalaTypePresentation, TypePresentationContext}
@@ -131,7 +131,7 @@ object TypeAdjuster {
     findRef(newTypeElem(text, position))
 
   private def newTypeElem(name: String, position: PsiElement) =
-    ScalaPsiElementFactory.createTypeElementFromText(name, position.getContext, position) match {
+    ScalaPsiFactory.inPlaceOf(position).createTypeElement(name) match {
       case null =>
         LOG.error(s"Cannot create type from text:\n$name", new Throwable)
         null

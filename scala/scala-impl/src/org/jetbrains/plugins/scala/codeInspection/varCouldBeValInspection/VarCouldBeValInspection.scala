@@ -12,7 +12,7 @@ import org.jetbrains.plugins.scala.codeInspection.declarationRedundancy.{Highlig
 import org.jetbrains.plugins.scala.lang.psi.ScalaPsiUtil.{isOnlyVisibleInLocalFile, isPossiblyAssignment}
 import org.jetbrains.plugins.scala.lang.psi.api.base.patterns.ScBindingPattern
 import org.jetbrains.plugins.scala.lang.psi.api.statements.ScVariableDefinition
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.createValFromVarDefinition
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 
 import scala.jdk.CollectionConverters._
 
@@ -46,7 +46,7 @@ object VarCouldBeValInspection {
         case variable: ScVariableDefinition =>
           val file = variable.getContainingFile
           if (file != null && IntentionPreviewUtils.prepareElementForWrite(file)) {
-            val replacement = createValFromVarDefinition(variable)
+            val replacement = ScalaPsiFactory.inPlaceOf(variable).createVal(variable)
             variable.replace(replacement)
           }
         case _ =>

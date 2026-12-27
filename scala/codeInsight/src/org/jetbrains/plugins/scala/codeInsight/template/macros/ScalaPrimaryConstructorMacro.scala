@@ -5,8 +5,8 @@ import com.intellij.psi.util.PsiTreeUtil
 import org.jetbrains.plugins.scala.codeInsight.ScalaCodeInsightBundle
 import org.jetbrains.plugins.scala.extensions._
 import org.jetbrains.plugins.scala.lang.psi.api.statements.params.{ScParameter, ScParameterClause, ScParameters}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
-import org.jetbrains.plugins.scala.project.{ProjectContext, ScalaFeatures, ScalaFeaturesProvider}
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
+import org.jetbrains.plugins.scala.project.ProjectContext
 
 sealed abstract class ScalaPrimaryConstructorMacro extends ScalaMacro {
   protected def parametersText(parameters: ScParameters): Option[String]
@@ -84,13 +84,13 @@ object ScalaPrimaryConstructorMacro {
     private def createScParametersFromText(paramsText: String, context: ExpressionContext): Option[ScParameters] = {
       implicit def projectContext: ProjectContext = context.getProject
 
-      val features =
+      val factory =
         context
         .getPsiElementAtStartOffset
         .toOption
-        .fold(ScalaFeatures.default: ScalaFeatures)(ScalaFeaturesProvider.forPsiOrDefault)
+        .fold(ScalaPsiFactory.detached)(ScalaPsiFactory.inFileContext)
 
-      Option(ScalaPsiElementFactory.createScalaFileFromText(s"def foo$paramsText: Unit = ???", features))
+      Option(factory.createFile(s"def foo$paramsText: Unit = ???"))
         .flatMap(file => Option(PsiTreeUtil.findChildOfType(file, classOf[ScParameters])))
     }
 

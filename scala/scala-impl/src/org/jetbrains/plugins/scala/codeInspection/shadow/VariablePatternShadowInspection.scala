@@ -7,10 +7,9 @@ import org.jetbrains.plugins.scala.codeInspection.quickfix.RenameElementQuickfix
 import org.jetbrains.plugins.scala.codeInspection.{AbstractFixOnPsiElement, PsiElementVisitorSimple, ScalaInspectionBundle}
 import org.jetbrains.plugins.scala.extensions.ObjectExt
 import org.jetbrains.plugins.scala.lang.psi.api.base.patterns.{ScCaseClause, ScReferencePattern}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.{createPatternFromText, createReferenceFromText}
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.resolve.StdKinds
 import org.jetbrains.plugins.scala.lang.resolve.processor.ResolveProcessor
-import org.jetbrains.plugins.scala.project.ScalaFeaturesProvider
 
 class VariablePatternShadowInspection extends LocalInspectionTool {
 
@@ -35,8 +34,7 @@ object VariablePatternShadowInspection {
 
   def doesShadowOtherPattern(ref: ScReferencePattern): Boolean = (
     for {
-      // createReferenceFromText might return null in invalid code, e.g. if ')' is absent in case pattern
-      dummyRef <- Option(createReferenceFromText(ref.name, ref.getContext.getContext, ref))
+      dummyRef <- ScalaPsiFactory.attempt(ScalaPsiFactory.inContext(ref.getContext.getContext).createStableReference(ref.name))
       proc = new ResolveProcessor(StdKinds.valuesRef, dummyRef, ref.name)
       results = dummyRef.doResolve(proc)
     } yield results.exists(rr => proc.isAccessible(rr.getElement, ref))
@@ -48,7 +46,7 @@ class ConvertToStableIdentifierPatternFix(r: ScReferencePattern)
 
   override protected def doApplyFix(ref: ScReferencePattern)
                                    (implicit project: Project): Unit = {
-    val stableIdPattern = createPatternFromText(s"`${ref.getText}`", ScalaFeaturesProvider.forPsiOrDefault(ref))
+    val stableIdPattern = ScalaPsiFactory.inFileContext(ref).createPattern(s"`${ref.getText}`")
     ref.replace(stableIdPattern)
   }
 }

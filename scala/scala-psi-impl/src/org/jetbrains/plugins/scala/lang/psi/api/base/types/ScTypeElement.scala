@@ -7,7 +7,7 @@ import org.jetbrains.plugins.scala.lang.psi.ScalaPsiBundle
 import org.jetbrains.plugins.scala.lang.psi.api.base.ScMethodLike
 import org.jetbrains.plugins.scala.lang.psi.api.statements.params.ScTypeParam
 import org.jetbrains.plugins.scala.lang.psi.api.{ScalaPsiElement, ScalaRecursiveElementVisitor}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory._
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.types._
 import org.jetbrains.plugins.scala.lang.psi.types.api.TypeParameterType
 import org.jetbrains.plugins.scala.lang.psi.types.result._
@@ -100,7 +100,7 @@ trait ScDesugarizableTypeElement extends ScTypeElement {
         hasTypeVars = true
     })
 
-    createTypeElementFromText(_, getContext, this, isPattern = hasTypeVars, typeVariables = hasTypeVars)
+    ScalaPsiFactory.inPlaceOf(this).createTypeElement(_, isPattern = hasTypeVars, typeVariables = hasTypeVars)
   }
 
   override protected def innerType: TypeResult = computeDesugarizedType match {

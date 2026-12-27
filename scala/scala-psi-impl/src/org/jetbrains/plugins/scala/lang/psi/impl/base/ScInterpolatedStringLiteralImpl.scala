@@ -9,7 +9,7 @@ import org.jetbrains.plugins.scala.lang.lexer.ScalaIdentifiers
 import org.jetbrains.plugins.scala.lang.psi.ScalaPsiBundle
 import org.jetbrains.plugins.scala.lang.psi.api.base.ScInterpolatedStringLiteral
 import org.jetbrains.plugins.scala.lang.psi.api.expr.{ScMethodCall, ScReferenceExpression}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.impl.base.ScInterpolatedStringLiteralImpl.Log
 import org.jetbrains.plugins.scala.lang.psi.types.ScType
 import org.jetbrains.plugins.scala.lang.psi.types.result._
@@ -84,7 +84,7 @@ final class ScInterpolatedStringLiteralImpl(node: ASTNode,
           try {
             // FIXME: fails on s"aaa /* ${s"ccc s${s"/*"} ddd"} bbb" (SCL-17625, SCL-18706)
             val text = s"$StringContextCanonical$constructorParameters.$methodName$methodParameters"
-            ScalaPsiElementFactory.createExpressionWithContextFromText(text, context, this).asInstanceOf[ScMethodCall]
+            ScalaPsiFactory.inPlaceOf(this).createExpression(text).asInstanceOf[ScMethodCall]
           } catch {
             case e: IncorrectOperationException =>
               throw new IncorrectOperationException(s"Couldn't desugar interpolated string ${this.getText}", e: Throwable)
@@ -100,7 +100,7 @@ final class ScInterpolatedStringLiteralImpl(node: ASTNode,
     !ScalaIdentifiers.isKeyword(name) && ScalaIdentifiers.isIdentifier(name)
 
   override def updateText(text: String): ScStringLiteralImpl = try {
-    val newStringLiteral = ScalaPsiElementFactory.createStringLiteralFromText(text, this.features).asInstanceOf[ScStringLiteralImpl]
+    val newStringLiteral = ScalaPsiFactory.detached(this.features).createStringLiteral(text).asInstanceOf[ScStringLiteralImpl]
     getParent.getNode.replaceChild(getNode, newStringLiteral.getNode)
     newStringLiteral
   } catch {

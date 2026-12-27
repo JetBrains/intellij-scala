@@ -42,6 +42,12 @@ class ScalaUnnecessarySemicolonInspectionTest extends ScalaInspectionTestBase {
     )
   }
 
+  def testAfterLeadingBlankLine(): Unit = {
+    myFixture.configureByText(fileType, "\nval x = 3<caret>;\nprintln(x)\n")
+    myFixture.launchAction(myFixture.findSingleIntention("Remove unnecessary semicolon"))
+    myFixture.checkResult("\nval x = 3\nprintln(x)\n")
+  }
+
   def testOnSameLine(): Unit =
     checkTextHasNoErrors("a; b")
 }

@@ -16,12 +16,13 @@ import org.jetbrains.plugins.scala.lang.psi.api.statements.ScSignatureClause.{Te
 import org.jetbrains.plugins.scala.lang.psi.api.statements._
 import org.jetbrains.plugins.scala.lang.psi.api.statements.params.{ScClassParameter, ScParameterClause, ScTypeParamClause}
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.{ScMember, ScTemplateDefinition}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory._
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaMemberFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory.ExtensionMethodConstructionInfo
 import org.jetbrains.plugins.scala.lang.psi.types.{Context, ScType, ScTypeExt, TypePresentationContext}
 import org.jetbrains.plugins.scala.lang.psi.{TypeAdjuster, types}
 import org.jetbrains.plugins.scala.lang.refactoring.util.ScalaNamesUtil
 import org.jetbrains.plugins.scala.overrideImplement.ScalaGenerationInfo._
-import org.jetbrains.plugins.scala.project.ScalaFeaturesProvider
 import org.jetbrains.plugins.scala.settings.ScalaApplicationSettings
 import org.jetbrains.plugins.scala.util.TypeAnnotationUtil
 
@@ -55,7 +56,7 @@ class ScalaGenerationInfo(classMember: ClassMember0, needsOverrideModifier: Bool
       case member: ScExtensionMember =>
         myMember = insertExtension(member, templDef, anchor, typeAdjuster)
       case ScAliasMember(alias, substitutor, _) =>
-        val m = createOverrideImplementType(alias, substitutor, needsOverrideModifier, ScalaFeaturesProvider.forPsiOrDefault(aClass), comment)(using alias.getManager, Context(anchor))
+        val m = ScalaPsiFactory.inFileContext(aClass).members.overrideType(alias, substitutor, needsOverrideModifier, comment)(using Context(anchor))
 
         val added = templDef.addMember(m, Option(anchor))
         addTargetNameAnnotationIfNeeded(added, alias)
@@ -234,7 +235,7 @@ object ScalaGenerationInfo {
 
     val properties = new Properties()
 
-    val standardValue = getStandardValue(returnType)
+    val standardValue = ScalaMemberFactory.standardValue(returnType)
 
     properties.setProperty(FileTemplate.ATTRIBUTE_RETURN_TYPE, returnType.presentableText)
     properties.setProperty(FileTemplate.ATTRIBUTE_DEFAULT_RETURN_VALUE, standardValue)
@@ -256,14 +257,11 @@ object ScalaGenerationInfo {
 
     val body = getMethodBody(member, td, !isOverride)
 
-    val m = createOverrideImplementMethod(
-      signature,
-      needsOverrideModifier,
-      body,
-      ScalaFeaturesProvider.forPsiOrDefault(td),
+    val m = ScalaPsiFactory.inFileContext(td).members.overrideMethod(
+      signature, needsOverrideModifier, body,
       withComment = ScalaApplicationSettings.getInstance().COPY_SCALADOC,
-      withAnnotation = false
-    )(using method.getManager)
+      withAnnotation = false,
+    )
 
     val added = td.addMember(m, Option(anchor))
     addTargetNameAnnotationIfNeeded(added, method)
@@ -287,12 +285,11 @@ object ScalaGenerationInfo {
       ExtensionMethodConstructionInfo(methodSignature, needsOverrideModifier, bodyText)
     }
 
-    val newExtension = createOverrideImplementExtensionMethods(
+    val newExtension = ScalaPsiFactory.inFileContext(td).members.overrideExtensionMethods(
       extensionMethodConstructionInfos,
-      ScalaFeaturesProvider.forPsiOrDefault(td),
       wrapMultipleExtensionsWithBraces = !td.containingFile.exists(_.useIndentationBasedSyntax),
       withComment = ScalaApplicationSettings.getInstance().COPY_SCALADOC,
-    )(using extension.getManager)
+    )
 
     val addedExtension = td.addMember(newExtension, Option(anchor)).asInstanceOf[ScExtension]
 
@@ -327,7 +324,7 @@ object ScalaGenerationInfo {
       case _ => ???
     }
 
-    val m = createOverrideImplementVariable(value, substitutor, needsOverrideModifier, isVal, ScalaFeaturesProvider.forPsiOrDefault(anchor), comment)(using value.getManager)
+    val m = ScalaPsiFactory.inFileContext(anchor).members.overrideVariable(value, substitutor, needsOverrideModifier, isVal, comment)
     TypeAnnotationUtil.removeTypeAnnotationIfNeeded(m, typeAnnotationsPolicy)
     m
   }

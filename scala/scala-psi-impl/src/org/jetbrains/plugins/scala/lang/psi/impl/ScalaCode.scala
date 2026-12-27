@@ -8,7 +8,7 @@ import org.jetbrains.plugins.scala.lang.psi.api.base.types.ScTypeElement
 import org.jetbrains.plugins.scala.project.ProjectContext
 
 /*
-  We could probably replace ScalaPsiElementFactory with this class:
+  We could probably replace ScalaPsiFactory with this class:
   * It can create arbitrary code uniformly (instead of multiple create* methods)
   * In principle, it can cache & copy parsing results to avoid text re-parsing
   * It supports expression formatting: format("1 + %e", expr)
@@ -63,7 +63,7 @@ object ScalaCode {
   }
 
   //@TODO: refactor to take ScalaFeatures into account, the same way
-  //       ScalaPsiElementFactory does
+  //       ScalaPsiFactory does
   implicit class ScalaCodeContext(delegate: StringContext)(implicit project: ProjectContext) {
     def code(args: Any*)(implicit context: Context): ScalaPsiElement =
       context.select(code0(context.format(delegate.parts.head) +: delegate.parts.tail, args))

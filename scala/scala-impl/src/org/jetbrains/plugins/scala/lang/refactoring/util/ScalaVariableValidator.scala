@@ -11,7 +11,7 @@ import org.jetbrains.plugins.scala.lang.psi.api.expr.{ScForBinding, ScGenerator}
 import org.jetbrains.plugins.scala.lang.psi.api.statements._
 import org.jetbrains.plugins.scala.lang.psi.api.statements.params.{ScClassParameter, ScParameter}
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.{ScClass, ScMember, ScTypeDefinition}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.refactoring.util.ScalaRefactoringUtil._
 
 object ScalaVariableValidator {
@@ -69,7 +69,7 @@ class ScalaVariableValidator(selectedElement: PsiElement, noOccurrences: Boolean
   }
 
   private def validateReference(context: PsiElement, name: String): Seq[(PsiNamedElement, String)] = {
-    ScalaPsiElementFactory.createExpressionWithContextFromText(name, context) match {
+    ScalaPsiFactory.inContext(context).createExpression(name) match {
       case ResolvesTo(elem@ScalaPsiUtil.inNameContext(nameCtx)) =>
         val message = nameCtx match {
           case _: ScClassParameter => messageForClassParameter(name)

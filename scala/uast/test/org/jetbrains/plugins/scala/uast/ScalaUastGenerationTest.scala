@@ -12,7 +12,7 @@ import org.jetbrains.plugins.scala.lang.psi.api.base.patterns.ScReferencePattern
 import org.jetbrains.plugins.scala.lang.psi.api.expr.{ScExpression, ScInfixExpr}
 import org.jetbrains.plugins.scala.lang.psi.api.statements.ScValueOrVariableDefinition
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.ScClass
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.{createScalaElementFromTextWithContext, createScalaFileFromText}
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.types.api.PsiTypeConstants
 import org.jetbrains.plugins.scala.lang.psi.uast.utils.NotNothing
 import org.jetbrains.plugins.scala.project.{ProjectContext, ScalaFeatures}
@@ -425,7 +425,7 @@ class ScalaUastGenerationTest extends ScalaLightCodeInsightFixtureTestCase {
   }
 
   def testSimpleReferenceFromVariable(): Unit = {
-    val refPattern = createScalaFileFromText("class Foo { val a: Int = ??? }", ScalaFeatures.onlyByVersion(version))
+    val refPattern = ScalaPsiFactory.detached(ScalaFeatures.onlyByVersion(version)).createFile("class Foo { val a: Int = ??? }")
       .typeDefinitions.head
       .members.head
       .asInstanceOf[ScValueOrVariableDefinition]
@@ -633,7 +633,8 @@ class ScalaUastGenerationTest extends ScalaLightCodeInsightFixtureTestCase {
 
   @Nullable
   private def uastExpressionFromText(text: String, context: PsiElement = null): UExpression = {
-    val scExpression = createScalaElementFromTextWithContext[ScExpression](text, context)
+    val factory = Option(context).fold(ScalaPsiFactory.detached)(ScalaPsiFactory.inContext)
+    val scExpression = factory.tryCreateElement[ScExpression](text)
     UastContextKt.toUElement(scExpression.orNull, classOf[UExpression])
   }
 

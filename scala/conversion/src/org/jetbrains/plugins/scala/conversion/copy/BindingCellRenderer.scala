@@ -9,7 +9,7 @@ import org.jetbrains.annotations.TestOnly
 import org.jetbrains.plugins.scala.conversion.copy.BindingCellRenderer.renderImportStatementText
 import org.jetbrains.plugins.scala.extensions.{ObjectExt, PsiElementExt}
 import org.jetbrains.plugins.scala.highlighter.ScalaSyntaxHighlighterFactory
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.refactoring.Associations.BindingLike
 import org.jetbrains.plugins.scala.project.ScalaFeatures
 
@@ -105,7 +105,7 @@ object BindingCellRenderer {
     project: Project,
     colorScheme: EditorColorsScheme,
   ): Seq[(String, TextAttributes)] = {
-    val file = ScalaPsiElementFactory.createScalaFileFromText(fileText, features)(using project)
+    val file = ScalaPsiFactory.detached(features)(using project).createFile(fileText.trim)
     val highlighter = ScalaSyntaxHighlighterFactory.createScalaSyntaxHighlighter(project, file = null, language = file.getLanguage)
 
     val leafElements = file.elements.filter(_.is[LeafPsiElement])

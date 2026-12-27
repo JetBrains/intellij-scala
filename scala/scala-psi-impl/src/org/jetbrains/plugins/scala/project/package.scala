@@ -19,7 +19,7 @@ import org.jetbrains.plugins.scala.lang.formatting.settings.ScalaCodeStyleSettin
 import org.jetbrains.plugins.scala.lang.psi.ScalaClassLookup
 import org.jetbrains.plugins.scala.lang.psi.api.ScalaFile
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.{ScObject, ScTypeDefinition}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.stubs.factories.ScStubSerializingElementFactory
 import org.jetbrains.plugins.scala.lang.resolve.processor.precedence.PrecedenceTypes
 import org.jetbrains.plugins.scala.project.ScalaFeatures.SerializableScalaFeatures
@@ -628,7 +628,7 @@ package object project {
 
     def isStrictEqualityEnabled: Boolean = isStrictEqualityFlagEnabled || {
       val reference =
-        ScalaPsiElementFactory.createReferenceFromText("strictEquality", element, element)
+        ScalaPsiFactory.inContext(element).createStableReference("strictEquality")
 
       reference.resolve() match {
         case obj: ScObject =>
@@ -641,7 +641,7 @@ package object project {
 
     def isNamedTypeArgumentsFeatureImported: Boolean = isNamedTypeArgumentsFlagEnabled || {
       val reference =
-        ScalaPsiElementFactory.createReferenceFromText("namedTypeArguments", element, element)
+        ScalaPsiFactory.inContext(element).createStableReference("namedTypeArguments")
 
       reference.resolve() match {
         case obj: ScObject =>

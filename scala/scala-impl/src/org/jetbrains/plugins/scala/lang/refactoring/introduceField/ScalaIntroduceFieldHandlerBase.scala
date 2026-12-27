@@ -16,11 +16,10 @@ import org.jetbrains.plugins.scala.lang.psi.ScalaPsiUtil
 import org.jetbrains.plugins.scala.lang.psi.api.expr.{ScBlock, ScExpression}
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.templates.ScExtendsBlock
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.ScTemplateDefinition
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.createExpressionFromText
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.types.ScType
 import org.jetbrains.plugins.scala.lang.refactoring.ScalaRefactoringActionHandler
 import org.jetbrains.plugins.scala.lang.refactoring.util.ScalaRefactoringUtil._
-import org.jetbrains.plugins.scala.project.ScalaFeaturesProvider
 
 import scala.collection.immutable.ArraySeq
 
@@ -109,7 +108,7 @@ object ScalaIntroduceFieldHandlerBase {
     val parent =
       if (isNotBlock && needBraces(parExpr, nextParent(parExpr, file))) {
         firstRange = firstRange.shiftRight(1)
-        parExpr.replaceExpression(createExpressionFromText(s"{${parExpr.getText}}", ScalaFeaturesProvider.forPsiOrDefault(parExpr))(using file.getManager),
+        parExpr.replaceExpression(ScalaPsiFactory.inFileContext(parExpr).createExpression(s"{${parExpr.getText}}"),
           removeParenthesis = false)
       } else container(parExpr).getOrElse(file)
     if (parent == null) None

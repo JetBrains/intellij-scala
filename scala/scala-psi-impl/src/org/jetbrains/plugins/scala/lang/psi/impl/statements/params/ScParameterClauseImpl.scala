@@ -17,7 +17,7 @@ import org.jetbrains.plugins.scala.lang.psi.api.expr.ScFunctionExpr
 import org.jetbrains.plugins.scala.lang.psi.api.statements.params._
 import org.jetbrains.plugins.scala.lang.psi.api.statements.{ScExtension, ScFunction, ScParameterOwner, ScSignatureClause}
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.ScGivenDefinition
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory._
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.impl.ScalaStubBasedElementImpl
 import org.jetbrains.plugins.scala.lang.psi.stubs.ScParamClauseStub
 
@@ -131,9 +131,9 @@ class ScParameterClauseImpl private(stub: ScParamClauseStub, node: ASTNode)
 
     val node = getNode
 
-    def comma = createComma.getNode
+    def comma = ScalaPsiFactory.detached.createComma().getNode
 
-    def space = createNewLineNode(" ")
+    def space = ScalaPsiFactory.detached.createNewLineNode(" ")
 
     if (params.nonEmpty && !vararg) {
       node.addChild(comma, rParen)

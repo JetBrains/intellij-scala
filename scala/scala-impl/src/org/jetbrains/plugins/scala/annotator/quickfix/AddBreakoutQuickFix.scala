@@ -11,7 +11,7 @@ import org.jetbrains.plugins.scala.extensions.ResolvesTo
 import org.jetbrains.plugins.scala.lang.psi.api.expr.{ScExpression, ScFor, ScInfixExpr, ScMethodCall}
 import org.jetbrains.plugins.scala.lang.psi.api.statements.ScFunctionDefinition
 import org.jetbrains.plugins.scala.lang.psi.api.statements.params.ScParameter
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 
 final class AddBreakoutQuickFix(expr: ScExpression) extends IntentionAction {
   override def getText: String = ScalaBundle.message("add.collection.breakout.argument")
@@ -20,13 +20,13 @@ final class AddBreakoutQuickFix(expr: ScExpression) extends IntentionAction {
 
   override def invoke(project: Project, editor: Editor, psiFile: PsiFile): Unit = {
     def createWithClauses(text: String) =
-      ScalaPsiElementFactory.createExpressionWithContextFromText(text + "(collection.breakOut)", expr.getContext, expr)
+      ScalaPsiFactory.inPlaceOf(expr).createExpression(text + "(collection.breakOut)")
 
     expr match {
       case mc: ScMethodCall =>
         mc.replaceExpression(createWithClauses(mc.getText), removeParenthesis = true)
       case inf: ScInfixExpr =>
-        val equivCall = ScalaPsiElementFactory.createEquivMethodCall(inf)
+        val equivCall = ScalaPsiFactory.inPlaceOf(inf).createEquivalentMethodCall(inf)
         inf.replaceExpression(createWithClauses(equivCall.getText), removeParenthesis = true)
       case forStmt: ScFor =>
         val withClauses = createWithClauses(s"(${forStmt.getText})")

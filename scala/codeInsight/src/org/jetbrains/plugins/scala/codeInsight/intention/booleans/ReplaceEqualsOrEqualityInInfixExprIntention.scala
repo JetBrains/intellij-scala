@@ -12,8 +12,7 @@ import com.intellij.psi.{PsiDocumentManager, PsiElement}
 import org.jetbrains.plugins.scala.codeInsight.ScalaCodeInsightBundle
 import org.jetbrains.plugins.scala.extensions._
 import org.jetbrains.plugins.scala.lang.psi.api.expr.ScInfixExpr
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.createExpressionFromText
-import org.jetbrains.plugins.scala.project.ScalaFeaturesProvider
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 
 final class ReplaceEqualsOrEqualityInInfixExprIntention extends PsiElementBaseIntentionAction with DumbAware {
 
@@ -40,11 +39,10 @@ final class ReplaceEqualsOrEqualityInInfixExprIntention extends PsiElementBaseIn
 
     val ScInfixExpr.withAssoc(ElementText(baseText), operation, ElementText(argumentText)) = infixExpr
 
-    import infixExpr.projectContext
     val start = infixExpr.getTextRange.getStartOffset
 
     val newInfixExpr =
-      createExpressionFromText(s"$baseText ${Replacement(operation.refName)} $argumentText", ScalaFeaturesProvider.forPsiOrDefault(element))
+      ScalaPsiFactory.inFileContext(element).createExpression(s"$baseText ${Replacement(operation.refName)} $argumentText")
         .asInstanceOf[ScInfixExpr]
 
     val size = newInfixExpr.operation.nameId.getTextRange.getStartOffset -

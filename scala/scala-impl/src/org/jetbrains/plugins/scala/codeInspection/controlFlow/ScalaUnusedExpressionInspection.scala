@@ -10,7 +10,7 @@ import org.jetbrains.plugins.scala.codeInspection.{PsiElementVisitorSimple, Scal
 import org.jetbrains.plugins.scala.extensions.{IteratorExt, ObjectExt, PsiElementExt}
 import org.jetbrains.plugins.scala.lang.psi.api.expr._
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.ScMember
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.util.IntentionAvailabilityChecker
 import org.jetbrains.plugins.scala.util.SideEffectsUtil.{hasNoSideEffects, hasNoSideEffectsItself, mayOnlyThrow}
 
@@ -114,7 +114,7 @@ object ScalaUnusedExpressionInspection {
     override def getFamilyName: String = ScalaInspectionBundle.message("add.return.keyword")
 
     override def invoke(context: ActionContext, element: ScExpression, updater: ModPsiUpdater): Unit = {
-      val retStmt = ScalaPsiElementFactory.createExpressionWithContextFromText(s"return ${expression.getText}", expression.getContext, expression)
+      val retStmt = ScalaPsiFactory.inPlaceOf(expression).createExpression(s"return ${expression.getText}")
       expression.replaceExpression(retStmt, removeParenthesis = true)
     }
   }

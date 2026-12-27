@@ -5,7 +5,7 @@ import org.intellij.lang.annotations.{Language => InputLanguage}
 import org.jetbrains.plugins.scala.ScalaVersion
 import org.jetbrains.plugins.scala.extensions.{IteratorExt, PsiElementExt}
 import org.jetbrains.plugins.scala.lang.psi.api.ScalaFile
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.project.{ProjectContext, ScalaFeatures}
 
 import scala.reflect.ClassTag
@@ -53,12 +53,7 @@ trait ScalaCodeParsing {
     scalaFeatures: ScalaFeatures = checkedCodeParsingFeatures,
     enableEventSystem: Boolean = false
   )(implicit project: ProjectContext): ScalaFile = {
-    ScalaPsiElementFactory.createScalaFileFromText(
-      text,
-      scalaFeatures,
-      eventSystemEnabled = enableEventSystem,
-      shouldTrimText = false
-    )
+    ScalaPsiFactory.detached(scalaFeatures).withPsiEvents(enableEventSystem).createFile(text)
   }
 
   implicit class ScalaCode(@InputLanguage("Scala") private val text: String) {

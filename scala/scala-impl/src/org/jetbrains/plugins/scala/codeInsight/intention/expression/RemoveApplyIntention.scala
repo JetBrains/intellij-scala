@@ -16,8 +16,7 @@ import org.jetbrains.plugins.scala.lang.psi.api.statements.{ScFunction, ScParame
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.ScEarlyDefinitions
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.templates.ScTemplateBody
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.ScTemplateDefinition
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.createExpressionFromText
-import org.jetbrains.plugins.scala.project.ScalaFeaturesProvider
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 
 import scala.annotation.tailrec
 import scala.collection.mutable
@@ -49,7 +48,7 @@ class RemoveApplyIntention extends PsiElementBaseIntentionAction {
     if (expr != null && expr.isValid) {
       buildReplacement(expr).foreach { case (replacementText, start) =>
         IntentionPreviewUtils.write { () =>
-          expr.replace(createExpressionFromText(replacementText, ScalaFeaturesProvider.forPsiOrDefault(element))(using element.getManager))
+          expr.replace(ScalaPsiFactory.inFileContext(element).createExpression(replacementText))
           editor.getCaretModel.moveToOffset(start)
           PsiDocumentManager.getInstance(project).commitDocument(editor.getDocument)
         }

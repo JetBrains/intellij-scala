@@ -5,7 +5,7 @@ import org.intellij.lang.annotations.Language
 import org.jetbrains.plugins.scala.base.ScalaLightCodeInsightFixtureTestCase
 import org.jetbrains.plugins.scala.lang.psi.api.expr.{ScInfixExpr, ScReferenceExpression}
 import org.jetbrains.plugins.scala.lang.psi.api.statements.ScFunction
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.types.{Context, ScTypeExt, TypePresentationContext}
 import org.junit.Assert.{assertEquals, assertNotNull, assertTrue, fail}
 import org.junit.experimental.categories.Category
@@ -1372,7 +1372,7 @@ class Scala3ExtensionsTest extends ScalaLightCodeInsightFixtureTestCase {
     }
     implicit val context: Context = Context(infix)
     val actualType = infix.`type`().getOrElse(fail(s"Cannot infer the type of `${infix.getText}`").asInstanceOf[Nothing])
-    val expected   = ScalaPsiElementFactory.createTypeFromText(expectedType, infix, null).get
+    val expected   = ScalaPsiFactory.inContext(infix).createType(expectedType).get
     // The result type is a match type alias, such as `After[Key.type]`, that reduces to `expectedType`
     assertTrue(
       s"Expected the type of `${infix.getText}` to be equivalent to $expectedType, got: ${actualType.presentableText(using TypePresentationContext(infix), context)}",

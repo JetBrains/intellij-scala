@@ -96,7 +96,7 @@ object ASTNodeToPsiElement {
       case REFERENCE => new ScStableCodeReferenceImpl(node)
       case DOC_REFERENCE =>
         /* NOTE: only created to be used from
-         * [[org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory#createDocReferenceFromText]]
+         * [[org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory#createDocReference]]
          * to create a syntetic reference from doc
          */
         new ScDocResolvableCodeReferenceImpl(node)

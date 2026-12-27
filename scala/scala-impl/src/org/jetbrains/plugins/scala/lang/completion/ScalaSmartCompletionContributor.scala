@@ -27,7 +27,7 @@ import org.jetbrains.plugins.scala.lang.psi.api.statements.params.ScParameter
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.ScTypedDefinition
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef._
 import org.jetbrains.plugins.scala.lang.psi.api.{ScalaPsiElement, ScalaRecursiveElementVisitor}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.impl.toplevel.synthetic.ScSyntheticFunction
 import org.jetbrains.plugins.scala.lang.psi.types._
 import org.jetbrains.plugins.scala.lang.psi.types.api._
@@ -639,7 +639,7 @@ object ScalaSmartCompletionContributor {
   }
 
   private def isAccessibleWithoutExtraImports(element: PsiNamedElement)(implicit place: PsiElement): Boolean = {
-    val ref = ScalaPsiElementFactory.createReferenceExpressionFromText(element.name)
+    val ref = ScalaPsiFactory.detached.createReferenceExpression(element.name)
     ref.context = place.getContext
     ref.resolve() == element
   }

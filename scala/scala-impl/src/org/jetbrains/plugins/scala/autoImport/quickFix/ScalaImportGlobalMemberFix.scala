@@ -18,7 +18,7 @@ import org.jetbrains.plugins.scala.lang.psi.api.base.ScReference
 import org.jetbrains.plugins.scala.lang.psi.api.expr.ScReferenceExpression
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.ScTypedDefinition
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.ScMember
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.createExpressionWithContextFromText
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.stubs.index.ScalaIndexKeys
 import org.jetbrains.plugins.scala.lang.psi.stubs.index.ScalaIndexKeys.StubIndexKeyExt
 import org.jetbrains.plugins.scala.lang.refactoring.util.ScalaNamesUtil
@@ -134,7 +134,7 @@ private class MemberToImportComputation(ref: ScReferenceExpression) {
   private def isCompatible(originalRef: ScReferenceExpression, candidate: MemberToImport): Boolean = {
     val fixedQualifiedName = ScalaNamesUtil.escapeKeywordsFqn(candidate.qualifiedName)
 
-    createExpressionWithContextFromText(fixedQualifiedName, originalRef.getContext, originalRef) match {
+    ScalaPsiFactory.inPlaceOf(originalRef).createExpression(fixedQualifiedName) match {
       case qualifiedRef: ScReferenceExpression =>
         qualifiedRef.multiResolveScala(false).exists(_.problems.isEmpty)
       case _ =>

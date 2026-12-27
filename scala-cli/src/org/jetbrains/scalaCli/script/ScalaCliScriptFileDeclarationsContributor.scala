@@ -5,7 +5,7 @@ import com.intellij.psi.scope.PsiScopeProcessor
 import com.intellij.psi.{PsiElement, ResolveState}
 import org.jetbrains.plugins.scala.caches.cachedInUserData
 import org.jetbrains.plugins.scala.lang.psi.api.{FileDeclarationsContributor, ScalaFile}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 
 /**
  * `*.sc` files which are run by Scala CLI have an implicit `args` top level definition
@@ -35,7 +35,7 @@ final class ScalaCliScriptFileDeclarationsContributor extends FileDeclarationsCo
     lastParent: PsiElement
   ): Unit = {
     val argsDef = cachedInUserData("scalaCliScriptInjectedSyntheticElements", holder, ProjectRootManager.getInstance(holder.getProject)) {
-      ScalaPsiElementFactory.createDefinitionWithContext("def args: Array[String] = ???", holder, null)
+      ScalaPsiFactory.inContext(holder).createDefinition("def args: Array[String] = ???")
     }
 
     processor.execute(argsDef, state)

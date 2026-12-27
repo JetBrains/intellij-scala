@@ -21,7 +21,7 @@ import org.jetbrains.plugins.scala.lang.lexer.ScalaTokenTypes
 import org.jetbrains.plugins.scala.lang.psi.api.statements.{ScEnumCase, ScEnumCases, ScFunctionDefinition, ScTypeAlias}
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.ScNamedElement
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.{ScClass, ScDocCommentOwner, ScTrait}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.createScalaDocCommentFromText
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.scaladoc.parser.parsing.MyScaladocParsing.TagNames
 import org.jetbrains.plugins.scala.lang.scaladoc.psi.api.ScDocComment
 import org.jetbrains.plugins.scala.util.IndentUtil
@@ -144,7 +144,7 @@ object CreateScalaDocStubAction {
   private[documentationProvider]
   def createStub(docLocation: ScDocCommentOwner, docOwner: ScDocCommentOwner, psiDocument: Document): Unit = {
     val stubText = ScalaDocStubGenerator.createScalaDocStub(docOwner).trim
-    val newComment = createScalaDocCommentFromText(stubText)(using docOwner.getManager)
+    val newComment = ScalaPsiFactory.detached(using docOwner.getManager).parseScalaDocComment(stubText)
     val project = docOwner.getProject
     val docCommentEnd = docLocation.getTextRange.getStartOffset
 

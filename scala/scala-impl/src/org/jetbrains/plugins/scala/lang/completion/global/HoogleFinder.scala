@@ -8,7 +8,7 @@ import org.jetbrains.plugins.scala.lang.completion.toValueType
 import org.jetbrains.plugins.scala.lang.psi.api.expr.{MethodInvocation, ScExpression, ScMethodCall, ScReferenceExpression}
 import org.jetbrains.plugins.scala.lang.psi.api.statements.ScFunction
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.{ScObject, ScTypeDefinition}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.createExpressionWithContextFromText
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.types.{ScType, ScTypeExt}
 import org.jetbrains.plugins.scala.lang.psi.types.api.ExtractClass
 
@@ -70,11 +70,7 @@ private object HoogleFinder {
       (context: InsertionContext, _: LookupElement) => {
         context.getFile.findReferenceAt(context.getStartOffset) match {
           case ExpressionToReplaceWithQualifier(expressionToReplace, qualifier) =>
-            val replacement = createExpressionWithContextFromText(
-              elementToImport.name + "(" + qualifier.getText + ")",
-              expressionToReplace.getContext,
-              expressionToReplace
-            )
+            val replacement = ScalaPsiFactory.inPlaceOf(expressionToReplace).createExpression(elementToImport.name + "(" + qualifier.getText + ")")
 
             val ScMethodCall(methodReference: ScReferenceExpression, _) = expressionToReplace.replaceExpression(
               replacement,

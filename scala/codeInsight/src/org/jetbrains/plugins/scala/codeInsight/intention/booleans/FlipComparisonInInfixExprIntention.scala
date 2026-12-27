@@ -13,8 +13,7 @@ import org.jetbrains.plugins.scala.codeInsight.ScalaCodeInsightBundle
 import org.jetbrains.plugins.scala.extensions.ParenthesizedElement.Ops
 import org.jetbrains.plugins.scala.extensions._
 import org.jetbrains.plugins.scala.lang.psi.api.expr._
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.createExpressionFromText
-import org.jetbrains.plugins.scala.project.{ProjectContext, ScalaFeatures, ScalaFeaturesProvider}
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 
 import scala.util.chaining.scalaUtilChainingOps
 
@@ -49,8 +48,7 @@ final class FlipComparisonInInfixExprIntention extends PsiElementBaseIntentionAc
     val start = infixExpr.getTextRange.getStartOffset
     val diff = editor.getCaretModel.getOffset - operation.nameId.getTextRange.getStartOffset
 
-    import infixExpr.projectContext
-    val newInfixExpr = createFlippedInfixExpr(baseText, operation, argumentText)(ScalaFeaturesProvider.forPsiOrDefault(element))
+    val newInfixExpr = createFlippedInfixExpr(baseText, operation, argumentText)(ScalaPsiFactory.inPlaceOf(infixExpr))
 
     val size = newInfixExpr.operation.nameId.getTextRange.getStartOffset -
       newInfixExpr.getTextRange.getStartOffset
@@ -81,9 +79,8 @@ object FlipComparisonInInfixExprIntention {
   )
 
   private def createFlippedInfixExpr(baseText: String, operation: ScReferenceExpression, argumentText: String)
-                                    (features: ScalaFeatures)
-                                    (implicit ctx: ProjectContext): ScInfixExpr =
-    createExpressionFromText(s"($argumentText) ${Replacement(operation.refName)} ($baseText)", features)
+                                    (factory: ScalaPsiFactory): ScInfixExpr =
+    factory.createExpression(s"($argumentText) ${Replacement(operation.refName)} ($baseText)")
       .asInstanceOf[ScInfixExpr]
       .tap { infix =>
         stripUnnecessaryParentheses(infix.left)

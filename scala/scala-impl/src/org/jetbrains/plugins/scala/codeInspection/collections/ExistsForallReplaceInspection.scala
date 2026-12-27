@@ -2,7 +2,7 @@ package org.jetbrains.plugins.scala.codeInspection.collections
 
 import org.jetbrains.plugins.scala.codeInspection.ScalaInspectionBundle
 import org.jetbrains.plugins.scala.lang.psi.api.expr._
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 
 import scala.collection.immutable.ArraySeq
 
@@ -16,7 +16,7 @@ private object NegatedPredicate {
     case `!`(pred) => Some(pred)
     case fExpr @ ScFunctionExpr(_, Some(`!`(pred))) =>
       val newText = s"${fExpr.params.getText} => ${pred.getText}"
-      Some(ScalaPsiElementFactory.createExpressionWithContextFromText(newText, arg.getContext, arg))
+      Some(ScalaPsiFactory.inPlaceOf(arg).createExpression(newText))
     case _ => None
   }
 }

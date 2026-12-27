@@ -16,7 +16,7 @@ import org.jetbrains.plugins.scala.lang.psi.api.statements._
 import org.jetbrains.plugins.scala.lang.psi.api.statements.params.ScClassParameter
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef._
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.ScTypedDefinition
-import org.jetbrains.plugins.scala.lang.psi.impl.{ScalaPsiCaches, ScalaPsiElementFactory}
+import org.jetbrains.plugins.scala.lang.psi.impl.{ScalaPsiCaches, ScalaPsiFactory}
 import org.jetbrains.plugins.scala.lang.psi.types._
 import org.jetbrains.plugins.scala.lang.psi.types.api.{ExtractClass, NamedTupleType, ParameterizedType, StdType, TupleType, TypeParameterType, UndefinedType}
 import org.jetbrains.plugins.scala.lang.psi.types.result._
@@ -501,10 +501,7 @@ object TypeDefinitionMembers {
         comps.forall {
           case (NamedTupleType.NameType.WithLiteral(name, lit), compType) =>
             def fallbackToSynthetic(navigationElement: Option[PsiElement]): Boolean = {
-              val property = ScalaPsiElementFactory.createMethodFromText(
-                text = s"def $name: ${compType.canonicalText}",
-                features = ScalaFeatures.defaultScala3,
-              )(using p.projectContext)
+              val property = ScalaPsiFactory.detached(ScalaFeatures.defaultScala3)(using p.projectContext).createMethod(text = s"def $name: ${compType.canonicalText}")
 
               navigationElement.foreach {
                 // This enables navigation to "a" in `NamedTuple[("a", "b"), (Int, Int)](???)`
@@ -552,10 +549,7 @@ object TypeDefinitionMembers {
         case TupleType(comps) =>
           comps.zipWithIndex.forall { case (comp, i) =>
             val index = i + 1
-            val property = ScalaPsiElementFactory.createMethodFromText(
-              text = s"def _$index: ${comp.canonicalText}",
-              features = ScalaFeatures.defaultScala3,
-            )(using p.projectContext)
+            val property = ScalaPsiFactory.detached(ScalaFeatures.defaultScala3)(using p.projectContext).createMethod(text = s"def _$index: ${comp.canonicalText}")
 
             execute(property)
           }

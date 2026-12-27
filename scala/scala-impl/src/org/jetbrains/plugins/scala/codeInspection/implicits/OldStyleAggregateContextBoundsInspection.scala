@@ -8,7 +8,7 @@ import org.jetbrains.annotations.Nls
 import org.jetbrains.plugins.scala.codeInspection.implicits.OldStyleAggregateContextBoundsInspection._
 import org.jetbrains.plugins.scala.codeInspection.{AbstractFixOnPsiElement, PsiElementVisitorSimple, ScalaInspectionBundle}
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.ScTypeBoundsOwner
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.project.ProjectPsiElementExt
 
 final class OldStyleAggregateContextBoundsInspection extends LocalInspectionTool with DumbAware {
@@ -34,9 +34,9 @@ final class OldStyleAggregateContextBoundsInspection extends LocalInspectionTool
     override protected def doApplyFix(owner: ScTypeBoundsOwner)
                                      (implicit project: Project): Unit = {
       val bounds = owner.contextBounds
-      val comma  = ScalaPsiElementFactory.createComma(using owner)
-      val lbrace = ScalaPsiElementFactory.createLBrace(using owner)
-      val rbrace = ScalaPsiElementFactory.createRBrace(using owner)
+      val comma  = ScalaPsiFactory.detached(using owner).createComma()
+      val lbrace = ScalaPsiFactory.detached(using owner).createLBrace()
+      val rbrace = ScalaPsiFactory.detached(using owner).createRBrace()
 
       bounds.headOption.foreach(cb => owner.addBefore(lbrace, cb))
       bounds.tail.foreach(cb => PsiTreeUtil.skipWhitespacesBackward(cb).replace(comma))

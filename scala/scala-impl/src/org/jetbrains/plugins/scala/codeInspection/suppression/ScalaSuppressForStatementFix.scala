@@ -13,7 +13,7 @@ import org.jetbrains.plugins.scala.extensions.{ObjectExt, OptionExt, PsiElementE
 import org.jetbrains.plugins.scala.lang.psi.api.statements._
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.{ScDocCommentOwner, ScTypeDefinition}
 import org.jetbrains.plugins.scala.lang.psi.api.{ScalaFile, ScalaPsiElement}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.createNewLine
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.refactoring.util.ScalaRefactoringUtil
 
 import java.util
@@ -50,7 +50,7 @@ abstract class ScalaSuppressByLineCommentFix(key: HighlightDisplayKey) extends S
 
   override def createSuppression(project: Project, element: PsiElement, container: PsiElement): Unit = {
     val comment = createComment(project)
-    val newLine = createNewLine()(using element.getManager)
+    val newLine = ScalaPsiFactory.detached(using element.getManager).createNewLine()
     container match {
       case owner: ScDocCommentOwner if owner.docComment.isDefined =>
         val docComment = owner.docComment.get
@@ -105,7 +105,7 @@ final class ScalaSuppressForFileFix(key: HighlightDisplayKey) extends ScalaSuppr
   override def createSuppression(project: Project, element: PsiElement, container: PsiElement): Unit = container match {
     case file: ScalaFile =>
       val comment = createComment(project)
-      val newLine = createNewLine()(using element.getManager)
+      val newLine = ScalaPsiFactory.detached(using element.getManager).createNewLine()
       file.firstChild.foreach { anchor =>
         file.addBefore(comment, anchor)
         file.addBefore(newLine, anchor)

@@ -12,9 +12,9 @@ import org.jetbrains.plugins.scala.ScalaBundle
 import org.jetbrains.plugins.scala.lang.lexer.ScalaModifier
 import org.jetbrains.plugins.scala.lang.psi.api.base.ScModifierList
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.ScModifierListOwner
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
 
 import java.util.Collections
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 
 sealed abstract class ModifierQuickFix(listOwner: ScModifierListOwner)
   extends PsiBasedModCommandAction[ScModifierListOwner](listOwner)
@@ -94,11 +94,7 @@ object ModifierQuickFix {
     extends Add(listOwner, nameId, Override) {
 
     override def onModifierList(modifierList: ScModifierList): Unit = {
-      val keyword = ScalaPsiElementFactory.createDeclarationFromText(
-        keywordType.toString + " x",
-        listOwner.getParent,
-        listOwner
-      ).findFirstChildByType(keywordType).get
+      val keyword = ScalaPsiFactory.inPlaceOf(listOwner).createDeclaration(s"$keywordType x: Int").findFirstChildByType(keywordType).get
       listOwner.addAfter(keyword, modifierList)
 
       super.onModifierList(modifierList)

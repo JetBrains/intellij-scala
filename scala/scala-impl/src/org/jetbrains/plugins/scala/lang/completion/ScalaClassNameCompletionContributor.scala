@@ -12,11 +12,11 @@ import org.jetbrains.plugins.scala.lang.completion.lookups.ScalaLookupItem
 import org.jetbrains.plugins.scala.lang.lexer.ScalaTokenTypes.{tMULTILINE_STRING, tSTRING}
 import org.jetbrains.plugins.scala.lang.psi.ScalaPsiUtil.withCompanionModule
 import org.jetbrains.plugins.scala.lang.psi.api.base.patterns.ScConstructorPattern
-import org.jetbrains.plugins.scala.lang.psi.api.base.{ScReference, ScStableCodeReference}
+import org.jetbrains.plugins.scala.lang.psi.api.base.{ScInterpolatedStringLiteral, ScReference, ScStableCodeReference}
 import org.jetbrains.plugins.scala.lang.psi.api.statements.{ScEnumCase, ScEnumClassCase, ScTypeAlias}
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.{ScClass, ScEnum, ScObject, ScTrait}
 import org.jetbrains.plugins.scala.lang.psi.impl.toplevel.synthetic.SyntheticClasses
-import org.jetbrains.plugins.scala.lang.psi.impl.{ScalaPsiElementFactory, ScalaPsiManager}
+import org.jetbrains.plugins.scala.lang.psi.impl.{ScalaPsiFactory, ScalaPsiManager}
 import org.jetbrains.plugins.scala.lang.psi.light.PsiClassWrapper
 import org.jetbrains.plugins.scala.lang.psi.types.api.StdTypes
 import org.jetbrains.plugins.scala.lang.resolve.ScalaResolveResult
@@ -238,10 +238,7 @@ object ScalaClassNameCompletionContributor {
 
   private def positionInString(place: PsiElement)
                                     (implicit parameters: CompletionParameters) =
-    ScalaPsiElementFactory.createExpressionWithContextFromText(
-      "s" + place.getText,
-      place.getContext.getContext
-    ).findElementAt(
+    ScalaPsiFactory.inContext(place.getContext.getContext).createElement[ScInterpolatedStringLiteral]("s" + place.getText).findElementAt(
       parameters.getOffset - parameters.getPosition.getTextRange.getStartOffset + 1
     )
 }

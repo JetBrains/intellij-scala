@@ -17,8 +17,8 @@ import org.jetbrains.plugins.scala.lang.psi.api.base.types.ScTypeElement
 import org.jetbrains.plugins.scala.lang.psi.api.statements.params.{ScParameter, ScParameters}
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.ScNamedElement
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.{ScGivenDefinition, ScMember}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.ScalaPsiElementCreationException
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory.ScalaPsiElementCreationException
 import org.jetbrains.plugins.scala.lang.psi.impl.base.ScNamedBeginImpl
 import org.jetbrains.plugins.scala.lang.psi.stubs.ScTemplateDefinitionStub
 import org.jetbrains.plugins.scala.lang.psi.stubs.elements.ScTemplateDefinitionElementType
@@ -108,7 +108,7 @@ class ScGivenDefinitionImpl(
 
         if (isObject) {
           val text = s"implicit object $name extends $supersText"
-          val obj  = ScalaPsiElementFactory.createTypeDefinitionWithContext(text, this.getContext, this)
+          val obj  = ScalaPsiFactory.inPlaceOf(this).createTypeDefinition(text)
           obj.originalGivenElement       = this
           obj.syntheticNavigationElement = this
           Seq(obj)
@@ -124,11 +124,11 @@ class ScGivenDefinitionImpl(
           val clsText            = s"class $name$typeParametersDeclText$parametersText extends $supersText"
           val implicitMethodText = s"implicit def $name$typeParametersDeclText$parametersText: $name$typeParametersText = ???"
 
-          val cls = ScalaPsiElementFactory.createTypeDefinitionWithContext(clsText, this.getContext, this)
+          val cls = ScalaPsiFactory.inPlaceOf(this).createTypeDefinition(clsText)
           cls.originalGivenElement       = this
           cls.syntheticNavigationElement = this
 
-          val implicitMethod = ScalaPsiElementFactory.createDefinitionWithContext(implicitMethodText, this.getContext, this)
+          val implicitMethod = ScalaPsiFactory.inPlaceOf(this).createDefinition(implicitMethodText)
           implicitMethod.originalGivenElement       = this
           implicitMethod.syntheticNavigationElement = this
 

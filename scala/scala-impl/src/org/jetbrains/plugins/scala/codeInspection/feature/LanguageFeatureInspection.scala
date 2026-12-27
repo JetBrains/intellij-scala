@@ -15,7 +15,7 @@ import org.jetbrains.plugins.scala.lang.psi.api.statements.params.ScTypeParamCla
 import org.jetbrains.plugins.scala.lang.psi.api.statements.{ScFunctionDefinition, ScMacroDefinition, ScTypeAlias, ScTypeAliasDeclaration}
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.templates.ScTemplateParents
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.ScMember
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.types.api.ExtractClass
 import org.jetbrains.plugins.scala.project._
 import org.jetbrains.plugins.scala.project.settings.ScalaCompilerSettings.scalaVersionSinceWhichHigherKindsAreAlwaysEnabled
@@ -125,7 +125,7 @@ private case class Feature(@Nls name: String,
   }
 
   private def isFlagImportedFor(e: PsiElement): Boolean = {
-    val reference = ScalaPsiElementFactory.crateReferenceExprFromText(flagName, e, e)
+    val reference = ScalaPsiFactory.inContext(e).createReferenceExpression(flagName)
     val cls = reference.resolve() match {
       case e: ScReferencePattern =>
         Option(e.containingClass)

@@ -16,11 +16,10 @@ import org.jetbrains.plugins.scala.annotator.{ScalaAnnotationHolder, TemplateUti
 import org.jetbrains.plugins.scala.codeInsight.intention.types.ChooseValueExpression
 import org.jetbrains.plugins.scala.extensions.{NonNullObjectExt, ObjectExt}
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.{ScGivenAliasDeclaration, ScGivenAliasDefinition, ScTrait}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.createPsiElementFromText
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.refactoring.namesSuggester.NameSuggester
 import org.jetbrains.plugins.scala.lang.refactoring.util.ScalaVariableValidator
-import org.jetbrains.plugins.scala.project.{ProjectPsiElementExt, ScalaFeaturesProvider}
+import org.jetbrains.plugins.scala.project.ProjectPsiElementExt
 
 object ScGivenAliasDeclarationAnnotator extends ElementAnnotator[ScGivenAliasDeclaration] with DumbAware {
   override def annotate(decl: ScGivenAliasDeclaration, typeAware: Boolean)
@@ -67,10 +66,7 @@ object ScGivenAliasDeclarationAnnotator extends ElementAnnotator[ScGivenAliasDec
 
     override def invoke(project: Project, editor: Editor, file: PsiFile): Unit = {
       val deferredGiven =
-        ScalaPsiElementFactory.createMethodFromText(
-          decl.getText + " = scala.compiletime.deferred",
-          ScalaFeaturesProvider.forPsiOrDefault(decl)
-        )(using decl)
+        ScalaPsiFactory.inFileContext(decl).createMethod(decl.getText + " = scala.compiletime.deferred")
 
       decl.replace(deferredGiven)
     }
@@ -109,7 +105,7 @@ private[element] final class ImplementAnonymousAbstractGivenFix(declaration: ScG
     new ImplementAnonymousAbstractGivenFix(PsiTreeUtil.findSameElementInCopy(declaration, target))
 
   override protected def doInvoke(implicit editor: Editor, project: Project): Unit = {
-    val newElement = declaration.replace(createPsiElementFromText(s"${declaration.getText} = ???", ScalaFeaturesProvider.forPsiOrDefault(declaration)))
+    val newElement = declaration.replace(ScalaPsiFactory.inFileContext(declaration).createElement[ScGivenAliasDefinition](s"${declaration.getText} = ???"))
 
     if (!IntentionPreviewUtils.isIntentionPreviewActive) {
       CodeInsightUtilCore.forcePsiPostprocessAndRestoreElement(newElement) match {

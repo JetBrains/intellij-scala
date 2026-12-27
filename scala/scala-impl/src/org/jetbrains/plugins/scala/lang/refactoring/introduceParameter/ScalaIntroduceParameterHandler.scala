@@ -20,7 +20,7 @@ import org.jetbrains.plugins.scala.lang.psi.api.expr._
 import org.jetbrains.plugins.scala.lang.psi.api.statements.{ScFunction, ScFunctionDefinition}
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.ScClass
 import org.jetbrains.plugins.scala.lang.psi.dataFlow.impl.reachingDefs.{ReachingDefinitionsCollector, VariableInfo}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.types._
 import org.jetbrains.plugins.scala.lang.psi.types.api.{Any, FunctionType}
 import org.jetbrains.plugins.scala.lang.psi.types.result._
@@ -71,7 +71,7 @@ class ScalaIntroduceParameterHandler extends ScalaRefactoringActionHandler with 
         val bodyText = elems.map(_.getText).mkString
         s"$paramsText $arrow {\n$bodyText\n}"
     }
-    val expr = ScalaPsiElementFactory.createExpressionWithContextFromText(funText, elems.head.getContext, elems.head).asInstanceOf[ScFunctionExpr]
+    val expr = ScalaPsiFactory.inPlaceOf(elems.head).createExpression(funText).asInstanceOf[ScFunctionExpr]
     val toReturn = ConvertParameterToUnderscoreIntention.createExpressionToIntroduce(expr, withoutParameterTypes = true) match {
       case Right(e) => e
       case _ => expr

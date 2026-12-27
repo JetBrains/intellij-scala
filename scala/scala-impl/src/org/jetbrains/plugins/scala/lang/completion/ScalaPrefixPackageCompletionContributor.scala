@@ -9,7 +9,7 @@ import org.jetbrains.plugins.scala.extensions.{PsiNamedElementExt, ResolvesTo, i
 import org.jetbrains.plugins.scala.lang.completion.ScalaCompletionUtil._
 import org.jetbrains.plugins.scala.lang.formatting.settings.ScalaCodeStyleSettings
 import org.jetbrains.plugins.scala.lang.psi.api.base.ScReference
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.createExpressionWithContextFromText
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.resolve.ScalaResolveResult
 
 final class ScalaPrefixPackageCompletionContributor extends ScalaCompletionContributor {
@@ -80,11 +80,7 @@ object ScalaPrefixPackageCompletionContributor {
     inReadAction(JavaPsiFacade.getInstance(project).findPackage(packageFqn)) match {
       case null => None
       case psiPackage =>
-        createExpressionWithContextFromText(
-          psiPackage.name,
-          dummyPosition.getContext,
-          dummyPosition
-        ) match {
+        ScalaPsiFactory.inPlaceOf(dummyPosition).createExpression(psiPackage.name) match {
           case ResolvesTo(targetPackage: PsiPackage) if targetPackage.getQualifiedName == psiPackage.getQualifiedName => None
           case _ => Some(psiPackage)
         }

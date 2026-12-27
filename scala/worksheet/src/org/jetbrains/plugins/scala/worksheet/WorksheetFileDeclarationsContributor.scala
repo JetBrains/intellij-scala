@@ -9,7 +9,7 @@ import org.jetbrains.plugins.scala.lang.lexer.ScalaTokenTypes
 import org.jetbrains.plugins.scala.lang.psi.api.FileDeclarationsContributor
 import org.jetbrains.plugins.scala.lang.psi.api.expr.ScExpression
 import org.jetbrains.plugins.scala.lang.psi.api.statements.ScPatternDefinition
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.resolve.processor.ResolveProcessor
 import org.jetbrains.plugins.scala.worksheet.WorksheetFileDeclarationsContributor.ResNPattern
 import org.jetbrains.plugins.scala.worksheet.actions.repl.ResNUtils
@@ -86,7 +86,7 @@ final class WorksheetFileDeclarationsContributor extends FileDeclarationsContrib
 
         if (!expressionContainsReferencesToResN) {
           val syntheticDefText = s" val $resNName = $exprText"
-          val syntheticDef = ScalaPsiElementFactory.createDefinitionWithContext(syntheticDefText, holder, expr)
+          val syntheticDef = ScalaPsiFactory.inPlaceOf(expr).createDefinition(syntheticDefText)
           syntheticDef match {
             case patternDef: ScPatternDefinition =>
               val declaredElements = patternDef.declaredElements

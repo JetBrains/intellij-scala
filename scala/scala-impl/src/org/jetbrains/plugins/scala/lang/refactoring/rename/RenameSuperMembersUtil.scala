@@ -15,11 +15,11 @@ import org.jetbrains.plugins.scala.extensions.{PsiClassExt, PsiElementExt, PsiNa
 import org.jetbrains.plugins.scala.lang.psi.api.statements.{ScDeclaration, ScTypeAlias}
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.ScNamedElement
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.{ScMember, ScObject, ScTrait}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.impl.toplevel.typedef.{MixinNodes, TypeDefinitionMembers}
 import org.jetbrains.plugins.scala.lang.psi.types.{Context, Signature}
 import org.jetbrains.plugins.scala.lang.psi.util.ScalaPsiNamesUtil
-import org.jetbrains.plugins.scala.project.{ScalaFeaturesProvider, UserDataHolderExt}
+import org.jetbrains.plugins.scala.project.UserDataHolderExt
 
 import java.util
 import javax.swing.Icon
@@ -33,7 +33,7 @@ object RenameSuperMembersUtil {
   private def renameAllMarker(element: PsiElement): ScObject = {
     val project = element.getProject
     project.getOrUpdateUserData(renameAllKey,
-      ScalaPsiElementFactory.createScalaFileFromText("object RenameAll", ScalaFeaturesProvider.forPsiOrDefault(element))(using project).typeDefinitions.head.asInstanceOf[ScObject]
+      ScalaPsiFactory.inFileContext(element).createFile("object RenameAll").typeDefinitions.head.asInstanceOf[ScObject]
     )
   }
 

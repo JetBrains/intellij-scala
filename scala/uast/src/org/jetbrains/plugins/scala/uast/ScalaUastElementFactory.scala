@@ -13,15 +13,14 @@ import org.jetbrains.plugins.scala.lang.psi.api.base.literals.{ScLongLiteral, Sc
 import org.jetbrains.plugins.scala.lang.psi.api.expr._
 import org.jetbrains.plugins.scala.lang.psi.api.statements.ScValueOrVariableDefinition
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.ScNamedElement
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.{createBlockWithGivenExpressions, createScalaElementFromTextWithContext}
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.types.{Context, TypePresentationContext}
 import org.jetbrains.plugins.scala.lang.psi.uast.controlStructures.ScUIfExpression
 import org.jetbrains.plugins.scala.lang.psi.uast.converter.Scala2UastConverter.UConvertible
 import org.jetbrains.plugins.scala.lang.psi.uast.expressions._
 import org.jetbrains.plugins.scala.lang.psi.uast.internals.LazyUElement
 import org.jetbrains.plugins.scala.lang.refactoring.namesSuggester.NameSuggester
-import org.jetbrains.plugins.scala.project.{ProjectContext, ScalaFeaturesProvider}
+import org.jetbrains.plugins.scala.project.ProjectContext
 import org.jetbrains.uast.UastContextKt.toUElement
 import org.jetbrains.uast._
 import org.jetbrains.uast.generate.{UParameterInfo, UastElementFactory}
@@ -32,6 +31,12 @@ import scala.jdk.CollectionConverters._
 
 final class ScalaUastElementFactory(project: Project) extends UastElementFactory {
   private implicit val projectContext: ProjectContext = project
+
+  private def factory(context: PsiElement): ScalaPsiFactory =
+    Option(context).fold(ScalaPsiFactory.detached)(ScalaPsiFactory.inContext)
+
+  private def fileFactory(context: PsiElement): ScalaPsiFactory =
+    Option(context).fold(ScalaPsiFactory.detached)(ScalaPsiFactory.inFileContext)
 
   @Nullable
   override def createBinaryExpression(leftOperand: UExpression,
@@ -63,7 +68,7 @@ final class ScalaUastElementFactory(project: Project) extends UastElementFactory
 
   @Nullable
   override def createBlockExpression(expressions: util.List[? <: UExpression], @Nullable context: PsiElement): UBlockExpression = {
-    val block = createBlockWithGivenExpressions(expressions.asScala.toSeq.flatMap(_.getSourcePsi.toOption), ScalaFeaturesProvider.forPsiOrDefault(context))
+    val block = fileFactory(context).createBlock(expressions.asScala.toSeq.flatMap(_.getSourcePsi.toOption))
     block.context = context
     new ScUBlockExpression(block, LazyUElement.Empty)
   }
@@ -79,10 +84,10 @@ final class ScalaUastElementFactory(project: Project) extends UastElementFactory
 
     val str = createCallExpressionTemplateRespectingChainStyle(receiver)
     val callExpr =
-      createScalaElementFromTextWithContext[ScMethodCall](str, context).orNull
+      factory(context).tryCreateElement[ScMethodCall](str).orNull
     if (callExpr == null) return null
 
-    val methodIdentifier = ScalaPsiElementFactory.createIdentifier(methodName).getPsi
+    val methodIdentifier = ScalaPsiFactory.detached.createIdentifier(methodName).getPsi
 
     if (receiver != null) {
       callExpr.thisExpr.foreach(_.replace(receiver.getSourcePsi))
@@ -117,7 +122,7 @@ final class ScalaUastElementFactory(project: Project) extends UastElementFactory
       src <- rcv.getSourcePsi.toOption
     } yield s"${src.getText}.$methodName"
 
-    createScalaElementFromTextWithContext[ScReference](textWithReceiver.getOrElse(methodName), context)
+    factory(context).tryCreateElement[ScReference](textWithReceiver.getOrElse(methodName))
       .map(new ScUCallableReferenceExpression(_, LazyUElement.Empty))
       .orNull
   }
@@ -147,7 +152,7 @@ final class ScalaUastElementFactory(project: Project) extends UastElementFactory
       case _ => "if (a) b"
     }
 
-    val scIf = createScalaElementFromTextWithContext[ScIf](ifExprText, context).orNull
+    val scIf = factory(context).tryCreateElement[ScIf](ifExprText).orNull
     if (scIf == null) return null
 
     scIf.condition.foreach(_.replace(conditionPsi))
@@ -200,7 +205,7 @@ final class ScalaUastElementFactory(project: Project) extends UastElementFactory
       }
     }.mkString(if (needsParensAroundParams) "(" else "", ", ", if (needsParensAroundParams) ")" else "")
 
-    ScalaPsiElementFactory.createScalaFileFromText(s"Option(???).map { $paramText => () }", ScalaFeaturesProvider.forPsiOrDefault(context))
+    fileFactory(context).createFile(s"Option(???).map { $paramText => () }")
       .getFirstChild
       .asInstanceOf[ScMethodCall]
       .argumentExpressions
@@ -213,7 +218,7 @@ final class ScalaUastElementFactory(project: Project) extends UastElementFactory
 
           val newBody =
             if (statements.sizeIs == 1) statements.head
-            else createBlockWithGivenExpressions(statements, ScalaFeaturesProvider.forPsiOrDefault(context))
+            else fileFactory(context).createBlock(statements)
 
           fn.result.foreach(_.replace(newBody))
           new ScULambdaExpression(fn, LazyUElement.Empty)
@@ -249,7 +254,7 @@ final class ScalaUastElementFactory(project: Project) extends UastElementFactory
     varBuilder.append(" = ???")
 
     (for {
-      psiVariable <- createScalaElementFromTextWithContext[ScValueOrVariableDefinition](varBuilder.result(), context)
+      psiVariable <- factory(context).tryCreateElement[ScValueOrVariableDefinition](varBuilder.result())
       _ = psiVariable.expr.foreach(_.replace(initializerPsi))
       firstBinding <- psiVariable.bindings.headOption
       localVariable <- toUElement(firstBinding).asOptionOf[ULocalVariable]
@@ -258,25 +263,25 @@ final class ScalaUastElementFactory(project: Project) extends UastElementFactory
 
   @Nullable
   override def createLongConstantExpression(long: Long, @Nullable context: PsiElement): UExpression =
-    toUElement(createScalaElementFromTextWithContext[ScLongLiteral](s"${long}L", context).orNull, classOf[UExpression])
+    toUElement(factory(context).tryCreateElement[ScLongLiteral](s"${long}L").orNull, classOf[UExpression])
 
   @Nullable
   override def createNullLiteral(@Nullable context: PsiElement): ULiteralExpression =
-    toUElement(createScalaElementFromTextWithContext[ScNullLiteral]("null", context).orNull, classOf[ULiteralExpression])
+    toUElement(factory(context).tryCreateElement[ScNullLiteral]("null").orNull, classOf[ULiteralExpression])
 
   @Nullable
   override def createParenthesizedExpression(expression: UExpression, @Nullable context: PsiElement): UParenthesizedExpression = {
     val sourcePsi = expression.getSourcePsi
     if (sourcePsi == null) return null
 
-    createScalaElementFromTextWithContext[ScParenthesisedExpr](sourcePsi.getText.parenthesize(), context)
+    factory(context).tryCreateElement[ScParenthesisedExpr](sourcePsi.getText.parenthesize())
       .map(new ScUParenthesizedExpression(_, LazyUElement.Empty))
       .orNull
   }
 
   @Nullable
   override def createQualifiedReference(qualifiedName: String, @Nullable context: PsiElement): UQualifiedReferenceExpression =
-    createScalaElementFromTextWithContext[ScReferenceExpression](qualifiedName, context)
+    factory(context).tryCreateElement[ScReferenceExpression](qualifiedName)
       .map(new ScUQualifiedReferenceExpression(_, LazyUElement.Empty))
       .orNull
 
@@ -284,7 +289,7 @@ final class ScalaUastElementFactory(project: Project) extends UastElementFactory
   override def createReturnExpression(@Nullable expression: UExpression,
                                       isLambda: Boolean,
                                       @Nullable context: PsiElement): UReturnExpression = {
-    val returnExpr = createScalaElementFromTextWithContext[ScReturn]("return 1", context).orNull
+    val returnExpr = factory(context).tryCreateElement[ScReturn]("return 1").orNull
     val sourcePsi = if (expression == null) null else expression.getSourcePsi
     if (sourcePsi == null) returnExpr.expr.foreach(_.delete())
     else returnExpr.expr.foreach(_.replace(sourcePsi))
@@ -293,7 +298,7 @@ final class ScalaUastElementFactory(project: Project) extends UastElementFactory
 
   @Nullable
   override def createSimpleReference(name: String, @Nullable context: PsiElement): USimpleNameReferenceExpression =
-    createScalaElementFromTextWithContext[ScReference](name, context)
+    factory(context).tryCreateElement[ScReference](name)
       .map(new ScUSimpleNameReferenceExpression(_, None, LazyUElement.Empty))
       .orNull
 
@@ -305,14 +310,14 @@ final class ScalaUastElementFactory(project: Project) extends UastElementFactory
 
   @Nullable
   override def createStringLiteralExpression(text: String, @Nullable context: PsiElement): ULiteralExpression =
-    toUElement(createScalaElementFromTextWithContext[ScStringLiteral](StringUtil.wrapWithDoubleQuote(text), context).orNull, classOf[ULiteralExpression])
+    toUElement(factory(context).tryCreateElement[ScStringLiteral](StringUtil.wrapWithDoubleQuote(text)).orNull, classOf[ULiteralExpression])
 
   @Nullable
   override def createMethodFromText(methodText: String, @Nullable context: PsiElement): UMethod =
-    toUElement(ScalaPsiElementFactory.createMethodFromText(methodText, ScalaFeaturesProvider.forPsiOrDefault(context)), classOf[UMethod])
+    toUElement(fileFactory(context).createMethod(methodText), classOf[UMethod])
 
   override def createComment(text: String, @Nullable context: PsiElement): UComment =
-    toUElement(ScalaPsiElementFactory.createCommentFromText(text), classOf[UComment])
+    toUElement(ScalaPsiFactory.detached.createComment(text), classOf[UComment])
 
   private def createInfixExpr(leftOperand: UExpression,
                               rightOperand: UExpression,
@@ -320,7 +325,7 @@ final class ScalaUastElementFactory(project: Project) extends UastElementFactory
                               @Nullable context: PsiElement): Option[ScInfixExpr] = for {
     leftPsi <- leftOperand.getSourcePsi.toOption
     rightPsi <- rightOperand.getSourcePsi.toOption
-    expr <- createScalaElementFromTextWithContext[ScInfixExpr](s"a ${operator.getText} b", context)
+    expr <- factory(context).tryCreateElement[ScInfixExpr](s"a ${operator.getText} b")
   } yield {
     expr.left.replace(leftPsi)
     expr.right.replace(rightPsi)

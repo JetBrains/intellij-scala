@@ -36,11 +36,10 @@ import org.jetbrains.plugins.scala.lang.psi.api.expr.ScExpression
 import org.jetbrains.plugins.scala.lang.psi.api.statements.{ScDeclaredElementsHolder, ScPatternDefinition}
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.templates.ScTemplateBody
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.{ScMember, ScObject}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.refactoring.changeSignature.changeInfo.ScalaChangeInfo
 import org.jetbrains.plugins.scala.lang.refactoring.changeSignature.{ScalaChangeSignatureProcessor, ScalaParameterInfo}
 import org.jetbrains.plugins.scala.lang.resolve.ResolveUtils
-import org.jetbrains.plugins.scala.project.ScalaFeaturesProvider
 
 import javax.swing.ListSelectionModel
 import scala.jdk.CollectionConverters._
@@ -288,8 +287,7 @@ class ChangeAccessModifierIntention extends BaseElementAtCaretIntentionAction {
     var conflicts = Map.empty[PsiElement, String]
     val modifierList = member.getModifierList
     if (modifierList == null || modifierList.hasModifierProperty(PsiModifier.PRIVATE)) return Some(conflicts)
-    val newModifierList = ScalaPsiElementFactory
-      .createScalaFileFromText(s"$modifier class a", ScalaFeaturesProvider.forPsiOrDefault(member)).typeDefinitions.head.getModifierList
+    val newModifierList = ScalaPsiFactory.inFileContext(member).createFile(s"$modifier class a").typeDefinitions.head.getModifierList
     val useScope = member.getUseScope
 
     def getElementsToSearch(member: ScMember): Seq[PsiElement] = member match {

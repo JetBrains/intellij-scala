@@ -19,7 +19,7 @@ import org.jetbrains.plugins.scala.lang.psi.api.statements.ScFunction
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.ScNamedElement
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.{ScClass, ScTemplateDefinition}
 import org.jetbrains.plugins.scala.lang.psi.impl.OptionalBracesCode._
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.createMethodWithContext
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.types.recursiveUpdate.ScSubstitutor
 import org.jetbrains.plugins.scala.lang.psi.types.{Context, PhysicalMethodSignature, ScType, ScTypeExt, TermSignature}
 import org.jetbrains.plugins.scala.overrideImplement.ScalaOIUtil._
@@ -103,7 +103,7 @@ object ScalaGenerateEqualsAction {
     private def createHashCode(aClass: ScClass)(implicit ctx: ProjectContext, features: ScalaFeatures): ScFunction = {
       val declText = "def hashCode(): Int"
       val signature = new PhysicalMethodSignature(
-        createMethodWithContext(declText + " = 0", aClass, aClass.extendsBlock),
+        ScalaPsiFactory.inPlaceOf(aClass.extendsBlock).createMethod(declText + " = 0"),
         ScSubstitutor.empty)
       val superCall = Option(if (!overridesFromJavaObject(aClass, signature)) "super.hashCode()" else null)
       val fieldNames = myHashCodeFields.map(_.name)
@@ -117,18 +117,18 @@ object ScalaGenerateEqualsAction {
         optBraces"""override $declText =$BlockStart
                    |  $firstStmtText
                    |  $calculationText$BlockEnd""".stripMargin.replace("\r", "")
-      createMethodWithContext(methodText, aClass, aClass.extendsBlock)
+      ScalaPsiFactory.inPlaceOf(aClass.extendsBlock).createMethod(methodText)
     }
 
     private def createCanEqual(aClass: ScClass): ScFunction = {
       val otherParamName = getUniqueLocalVarName("other")
       val declText = s"def canEqual($otherParamName: Any): Boolean"
       val sign = new PhysicalMethodSignature(
-        createMethodWithContext(declText + " = true", aClass, aClass.extendsBlock),
+        ScalaPsiFactory.inPlaceOf(aClass.extendsBlock).createMethod(declText + " = true"),
         ScSubstitutor.empty)
       val modifiers = if (needsOverrideModifier(aClass, sign)) ScalaKeyword.OVERRIDE else ScalaKeyword.PRIVATE
       val text = s"$modifiers $declText = $otherParamName.isInstanceOf[${aClass.name}]"
-      createMethodWithContext(text, aClass, aClass.extendsBlock)
+      ScalaPsiFactory.inPlaceOf(aClass.extendsBlock).createMethod(text)
     }
 
     private def createEquals(aClass: ScClass)(implicit ctx: ProjectContext, features: ScalaFeatures): ScFunction = {
@@ -137,7 +137,7 @@ object ScalaGenerateEqualsAction {
       val fieldComparisons = myEqualsFields.map(_.name).map(name => s"$name == $thatValName.$name")
       val declText = s"def equals($otherParamName: Any): Boolean"
       val signature = new PhysicalMethodSignature(
-        createMethodWithContext(declText + " = false", aClass, aClass.extendsBlock),
+        ScalaPsiFactory.inPlaceOf(aClass.extendsBlock).createMethod(declText + " = false"),
         ScSubstitutor.empty)
       val superCheck = Option(if (!overridesFromJavaObject(aClass, signature)) s"super.equals($thatValName)" else null)
       val canEqualCheck = Option(if (aClass.hasFinalModifier) null else s"$thatValName.canEqual(this)")
@@ -149,7 +149,7 @@ object ScalaGenerateEqualsAction {
                    |  case $thatValName: ${aClass.name} $arrow
                    |    $checksText
                    |  case _ $arrow false$BlockEnd""".stripMargin.replace("\r", "")
-      createMethodWithContext(text, aClass, aClass.extendsBlock)
+      ScalaPsiFactory.inPlaceOf(aClass.extendsBlock).createMethod(text)
     }
 
     override def invoke(project: Project, editor: Editor, file: PsiFile): Unit = {

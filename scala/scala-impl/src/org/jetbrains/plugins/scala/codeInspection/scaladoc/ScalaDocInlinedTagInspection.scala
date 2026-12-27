@@ -7,7 +7,7 @@ import org.jetbrains.plugins.scala.incremental.Highlighting._
 import org.jetbrains.plugins.scala.ScalaBundle
 import org.jetbrains.plugins.scala.codeInspection.{AbstractFixOnPsiElement, ScalaInspectionBundle}
 import org.jetbrains.plugins.scala.lang.psi.api.ScalaElementVisitor
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.scaladoc.parser.parsing.MyScaladocParsing
 import org.jetbrains.plugins.scala.lang.scaladoc.psi.api.ScDocInlinedTag
 
@@ -50,11 +50,11 @@ final class ScalaDocInlinedTagReplaceQuickFix(inlinedTag: ScDocInlinedTag)
     val textNew = tag.valueText.map(escaped).getOrElse("")
     val elementNew = tag.name match {
       case "code" =>
-        ScalaPsiElementFactory.createScalaDocSimpleData(s"<pre>$textNew</pre>")
+        ScalaPsiFactory.detached.createScalaDocSimpleData(s"<pre>$textNew</pre>")
       case "link" | "linkplain" =>
-        ScalaPsiElementFactory.createScalaDocLinkSyntaxFromText(textNew)
+        ScalaPsiFactory.detached.createScalaDocLinkSyntax(textNew)
       case _ =>
-        ScalaPsiElementFactory.createScalaDocMonospaceSyntaxFromText(textNew)
+        ScalaPsiFactory.detached.createScalaDocMonospaceSyntax(textNew)
     }
     tag.replace(elementNew)
   }

@@ -12,7 +12,7 @@ import org.jetbrains.plugins.scala.lang.psi.api.base.patterns._
 import org.jetbrains.plugins.scala.lang.psi.api.expr._
 import org.jetbrains.plugins.scala.lang.psi.api.{ScBegin, ScalaPsiElement, ScalaRecursiveElementVisitor}
 import org.jetbrains.plugins.scala.lang.psi.impl.ScalaCode._
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.impl.expr.ScForImpl._
 import org.jetbrains.plugins.scala.lang.psi.types.ScType
 import org.jetbrains.plugins.scala.lang.psi.types.api.StdTypes
@@ -172,7 +172,7 @@ class ScForImpl(node: ASTNode) extends ScExpressionImplBase(node) with ScFor wit
           underscores.
             get(underscore).
             map(underscoreName).
-            map(ScalaPsiElementFactory.createReferenceExpressionFromText).
+            map(ScalaPsiFactory.inFileContext(this).createReferenceExpression).
             getOrElse(underscore)
         case _ =>
           allUnderscores(expr) map {
@@ -185,7 +185,7 @@ class ScForImpl(node: ASTNode) extends ScExpressionImplBase(node) with ScFor wit
               for {
                 case (underscore, Some(index)) <- allUnderscores(copyOfExpr) zip underscoreIndices
                 name = underscoreName(index)
-                referenceExpression = ScalaPsiElementFactory.createReferenceExpressionFromText(name)
+                referenceExpression = ScalaPsiFactory.detached.createReferenceExpression(name)
               } {
                 underscore.replaceExpression(referenceExpression, removeParenthesis = false)
               }
@@ -542,11 +542,7 @@ class ScForImpl(node: ASTNode) extends ScExpressionImplBase(node) with ScFor wit
     resultText.insert(0, prefix + lambdaPrefix)
     val shiftOffset = prefix.length + lambdaPrefix.length
     resultText ++= ")}"
-    val expression = ScalaPsiElementFactory.createExpressionWithContextFromText(
-      resultText.toString,
-      getContext,
-      this
-    )
+    val expression = ScalaPsiFactory.inPlaceOf(this).createExpression(resultText.toString)
 
     def withElements[T](mappings: mutable.Map[T, Int]) = for {
       (original, offset) <- if (forDisplay) Iterator.empty else mappings.iterator

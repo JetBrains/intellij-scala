@@ -7,8 +7,7 @@ import org.jetbrains.annotations.Nls
 import org.jetbrains.plugins.scala.codeInspection.syntacticSimplification.PostfixUnaryOperationInspection.{createQuickfix, isPostfixUnaryOperation}
 import org.jetbrains.plugins.scala.codeInspection.{AbstractFixOnTwoPsiElements, PsiElementVisitorSimple, ScalaInspectionBundle}
 import org.jetbrains.plugins.scala.lang.psi.api.expr.{ScExpression, ScPostfixExpr, ScReferenceExpression}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
-import org.jetbrains.plugins.scala.project.ScalaFeaturesProvider
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 
 final class PostfixUnaryOperationInspection extends LocalInspectionTool with DumbAware {
   override def buildVisitor(holder: ProblemsHolder, isOnTheFly: Boolean): PsiElementVisitor = PsiElementVisitorSimple(holder) {
@@ -71,10 +70,7 @@ object PostfixUnaryOperationInspection {
 
     override protected def doApplyFix(target: ScExpression, operand: ScExpression)(implicit project: Project): Unit = {
       val unaryExpr =
-        ScalaPsiElementFactory.createExpressionFromText(
-          s"${unaryOperators(operator)}${operand.getText}",
-          ScalaFeaturesProvider.forPsiOrDefault(target)
-        )
+        ScalaPsiFactory.inFileContext(target).createExpression(s"${unaryOperators(operator)}${operand.getText}")
 
       target.replaceExpression(unaryExpr, removeParenthesis = true)
     }

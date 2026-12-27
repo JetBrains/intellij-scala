@@ -4,7 +4,7 @@ import org.jetbrains.plugins.scala.lang.macros.evaluator.{MacroContext, MacroImp
 import org.jetbrains.plugins.scala.lang.psi.api.base.literals.ScSymbolLiteral
 import org.jetbrains.plugins.scala.lang.psi.api.expr.ScMethodCall
 import org.jetbrains.plugins.scala.lang.psi.api.statements.ScFunction
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.types.api.ParameterizedType
 import org.jetbrains.plugins.scala.lang.psi.types.api.designator.DesignatorOwner
 import org.jetbrains.plugins.scala.lang.psi.types.{ScCompoundType, ScType, ScTypeExt}
@@ -53,7 +53,6 @@ object ShapelessMkSelector extends ScalaMacroTypeable with ShapelessUtils {
     if (name.isEmpty) return None
     val vt = findValType(name.get)(context.expectedType.get)
     val Out  = vt.map(_.canonicalText).getOrElse("Any")
-    ScalaPsiElementFactory
-      .createTypeFromText(s"${context.expectedType.get.canonicalText}{type Out = $Out}", context.place, null)
+    ScalaPsiFactory.inContext(context.place).createType(s"${context.expectedType.get.canonicalText}{type Out = $Out}")
   }
 }

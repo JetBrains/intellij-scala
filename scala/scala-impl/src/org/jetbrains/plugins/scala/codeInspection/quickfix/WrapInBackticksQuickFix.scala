@@ -5,7 +5,7 @@ import org.jetbrains.plugins.scala.codeInspection.ScalaInspectionBundle
 import org.jetbrains.plugins.scala.codeInspection.quickfix.WrapInBackticksQuickFix.message
 import org.jetbrains.plugins.scala.lang.psi.api.base.{ScReference, ScStableCodeReference}
 import org.jetbrains.plugins.scala.lang.psi.api.expr.ScReferenceExpression
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.project.ProjectContext
 
 abstract class WrapInBackticksQuickFix[T <: ScReference](reference: T, referenceBuilder: (String, ProjectContext) => T)
@@ -21,7 +21,7 @@ object WrapInBackticksQuickFix {
 }
 
 final class WrapRefExprInBackticksQuickFix(ref: ScReferenceExpression)
-  extends WrapInBackticksQuickFix(ref, ScalaPsiElementFactory.createReferenceExpressionFromText(_)(using _))
+  extends WrapInBackticksQuickFix(ref, (text, project) => ScalaPsiFactory.detached(using project).createReferenceExpression(text))
 
 final class WrapStableCodeRefInBackticksQuickFix(ref: ScStableCodeReference)
-  extends WrapInBackticksQuickFix(ref, ScalaPsiElementFactory.createReferenceFromText(_)(using _))
+  extends WrapInBackticksQuickFix(ref, (text, project) => ScalaPsiFactory.detached(using project).createStableReference(text, escapeKeywords = true))

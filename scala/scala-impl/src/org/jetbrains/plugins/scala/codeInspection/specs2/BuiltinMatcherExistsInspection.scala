@@ -6,7 +6,7 @@ import com.intellij.psi.{PsiElement, PsiElementVisitor}
 import org.jetbrains.plugins.scala.codeInspection.{AbstractFixOnPsiElement, PsiElementVisitorSimple, ScalaInspectionBundle}
 import org.jetbrains.plugins.scala.extensions.ElementText
 import org.jetbrains.plugins.scala.lang.psi.api.expr.{ScExpression, ScInfixExpr, ScMethodCall}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.createExpressionWithContextFromText
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 
 class BuiltinMatcherExistsInspection extends LocalInspectionTool {
 
@@ -98,7 +98,7 @@ class BuiltinMatcherExistsInspection extends LocalInspectionTool {
   }
 
   private def repair(fixed: String, expr: PsiElement) = {
-    val retStmt = createExpressionWithContextFromText(fixed, expr.getContext, expr)
+    val retStmt = ScalaPsiFactory.inPlaceOf(expr).createExpression(fixed)
     expr.replace(retStmt)
   }
 }

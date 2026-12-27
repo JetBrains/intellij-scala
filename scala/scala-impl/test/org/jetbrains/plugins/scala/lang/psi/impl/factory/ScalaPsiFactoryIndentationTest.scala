@@ -1,8 +1,11 @@
 package org.jetbrains.plugins.scala.lang.psi.impl.factory
 
 import com.intellij.psi.PsiElement
+import com.intellij.psi.impl.DebugUtil
+import com.intellij.psi.impl.source.PsiFileImpl
 import com.intellij.psi.util.PsiTreeUtil
 import org.jetbrains.plugins.scala.{LatestScalaVersions, ScalaVersion}
+import org.jetbrains.plugins.scala.base.ScalaLightCodeInsightFixtureTestCase
 import org.jetbrains.plugins.scala.lang.parser.parsing.top.TmplDef
 import org.jetbrains.plugins.scala.lang.psi.api.base.literals.ScStringLiteral
 import org.jetbrains.plugins.scala.lang.psi.api.expr._
@@ -10,19 +13,18 @@ import org.jetbrains.plugins.scala.lang.psi.api.statements._
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef._
 import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory.TemplateDefKind
+import org.jetbrains.plugins.scala.lang.psi.stubs.ScPropertyStub
 import org.jetbrains.plugins.scala.lang.psi.types.{ExtensionSignatureInfo, PhysicalMethodSignature, TypePresentationContext}
 import org.jetbrains.plugins.scala.lang.psi.types.recursiveUpdate.ScSubstitutor
 import org.junit.Assert._
 
-/** Runs every Scala 3 parity case in an indented file, plus fragments whose structure depends on significant indentation. */
-class ScalaPsiFactoryIndentationTest extends ScalaPsiFactoryParityTest_Scala3 {
-  override protected lazy val place = configureFromFileText("Owner.scala", "object Owner:\n  val anchor = 1\nend Owner")
-  override protected lazy val owner = factory.createTypeDefinition(
-    """trait Base:
-      |  def f(x: Int): String
-      |  type A
-      |  val n: Int""".stripMargin
-  )
+import scala.jdk.CollectionConverters._
+
+class ScalaPsiFactoryIndentationTest extends ScalaLightCodeInsightFixtureTestCase {
+  override protected def supportedIn(version: ScalaVersion): Boolean = version == LatestScalaVersions.Scala_3_3
+
+  private lazy val place = configureFromFileText("Owner.scala", "object Owner:\n  val anchor = 1\nend Owner")
+  protected lazy val factory = ScalaPsiFactory.inFileContext(place)
 
   private var previousIndentationSetting = false
 
@@ -50,6 +52,12 @@ class ScalaPsiFactoryIndentationTest extends ScalaPsiFactoryParityTest_Scala3 {
       |  val x = 1
       |  x + 2""".stripMargin
 
+  protected final def assertSameTree(expected: PsiElement, actual: PsiElement): Unit = {
+    assertEquals(expected.getClass, actual.getClass)
+    assertEquals(expected.getText, actual.getText)
+    assertEquals(DebugUtil.psiToString(expected, true), DebugUtil.psiToString(actual, true))
+  }
+
   protected final def checkText(source: String, fragment: PsiElement): Unit = {
     assertEquals(source, fragment.getText)
     assertFalse(s"Parse errors in ${fragment.getText}", PsiTreeUtil.hasErrorElements(fragment))
@@ -74,33 +82,49 @@ class ScalaPsiFactoryIndentationTest extends ScalaPsiFactoryParityTest_Scala3 {
       factory.tryCreateElement[ScObject](code).get, factory.parseElement[ScObject](code)(TmplDef.parse(using _)),
       factory.createTemplateDefinition(TemplateDefKind.Object, "Owner", body = members, needsBlock = true),
     )
-    templates.foreach(ScalaPsiFactoryParity.assertSameTree(expected, _))
+    templates.foreach(assertSameTree(expected, _))
   }
 
   def testMethodAndDefinitionKeepBothStatements(): Unit = {
     val expected = configureScalaFromFileText(method).getFirstChild.asInstanceOf[ScFunctionDefinition]
     checkText(method, expected)
-    ScalaPsiFactoryParity.assertSameTree(expected, factory.createMethod(method))
-    ScalaPsiFactoryParity.assertSameTree(expected, factory.createDefinition(method))
+    assertSameTree(expected, factory.createMethod(method))
+    assertSameTree(expected, factory.createDefinition(method))
+  }
+
+  def testStubRecreatesIndentedPropertyBody(): Unit = {
+    val file = configureScalaFromFileText(
+      """object Owner:
+        |  val result =
+        |    val x = 1
+        |    x + 2
+        |""".stripMargin
+    )
+    val stubs = file.asInstanceOf[PsiFileImpl].calcStubTree().getPlainList.asScala
+    val result = stubs.collectFirst { case s: ScPropertyStub[?] if s.names.contains("result") => s }.get
+    val block = result.bodyExpression.get.asInstanceOf[ScBlockExpr]
+    assertEquals(result.bodyText.get, block.getText)
+    assertEquals(Seq("val x = 1", "x + 2"), block.statements.map(_.getText))
+    assertSame(result.getPsi, block.getContext)
   }
 
   def testStrictCreationRejectsMembersOutsideTheTemplate(): Unit = {
-    val detached = ScalaPsiFactory.detached().withFeatures(features)
+    val detached = ScalaPsiFactory.detached(getProject, factory.features)
     val template = "object Owner:\n  val member = 1"
     checkText(template, detached.createObject(template))
     val outdented = s"$template\nval outside = 2"
     assertFalse(PsiTreeUtil.hasErrorElements(detached.createFile(outdented)))
-    assertTrue(ScalaPsiFactory.attempt(detached.createObject(outdented)).isEmpty)
+    assertTrue(detached.ifWellFormed(_.createObject(outdented)).isEmpty)
   }
 
   def testIndentedExpressionsInEachContext(): Unit = {
     val source = s"val result = $conditional"
     val original = configureScalaFromFileText(source).getFirstChild.asInstanceOf[ScPatternDefinition].expr.get
     checkText(conditional, original)
-    for (f <- Seq(factory, ScalaPsiFactory.detached(getProject, features),
+    for (f <- Seq(factory, ScalaPsiFactory.detached(getProject, factory.features),
       ScalaPsiFactory.inContext(original.getContext), ScalaPsiFactory.inPlaceOf(original))) {
-      ScalaPsiFactoryParity.assertSameTree(original, f.createExpression(conditional))
-      ScalaPsiFactoryParity.assertSameTree(original, f.tryCreateExpression(conditional).get)
+      assertSameTree(original, f.createExpression(conditional))
+      assertSameTree(original, f.tryCreateExpression(conditional).get)
     }
   }
 
@@ -108,11 +132,11 @@ class ScalaPsiFactoryIndentationTest extends ScalaPsiFactoryParityTest_Scala3 {
     val alias = s"type Select[X] = $matchType"
     val expected = configureScalaFromFileText(alias).getFirstChild.asInstanceOf[ScTypeAliasDefinition]
     checkText(alias, expected)
-    ScalaPsiFactoryParity.assertSameTree(expected, factory.createTypeAlias(alias))
-    ScalaPsiFactoryParity.assertSameTree(expected, factory.createTypeAliasDefinition(alias))
+    assertSameTree(expected, factory.createTypeAlias(alias))
+    assertSameTree(expected, factory.createTypeAliasDefinition(alias))
     val expectedType = expected.aliasedTypeElement.get
-    ScalaPsiFactoryParity.assertSameTree(expectedType, factory.createTypeElement(matchType))
-    ScalaPsiFactoryParity.assertSameTree(expectedType, factory.tryCreateTypeElement(matchType).get)
+    assertSameTree(expectedType, factory.createTypeElement(matchType))
+    assertSameTree(expectedType, factory.tryCreateTypeElement(matchType).get)
     assertTrue(factory.createType(matchType.replace("X match", "String match")).isDefined)
     val declaration = s"def choose[X]: $matchType"
     checkText(declaration, factory.createDeclaration(declaration))
@@ -199,6 +223,18 @@ class ScalaPsiFactoryIndentationTest extends ScalaPsiFactoryParityTest_Scala3 {
     assertFalse(PsiTreeUtil.hasErrorElements(block))
     val Seq(function: ScFunctionExpr) = block.statements: @unchecked
     assertEquals(Seq("val y = x + 1", "y"), function.result.get.asInstanceOf[ScBlock].statements.map(_.getText))
+  }
+
+  def testBracedBlockKeepsLocalDefinitionAndResult(): Unit = {
+    for ((definition, result) <- Seq("val x = 1" -> "x + 2", "val (x, y) = (1, 2)" -> "x + y")) {
+      val source = s"def run =\n  $definition\n  $result"
+      val function = configureScalaFromFileText(source).getFirstChild.asInstanceOf[ScFunctionDefinition]
+      val body = function.body.get.asInstanceOf[ScBlockExpr]
+      val block = factory.createBlock(body.statements)
+
+      checkText(s"{\n$definition\n$result\n}", block)
+      assertEquals(Seq(definition, result), block.statements.map(_.getText))
+    }
   }
 
   def testValuesVariablesAndForBindings(): Unit = {
@@ -380,6 +416,6 @@ final class ScalaPsiFactoryIndentationTest_Scala3_10 extends ScalaPsiFactoryInde
         |    sizes._1 - sizes._2""".stripMargin
     val expected = configureScalaFromFileText(source).typeDefinitions.head
     checkText(source, expected)
-    ScalaPsiFactoryParity.assertSameTree(expected, factory.createTemplateDefinition(source))
+    assertSameTree(expected, factory.createTemplateDefinition(source))
   }
 }

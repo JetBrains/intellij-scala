@@ -5,7 +5,7 @@ import com.intellij.lang.documentation.DocumentationMarkup
 import com.intellij.psi.util.PsiUtil
 import com.intellij.psi.{PsiClass, PsiDocCommentOwner, PsiElement}
 import org.jetbrains.plugins.scala.lang.psi.api.statements.ScTypeAlias
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 
 private object ScalaDocUtil {
 
@@ -41,7 +41,7 @@ private object ScalaDocUtil {
       case Some(fqn) => fqn
       case None      => return shortName
     }
-    val ref = ScalaPsiElementFactory.createDocReferenceFromText(shortName, context, null)
+    val ref = ScalaPsiFactory.inContext(context).createDocReference(shortName)
     val resolveResults = ref.multiResolveScala(incomplete = false)
     val manager = element.getManager
     val resolved = resolveResults.find(r => manager.areElementsEquivalent(element, r.element))

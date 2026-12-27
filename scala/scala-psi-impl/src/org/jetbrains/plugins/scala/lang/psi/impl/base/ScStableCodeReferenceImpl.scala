@@ -31,7 +31,7 @@ import org.jetbrains.plugins.scala.lang.psi.api.toplevel.{ScPackaging, ScTypedDe
 import org.jetbrains.plugins.scala.lang.psi.api.{ScFile, ScPackage, ScPackageLike, ScalaFile}
 import org.jetbrains.plugins.scala.lang.psi.impl.expr.{PatternTypeInference, ScReferenceImpl}
 import org.jetbrains.plugins.scala.lang.psi.impl.toplevel.typedef.MixinNodes
-import org.jetbrains.plugins.scala.lang.psi.impl.{CompilerType, ScalaPsiElementFactory}
+import org.jetbrains.plugins.scala.lang.psi.impl.{CompilerType, ScalaPsiFactory}
 import org.jetbrains.plugins.scala.lang.psi.types.api.designator.{ScDesignatorType, ScProjectionType}
 import org.jetbrains.plugins.scala.lang.psi.types.result.Typeable
 import org.jetbrains.plugins.scala.lang.psi.types.{ScType, ScalaType}
@@ -122,7 +122,7 @@ class ScStableCodeReferenceImpl(node: ASTNode) extends ScReferenceImpl(node) wit
   @throws(classOf[IncorrectOperationException])
   override def bindToElement(element: PsiElement): PsiElement = {
     def createReferenceAndEnsureIsCorrect(text: String): Option[ScStableCodeReference] = {
-      val newReference = ScalaPsiElementFactory.createReferenceFromText(text, getContext, ScStableCodeReferenceImpl.this)
+      val newReference = ScalaPsiFactory.inPlaceOf(ScStableCodeReferenceImpl.this).createStableReference(text)
 
       if (newReference.isReferenceTo(element)) Some(newReference)
       else None
@@ -196,7 +196,7 @@ class ScStableCodeReferenceImpl(node: ASTNode) extends ScReferenceImpl(node) wit
           }
 
           if (!nameId.textMatches(elementToImport.name)) {
-            val refNew = ScalaPsiElementFactory.createReferenceFromText(elementToImport.name)
+            val refNew = ScalaPsiFactory.detached.createStableReference(elementToImport.name, escapeKeywords = true)
             val refNewReplaced = this.replace(refNew).asInstanceOf[ScStableCodeReferenceImpl]
             val result = refNewReplaced.bindToElement(elementToImport.element)
             return result
@@ -221,15 +221,15 @@ class ScStableCodeReferenceImpl(node: ASTNode) extends ScReferenceImpl(node) wit
             }
             if (qname != null) {
               safeBindToElement(qname, referenceCreator = {
-                case (qual, true) => ScalaPsiElementFactory.createReferenceFromText(qual, getContext, this)
-                case (qual, false) => ScalaPsiElementFactory.createReferenceFromText(qual)
+                case (qual, true) => ScalaPsiFactory.inPlaceOf(this).createStableReference(qual)
+                case (qual, false) => ScalaPsiFactory.detached.createStableReference(qual, escapeKeywords = true)
               }) {
                 val importsHolder = ScImportsHolder(this)
                 importsHolder.addImportForElement(elementToImport, ref = this)
 
                 if (qualifier.isDefined) {
                   //let's make our reference unqualified
-                  val ref: ScStableCodeReference = ScalaPsiElementFactory.createReferenceFromText(elementToImport.name)
+                  val ref: ScStableCodeReference = ScalaPsiFactory.detached.createStableReference(elementToImport.name, escapeKeywords = true)
                   this.replace(ref).asInstanceOf[ScReference]
                 }
                 this
@@ -264,7 +264,7 @@ class ScStableCodeReferenceImpl(node: ASTNode) extends ScReferenceImpl(node) wit
               case member: ScMember =>
                 val containingClass = member.containingClass
                 val refToClass = bindToElement(containingClass)
-                val refToMember = ScalaPsiElementFactory.createReferenceFromText(refToClass.getText + "." + binding.name)
+                val refToMember = ScalaPsiFactory.detached.createStableReference(refToClass.getText + "." + binding.name, escapeKeywords = true)
                 this.replace(refToMember).asInstanceOf[ScReference]
             }
           case fun: ScFunction if Seq("unapply", "unapplySeq").contains(fun.name) && ScalaPsiUtil.hasStablePath(fun) =>
@@ -467,7 +467,7 @@ class ScStableCodeReferenceImpl(node: ASTNode) extends ScReferenceImpl(node) wit
         processor.candidates
       case Some(p: ScInterpolationPattern) =>
         val expr =
-          ScalaPsiElementFactory.createExpressionWithContextFromText(s"""_root_.scala.StringContext("").$refName""", p, this)
+          ScalaPsiFactory.inPlaceOf(this).createExpression(s"""_root_.scala.StringContext("").$refName""")
         expr match {
           case ref: ScReferenceExpression =>
             ref.doResolve(processor)
@@ -485,7 +485,7 @@ class ScStableCodeReferenceImpl(node: ASTNode) extends ScReferenceImpl(node) wit
           case Some(s) =>
             val settings = ScalaProjectSettings.getInstance(getProject)
             if (settings.isCompilerHighlightingScala3 && settings.isUseCompilerTypes) {
-              ScalaPsiElementFactory.createReferenceFromText(s.stripSuffix(".type"), q, null).bind()
+              ScalaPsiFactory.inContext(q).createStableReference(s.stripSuffix(".type")).bind()
             } else {
               CompilerType(this) = None
               q.bind()
@@ -557,7 +557,7 @@ class ScStableCodeReferenceImpl(node: ASTNode) extends ScReferenceImpl(node) wit
             if (processor.candidatesS.isEmpty) {
               //check implicit conversions
               val expr =
-                ScalaPsiElementFactory.createExpressionWithContextFromText(getText, getContext, this)
+                ScalaPsiFactory.inPlaceOf(this).createExpression(getText)
               //todo: this is really hacky solution... Probably can be joint somehow with interpolated pattern.
               expr match {
                 case ref: ScReferenceExpression =>
@@ -589,7 +589,7 @@ class ScStableCodeReferenceImpl(node: ASTNode) extends ScReferenceImpl(node) wit
 
   private def withDynamic(qualType: ScType, state: ResolveState, processor: BaseProcessor): Option[Array[ScalaResolveResult]] = {
     if (processor.candidatesS.isEmpty && conformsToDynamic(qualType, getResolveScope)) {
-      ScalaPsiElementFactory.createExpressionWithContextFromText(getText, getContext, this) match {
+      ScalaPsiFactory.inPlaceOf(this).createExpression(getText) match {
         case rExpr @ ScReferenceExpression.withQualifier(qual) =>
           val dynamicProcessor = dynamicResolveProcessor(rExpr, qual, processor)
           dynamicProcessor.processType(qualType, qual, state)

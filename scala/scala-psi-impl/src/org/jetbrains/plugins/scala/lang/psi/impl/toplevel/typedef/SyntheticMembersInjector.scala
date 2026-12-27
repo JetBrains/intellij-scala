@@ -11,8 +11,7 @@ import org.jetbrains.plugins.scala.lang.psi.api.base.types.ScTypeElement
 import org.jetbrains.plugins.scala.lang.psi.api.statements.ScFunction
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.templates.ScTemplateBody
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.{ScMember, ScObject, ScTypeDefinition}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
-import org.jetbrains.plugins.scala.project.ScalaFeaturesProvider
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 
 import scala.collection.immutable.ArraySeq
 import scala.util.control.ControlThrowable
@@ -94,7 +93,7 @@ object SyntheticMembersInjector {
         case o: ScObject if o.isSyntheticObject => ScalaPsiUtil.getCompanionModule(o).getOrElse(source)
         case _ => source
       }
-      val function = ScalaPsiElementFactory.createMethodWithContext(template, context, source)
+      val function = ScalaPsiFactory.inContext(context).createMethod(template)
       if (function == null)
         throw new RuntimeException(s"Failed to parse method for class $source: '$template'")
       function.syntheticNavigationElement = context
@@ -122,7 +121,7 @@ object SyntheticMembersInjector {
         case _ => source
       }
       val context = templateBodyOrSynthetic(contextClass)
-      val td = ScalaPsiElementFactory.createTypeDefinitionWithContext(template, context, source)
+      val td = ScalaPsiFactory.inContext(context).createTypeDefinition(template)
       td.syntheticContainingClass = source
       updateSynthetic(td, context)
       builder += td
@@ -154,7 +153,7 @@ object SyntheticMembersInjector {
         case o: ScObject if o.isSyntheticObject => ScalaPsiUtil.getCompanionModule(o).getOrElse(source)
         case _ => source
       }
-      builder += ScalaPsiElementFactory.createTypeElementFromText(supers, context, source)
+      builder += ScalaPsiFactory.inContext(context).createTypeElement(supers)
     } catch {
       case c: ControlFlowException => throw c
       case e: Throwable =>
@@ -176,7 +175,7 @@ object SyntheticMembersInjector {
         //        case o: ScObject if o.isSyntheticObject => ScalaPsiUtil.getCompanionModule(o).getOrElse(source)
         case _ => source
       }
-      val member = ScalaPsiElementFactory.createDefinitionWithContext(template, context, source)
+      val member = ScalaPsiFactory.inContext(context).createDefinition(template)
       member.context = context
       member.syntheticNavigationElement = context
       member.syntheticContainingClass = context
@@ -211,7 +210,7 @@ object SyntheticMembersInjector {
 
     extendsBlock.templateBody.getOrElse {
       cachedInUserData("templateBodyOrSynthetic", td, ModTracker.libraryAware(td)) {
-        val body = ScalaPsiElementFactory.createTemplateBody(isGiven = false, features = ScalaFeaturesProvider.forPsiOrDefault(extendsBlock))(using td.getProject)
+        val body = ScalaPsiFactory.inFileContext(extendsBlock).createTemplateBody(isGiven = false)
         body.context = extendsBlock
         body.child = extendsBlock.getLastChild
         body

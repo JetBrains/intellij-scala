@@ -11,13 +11,12 @@ import org.jetbrains.plugins.scala.lang.psi.api.ScalaElementVisitor
 import org.jetbrains.plugins.scala.lang.psi.api.base.types.{ScSimpleTypeElement, ScTypeElement}
 import org.jetbrains.plugins.scala.lang.psi.api.base.{ScAnnotation, ScAnnotationExpr}
 import org.jetbrains.plugins.scala.lang.psi.api.expr._
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.createExpressionFromText
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.impl.ScalaStubBasedElementImpl
 import org.jetbrains.plugins.scala.lang.psi.impl.expr.ScAnnotationImpl.ScAnnotationParameterList
 import org.jetbrains.plugins.scala.lang.psi.stubs.ScAnnotationStub
 import org.jetbrains.plugins.scala.lang.psi.types.ScTypeExt
 import org.jetbrains.plugins.scala.lang.psi.types.result._
-import org.jetbrains.plugins.scala.project.ScalaFeaturesProvider
 
 import java.util.Objects
 
@@ -151,10 +150,7 @@ class ScAnnotationImpl private(stub: ScAnnotationStub, node: ASTNode)
         val params = args.flatMap(arg => arg.exprs)
         if (params.length == 1 && !params.head.isInstanceOf[ScAssignment]) {
           params.head.replace(
-            createExpressionFromText(
-              PsiAnnotation.DEFAULT_REFERENCED_METHOD_NAME + " = " + params.head.getText,
-              ScalaFeaturesProvider.forPsiOrDefault(params.head)
-            )(using params.head.getManager)
+            ScalaPsiFactory.inFileContext(params.head).createExpression(PsiAnnotation.DEFAULT_REFERENCED_METHOD_NAME + " = " + params.head.getText)
           )
         }
         val allowNoName: Boolean = params.isEmpty &&
@@ -167,7 +163,7 @@ class ScAnnotationImpl private(stub: ScAnnotationStub, node: ASTNode)
           namePrefix = attributeName + " = "
         }
 
-        args.head.addBefore(createExpressionFromText(namePrefix + value.getText, ScalaFeaturesProvider.forPsiOrDefault(value))(using value.getManager), null)
+        args.head.addBefore(ScalaPsiFactory.inFileContext(value).createExpression(namePrefix + value.getText), null)
       }
     }
     findDeclaredAttributeValue(attributeName).asInstanceOf[T]

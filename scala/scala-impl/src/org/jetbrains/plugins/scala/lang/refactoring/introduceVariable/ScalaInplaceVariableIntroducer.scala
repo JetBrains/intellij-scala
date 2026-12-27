@@ -27,11 +27,11 @@ import org.jetbrains.plugins.scala.lang.psi.api.base.patterns.ScTypedPatternLike
 import org.jetbrains.plugins.scala.lang.psi.api.expr.{ScExpression, ScForBinding}
 import org.jetbrains.plugins.scala.lang.psi.api.statements._
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.ScNamedElement
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory._
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.types.{ScType, TypePresentationContext}
 import org.jetbrains.plugins.scala.lang.psi.util.ScalaPsiNamesUtil
 import org.jetbrains.plugins.scala.lang.refactoring.util.{BalloonConflictsReporter, ScalaVariableValidator, ValidationReporter}
-import org.jetbrains.plugins.scala.project.{ProjectContext, ScalaFeaturesProvider}
+import org.jetbrains.plugins.scala.project.ProjectContext
 import org.jetbrains.plugins.scala.settings.ScalaApplicationSettings
 import org.jetbrains.plugins.scala.settings.annotations._
 import org.jetbrains.plugins.scala.util._
@@ -139,8 +139,8 @@ class ScalaInplaceVariableIntroducer(expr: ScExpression,
           .run(() => {
             val asVar = myVarCheckbox.isSelected
             getDeclaration.collect {
-              case value: ScValue if asVar => (value, createVarFromValDeclaration(value))
-              case variable: ScVariableDefinition if !asVar => (variable, createValFromVarDefinition(variable))
+              case value: ScValue if asVar => (value, ScalaPsiFactory.inPlaceOf(value).createVar(value))
+              case variable: ScVariableDefinition if !asVar => (variable, ScalaPsiFactory.inPlaceOf(variable).createVal(variable))
             }.map {
               case (declaration, replacement) => declaration.replace(replacement)
             }.foreach(setDeclaration)
@@ -196,7 +196,7 @@ class ScalaInplaceVariableIntroducer(expr: ScExpression,
         case declaration@(_: ScDeclaredElementsHolder | _: ScForBinding) =>
           implicit val tpc: TypePresentationContext = TypePresentationContext(declaration)
           val declarationCopy = declaration.copy.asInstanceOf[ScalaPsiElement]
-          val fakeDeclaration = createDeclaration(selectedType, "x", isVariable = false, "", ScalaFeaturesProvider.forPsiOrDefault(declaration))
+          val fakeDeclaration = ScalaPsiFactory.inFileContext(declaration).createValueOrVariable(selectedType, "x", isVariable = false, "")
 
           val first  = fakeDeclaration.findFirstChildByType(ScalaTokenTypes.tCOLON).get
           val last   = fakeDeclaration.findFirstChildByType(ScalaTokenTypes.tASSIGN).get
@@ -217,7 +217,7 @@ class ScalaInplaceVariableIntroducer(expr: ScExpression,
         case holder: ScDeclaredElementsHolder =>
           val colon  = holder.findFirstChildByType(ScalaTokenTypes.tCOLON).get
           val assign = holder.findFirstChildByType(ScalaTokenTypes.tASSIGN).get
-          val newWhiteSpace = holder.addBefore(createWhitespace, assign)
+          val newWhiteSpace = holder.addBefore(ScalaPsiFactory.detached.createWhitespace(), assign)
           holder.getNode.removeRange(colon.getNode, newWhiteSpace.getNode)
           setDeclaration(holder)
           commitDocument()

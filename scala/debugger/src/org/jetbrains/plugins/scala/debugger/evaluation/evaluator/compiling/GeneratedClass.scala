@@ -15,7 +15,7 @@ import org.jetbrains.plugins.scala.lang.psi.api.expr.{ScBlock, ScBlockStatement,
 import org.jetbrains.plugins.scala.lang.psi.api.statements.ScFunctionDefinition
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.templates.ScTemplateBody
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.ScClass
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.{createExpressionWithContextFromText, createNewLine, createTemplateDefinitionFromText}
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.impl.source.ScalaCodeFragment
 import org.jetbrains.plugins.scala.project.ProjectContext
 import org.jetbrains.plugins.scala.util.{AnonymousFunction, IndentUtil}
@@ -115,11 +115,7 @@ private[evaluator] object GeneratedClass {
 
     val anchor =
       if (needBraces) {
-        val newBlock = createExpressionWithContextFromText(
-          s"{\n$indent${prevParent.getText}\n${indentStr(indentLevel - tabSize)}}",
-          prevParent.getContext,
-          prevParent
-        )
+        val newBlock = ScalaPsiFactory.inPlaceOf(prevParent).createExpression(s"{\n$indent${prevParent.getText}\n${indentStr(indentLevel - tabSize)}}")
         parent = prevParent.replace(newBlock)
         parent match {
           case bl: ScBlock =>
@@ -130,14 +126,14 @@ private[evaluator] object GeneratedClass {
       else prevParent
 
     val constructorInvocation =
-      createExpressionWithContextFromText(s"new $generatedClassName()", anchor.getContext, anchor)
+      ScalaPsiFactory.inPlaceOf(anchor).createExpression(s"new $generatedClassName()")
 
     implicit val ctx: ProjectContext = fragment.getProject
 
     val classText = localClassText(fragment, generatedClassName, indentLevel)
-    val classToInsert = createTemplateDefinitionFromText(classText, anchor.getContext, anchor).asInstanceOf[ScClass]
+    val classToInsert = ScalaPsiFactory.inPlaceOf(anchor).createTemplateDefinition(classText).asInstanceOf[ScClass]
 
-    def createNewLineWithIndent() = createNewLine(s"\n$indent")
+    def createNewLineWithIndent() = ScalaPsiFactory.detached.createNewLine(s"\n$indent")
 
     val insertedClass = parent.addBefore(classToInsert, anchor)
     parent.addBefore(createNewLineWithIndent(), anchor)

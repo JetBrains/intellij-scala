@@ -6,7 +6,7 @@ import org.jetbrains.plugins.scala.lang.psi.api.expr.{ScExpression, ScSugarCallE
 import org.jetbrains.plugins.scala.lang.psi.api.statements.ScFunctionDefinition
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.ScTypedDefinition
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.ScObject
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.createTypeFromText
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.impl.toplevel.synthetic.ScSyntheticFunction
 import org.jetbrains.plugins.scala.lang.psi.types as ptype
 import org.jetbrains.plugins.scala.lang.psi.types.ScType
@@ -88,7 +88,7 @@ trait Utils {
     def withSubstitutionCaching[T](fun: TypeResult => T): T = {
       if (dumbMode) {
         val maybeType = expr match {
-          case ts: ScTypedExpression => createTypeFromText(ts.getText, expr, null)
+          case ts: ScTypedExpression => ScalaPsiFactory.inContext(expr).createType(ts.getText)
           case _ => None
         }
 
@@ -126,7 +126,7 @@ trait Utils {
     def getTypeWithCachedSubst: TypeResult = {
       if (dumbMode) {
         expr match {
-          case ts: ScTypedExpression => createTypeFromText(ts.getText, expr, null).asTypeResult
+          case ts: ScTypedExpression => ScalaPsiFactory.inContext(expr).createType(ts.getText).asTypeResult
           case _ => Right(ptype.api.Any)
         }
       } else {

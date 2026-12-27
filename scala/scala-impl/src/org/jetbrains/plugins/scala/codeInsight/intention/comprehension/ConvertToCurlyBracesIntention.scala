@@ -9,8 +9,8 @@ import org.jetbrains.plugins.scala.codeInsight.intention.elementAndTouchingPrevE
 import org.jetbrains.plugins.scala.extensions._
 import org.jetbrains.plugins.scala.lang.lexer.ScalaTokenTypes
 import org.jetbrains.plugins.scala.lang.psi.api.expr.ScFor
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory._
-import org.jetbrains.plugins.scala.project.{ProjectContext, ScalaFeaturesProvider}
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
+import org.jetbrains.plugins.scala.project.ProjectContext
 import org.jetbrains.plugins.scala.util.IntentionAvailabilityChecker
 
 class ConvertToCurlyBracesIntention extends PsiElementBaseIntentionAction with DumbAware {
@@ -33,21 +33,21 @@ class ConvertToCurlyBracesIntention extends PsiElementBaseIntentionAction with D
     val statement = elementAndTouchingPrevElement(editor, element)
       .collectFirst { case Parent(f: ScFor) => f }
       .head
-    val block = createElementFromText[PsiElement]("{}", ScalaFeaturesProvider.forPsiOrDefault(element))
+    val block = ScalaPsiFactory.inFileContext(element).createElement[PsiElement]("{}")
 
     for (lParen <- statement.findFirstChildByType(ScalaTokenTypes.tLPARENTHESIS)) {
       val lBrace = lParen.replace(block.getFirstChild)
-      statement.addAfter(createNewLine(), lBrace)
+      statement.addAfter(ScalaPsiFactory.detached.createNewLine(), lBrace)
     }
 
     for (rParen <- statement.findFirstChildByType(ScalaTokenTypes.tRPARENTHESIS)) {
       val rBrace = rParen.replace(block.getLastChild)
-      statement.addBefore(createNewLine(), rBrace)
+      statement.addBefore(ScalaPsiFactory.detached.createNewLine(), rBrace)
     }
 
     for (enumerators <- statement.enumerators;
          semi <- enumerators.findChildrenByType(ScalaTokenTypes.tSEMICOLON)) {
-      semi.replace(createNewLine())
+      semi.replace(ScalaPsiFactory.detached.createNewLine())
     }
   }
 }

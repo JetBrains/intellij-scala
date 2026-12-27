@@ -13,7 +13,7 @@ import org.jetbrains.plugins.scala.lang.psi.api.base.patterns._
 import org.jetbrains.plugins.scala.lang.psi.api.base.types.ScTypeElement
 import org.jetbrains.plugins.scala.lang.psi.api.expr._
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.{ScClass, ScObject}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.createPatternFromTextWithContext
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.types.{ScType, ScTypeExt}
 import org.jetbrains.plugins.scala.lang.psi.types.api._
 import org.jetbrains.plugins.scala.lang.psi.types.result.Typeable
@@ -161,8 +161,8 @@ object CaseClauseCompletionContributor {
 
     override protected def createConsumer(resultSet: CompletionResultSet, position: PsiElement): aot.Consumer = new aot.TypedConsumer(resultSet)
 
-    override protected def createElement(text: String, context: PsiElement, child: PsiElement): ScTypedPatternLike =
-      createPatternFromTextWithContext(text, context, child).asInstanceOf[ScTypedPatternLike]
+    override protected def createElement(text: String, factory: ScalaPsiFactory): ScTypedPatternLike =
+      factory.createPattern(text).asInstanceOf[ScTypedPatternLike]
   }
 
   private final class CaseClauseInsertHandler(components: ClassPatternComponents)
@@ -219,8 +219,8 @@ object CaseClauseCompletionContributor {
       resultSet.runRemainingContributors(newParameters, createConsumer(resultSet, pattern))
     }
 
-    override protected def createElement(text: String, context: PsiElement, child: PsiElement): ScPattern =
-      createPatternFromTextWithContext(text, context, child)
+    override protected def createElement(text: String, factory: ScalaPsiFactory): ScPattern =
+      factory.createPattern(text)
 
     override protected def createConsumer(resultSet: CompletionResultSet, position: PsiElement): Consumer[CompletionResult] = {
       (result: CompletionResult) => {

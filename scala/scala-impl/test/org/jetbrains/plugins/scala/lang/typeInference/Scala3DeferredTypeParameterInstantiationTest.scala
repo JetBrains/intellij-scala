@@ -1,6 +1,6 @@
 package org.jetbrains.plugins.scala.lang.typeInference
 
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.types.{Context, ScTypeExt, TypePresentationContext}
 import org.jetbrains.plugins.scala.{LatestScalaVersions, ScalaVersion}
 import org.junit.Assert.{assertFalse, assertTrue, fail}
@@ -19,7 +19,7 @@ abstract class DeferredTypeParameterInstantiationTestBase extends TypeInferenceT
     implicit val tpc: TypePresentationContext = TypePresentationContext(expression)
 
     val actual   = expression.`type`().getOrElse(fail(s"No type inferred for ${expression.getText}").asInstanceOf[Nothing])
-    val expected = ScalaPsiElementFactory.createTypeFromText(expectedTypeText, expression, null).get
+    val expected = ScalaPsiFactory.inContext(expression).createType(expectedTypeText).get
 
     if (shouldPass) assertTrue(s"Expected: $expectedTypeText, actual: ${actual.presentableText}", actual.equiv(expected))
     else            assertFalse(failingPassed, actual.equiv(expected))

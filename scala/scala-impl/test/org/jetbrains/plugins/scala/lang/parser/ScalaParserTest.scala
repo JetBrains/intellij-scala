@@ -18,7 +18,7 @@ package org.jetbrains.plugins.scala.lang.parser
 import com.intellij.psi.impl.DebugUtil
 import org.jetbrains.plugins.scala.ScalaVersion
 import org.jetbrains.plugins.scala.base.NoSdkFileSetTestBase
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.project.{ScalaFeatures, ScalaLanguageLevel}
 
 import java.nio.file.Path
@@ -32,7 +32,7 @@ class ScalaParserTest extends NoSdkFileSetTestBase {
   override protected def transform(testName: String, fileText: String): String = {
     val version = new ScalaVersion(ScalaLanguageLevel.Scala_2_13, "8")
     val features = ScalaFeatures.forParserTests(version)
-    val file = ScalaPsiElementFactory.createScalaFileFromText(fileText, features, shouldTrimText = false)(using project)
+    val file = ScalaPsiFactory.detached(features)(using project).createFile(fileText)
     //noinspection ScalaWrongPlatformMethodsUsage
     DebugUtil.psiToString(file, true).replace(": " + file.getName, "")
   }

@@ -10,7 +10,7 @@ import org.jetbrains.plugins.scala.lang.lexer.ScalaTokenTypes
 import org.jetbrains.plugins.scala.lang.psi.api.ScalaFile
 import org.jetbrains.plugins.scala.lang.psi.api.expr._
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.{ScObject, ScTemplateDefinition, ScTypeDefinition}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.createIdentifier
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.types.result._
 import org.jetbrains.plugins.scala.lang.psi.types.{ScType, ScTypeExt}
 import org.jetbrains.plugins.scala.lang.psi.{ScalaClassLookup, ScalaPsiBundle, ScalaPsiUtil}
@@ -84,7 +84,7 @@ class ScSuperReferenceImpl(node: ASTNode) extends ScExpressionImplBase(node) wit
 
     private def doRename(newName: String) = {
       val parent = id.getNode.getTreeParent
-      parent.replaceChild(id.getNode, createIdentifier(newName))
+        parent.replaceChild(id.getNode, ScalaPsiFactory.detached.createIdentifier(newName))
       ScSuperReferenceImpl.this
     }
 

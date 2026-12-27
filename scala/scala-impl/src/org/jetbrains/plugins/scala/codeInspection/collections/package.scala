@@ -15,14 +15,13 @@ import org.jetbrains.plugins.scala.lang.psi.api.statements.ScFunction.CommonName
 import org.jetbrains.plugins.scala.lang.psi.api.statements.params.ScParameter
 import org.jetbrains.plugins.scala.lang.psi.api.statements.{ScFunction, ScFunctionDefinition, ScTypeAlias, ScValue, ScVariable}
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.{ScMember, ScObject}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.types.api.designator.ScDesignatorType
 import org.jetbrains.plugins.scala.lang.psi.types.api.{FunctionType, JavaArrayType, PsiTypeConstants}
 import org.jetbrains.plugins.scala.lang.psi.types.result._
 import org.jetbrains.plugins.scala.lang.psi.types.{ScParameterizedType, _}
 import org.jetbrains.plugins.scala.lang.refactoring.util.ScalaNamesUtil
 import org.jetbrains.plugins.scala.lang.resolve.ScalaResolveResult
-import org.jetbrains.plugins.scala.project.ScalaFeatures
 import org.jetbrains.plugins.scala.settings.ScalaApplicationSettings
 import org.jetbrains.plugins.scala.util.AnonymousFunction
 
@@ -268,14 +267,14 @@ package object collections {
                   if leftRef.resolve() == x && isIndependentOf(right, x) =>
                   val secondArgName = y.name
                   val funExprText = secondArgName + " => " + right.getText
-                  Some(ScalaPsiElementFactory.createExpressionWithContextFromText(funExprText, expr.getContext, expr))
+                  Some(ScalaPsiFactory.inPlaceOf(expr).createExpression(funExprText))
                 case _ => None
               }
             case _ => None
           }
         case ScInfixExpr(underscore(), oper, underscore()) if oper.refName == "&&" =>
           val identityElement =
-            ScalaPsiElementFactory.createExpressionFromText("identity", ScalaFeatures.default)(using expr.getProject)
+            ScalaPsiFactory.detached(using expr.getProject).createExpression("identity")
           Some(identityElement)
         case ScInfixExpr(underscore(), oper, right) if oper.refName == "&&" => Some(right)
         case _ => None
@@ -368,11 +367,7 @@ package object collections {
 
   def implicitParameterExistsFor(methodName: String, baseExpr: ScExpression): Boolean = {
     val expression =
-      ScalaPsiElementFactory.createExpressionWithContextFromText(
-        s"${baseExpr.getText}.$methodName",
-        baseExpr.getContext,
-        baseExpr
-      )
+      ScalaPsiFactory.inPlaceOf(baseExpr).createExpression(s"${baseExpr.getText}.$methodName")
 
     implicitParameterExistsFor(expression)
   }

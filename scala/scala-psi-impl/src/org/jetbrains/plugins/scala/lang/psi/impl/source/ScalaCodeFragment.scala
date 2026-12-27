@@ -17,8 +17,7 @@ import org.jetbrains.plugins.scala.lang.psi.ScDeclarationSequenceHolder
 import org.jetbrains.plugins.scala.lang.psi.ScImportsHolder.ImportPath
 import org.jetbrains.plugins.scala.lang.psi.api.base.{ScReference, ScStableCodeReference}
 import org.jetbrains.plugins.scala.lang.psi.api.expr.ScReferenceExpression
-import org.jetbrains.plugins.scala.lang.psi.impl.{ScalaFileImpl, ScalaPsiElementFactory}
-import org.jetbrains.plugins.scala.project.ScalaFeaturesProvider
+import org.jetbrains.plugins.scala.lang.psi.impl.{ScalaFileImpl, ScalaPsiFactory}
 
 import scala.collection.mutable
 
@@ -28,7 +27,6 @@ final class ScalaCodeFragment private(private var viewProvider: SingleRootFileVi
     with IntentionFilterOwner
     with ScDeclarationSequenceHolder {
 
-  import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory._
 
   getViewProvider.forceCachedPsi(this)
 
@@ -101,9 +99,9 @@ final class ScalaCodeFragment private(private var viewProvider: SingleRootFileVi
 
     val newRef = ref match {
       case st: ScStableCodeReference if st.resolve() == null =>
-        Some(createReferenceFromText(st.getText, st.getParent, st))
+        Some(ScalaPsiFactory.inPlaceOf(st).createStableReference(st.getText))
       case expr: ScReferenceExpression if expr.resolve() == null =>
-        Some(createExpressionFromText(expr.getText, ScalaFeaturesProvider.forPsiOrDefault(expr)).asInstanceOf[ScReferenceExpression])
+        Some(ScalaPsiFactory.inFileContext(expr).createExpression(expr.getText).asInstanceOf[ScReferenceExpression])
       case _ => None
     }
 
@@ -131,7 +129,7 @@ final class ScalaCodeFragment private(private var viewProvider: SingleRootFileVi
   override def processDeclarations(processor: PsiScopeProcessor, state: ResolveState,
                                    lastParent: PsiElement, place: PsiElement): Boolean = {
     for (qName <- imports) {
-      val imp = ScalaPsiElementFactory.createImportFromText(s"import _root_.$qName", this, this)
+      val imp = ScalaPsiFactory.inContext(this).createImport(s"import _root_.$qName")
       if (!imp.processDeclarations(processor, state, lastParent, place))
         return false
     }

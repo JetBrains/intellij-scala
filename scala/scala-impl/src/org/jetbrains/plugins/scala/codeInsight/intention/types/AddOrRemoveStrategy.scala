@@ -9,8 +9,7 @@ import org.jetbrains.plugins.scala.lang.psi.api.base.types.ScTypeElement
 import org.jetbrains.plugins.scala.lang.psi.api.expr.{ScFunctionExpr, ScUnderscoreSection}
 import org.jetbrains.plugins.scala.lang.psi.api.statements.params.ScParameter
 import org.jetbrains.plugins.scala.lang.psi.api.statements.{ScFunctionDefinition, ScPatternDefinition, ScVariableDefinition}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory._
-import org.jetbrains.plugins.scala.project.ScalaFeaturesProvider
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 
 class AddOrRemoveStrategy(editor: Option[Editor] = None) extends AddOnlyStrategy(editor) {
 
@@ -29,12 +28,11 @@ class AddOrRemoveStrategy(editor: Option[Editor] = None) extends AddOnlyStrategy
     removeTypeAnnotation(typeElement)
 
   override def patternWithType(pattern: ScTypedPatternLike): Boolean = {
-    import pattern.projectContext
 
     pattern match {
       case p: ScTypedPattern =>
 
-        val newPattern = createPatternFromText(p.name, ScalaFeaturesProvider.forPsiOrDefault(pattern))
+        val newPattern = ScalaPsiFactory.inFileContext(pattern).createPattern(p.name)
         pattern.replace(newPattern)
 
         true
@@ -42,7 +40,7 @@ class AddOrRemoveStrategy(editor: Option[Editor] = None) extends AddOnlyStrategy
         val copy = pattern.copy().asInstanceOf[ScTypedPatternLike]
         copy.findFirstChildByType(ScalaTokenTypes.tCOLON).fold(false) { colon =>
           copy.getNode.removeRange(colon.getNode, null)
-          val newPattern = createPatternFromText(copy.getText, ScalaFeaturesProvider.forPsiOrDefault(pattern))
+          val newPattern = ScalaPsiFactory.inFileContext(pattern).createPattern(copy.getText)
           pattern.replace(newPattern)
           true
         }
@@ -55,7 +53,7 @@ class AddOrRemoveStrategy(editor: Option[Editor] = None) extends AddOnlyStrategy
 
     import parameter.projectContext
 
-    val newParameter = createFunctionParameterFromText(parameter.name)
+    val newParameter = ScalaPsiFactory.detached.createLambdaParameter(parameter.name)
 
     val pair: Option[(PsiElement, PsiElement)] = parameter.parentOfType(classOf[ScFunctionExpr], strict = false)
       .filter(_.parameters.size == 1)
@@ -64,7 +62,7 @@ class AddOrRemoveStrategy(editor: Option[Editor] = None) extends AddOnlyStrategy
         val text = clause.getText
         text.startsWith("(") && text.endsWith(")")
       }.map {
-      (_, createClauseForFunctionExprFromText(newParameter.getText, ScalaFeaturesProvider.forPsiOrDefault(parameter)))
+      (_, ScalaPsiFactory.inFileContext(parameter).createLambdaParameterClause(newParameter.getText))
     }
 
     val (element, replacement) = pair.getOrElse {

@@ -27,7 +27,7 @@ import org.jetbrains.plugins.scala.lang.psi.api.toplevel.templates.{ScExtendsBlo
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.{ScObject, ScTypeDefinition}
 import org.jetbrains.plugins.scala.lang.psi.api.{ScalaFile, ScalaPsiElement}
 import org.jetbrains.plugins.scala.lang.psi.fake.FakePsiMethod
-import org.jetbrains.plugins.scala.lang.psi.impl.{CompilerType, ScalaPsiManager}
+import org.jetbrains.plugins.scala.lang.psi.impl.{CompilerType, ScalaPsiFactory, ScalaPsiManager}
 import org.jetbrains.plugins.scala.lang.psi.types.api.designator.ScDesignatorType
 import org.jetbrains.plugins.scala.lang.psi.types.result.Typeable
 import org.jetbrains.plugins.scala.lang.psi.types.{Context, ScType, ScTypeExt, TypePresentationContext, api}
@@ -429,11 +429,9 @@ package object completion {
                                  context: ProcessingContext): Unit
 
     protected final def createElement(text: String, prefix: String, position: PsiElement): E =
-      createElement(prefix + text, position.getContext, position)
+      createElement(prefix + text, ScalaPsiFactory.inPlaceOf(position))
 
-    protected def createElement(text: String,
-                                context: PsiElement,
-                                child: PsiElement): E
+    protected def createElement(text: String, factory: ScalaPsiFactory): E
 
     protected def createConsumer(resultSet: CompletionResultSet, position: PsiElement): Consumer[CompletionResult]
 

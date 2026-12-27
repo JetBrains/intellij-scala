@@ -6,7 +6,7 @@ import org.jetbrains.plugins.scala.extensions.PsiElementExt
 import org.jetbrains.plugins.scala.lang.lexer.{ScalaTokenType, ScalaTokenTypes}
 import org.jetbrains.plugins.scala.lang.psi.ScalaPsiUtil
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.ScGiven
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.{createColon, createIdentifier, createWhitespace}
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 
 trait ScGivenImpl extends ScGiven {
   override def nameElement: Option[PsiElement] =
@@ -29,9 +29,9 @@ trait ScGivenImpl extends ScGiven {
 
   private def addNameElement(name: String): Unit =
     firstChildAfterGivenKeyword.foreach { anchor =>
-      val identifier = createIdentifier(name).getPsi
+      val identifier = ScalaPsiFactory.detached.createIdentifier(name).getPsi
       if (hasColonBeforeType) anchor.prependSiblings(identifier)
-      else                    anchor.prependSiblings(identifier, createColon, createWhitespace)
+      else                    anchor.prependSiblings(identifier, ScalaPsiFactory.detached.createColon(), ScalaPsiFactory.detached.createWhitespace())
     }
 
   /**

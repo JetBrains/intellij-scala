@@ -4,8 +4,7 @@ import com.intellij.modcommand.{ActionContext, ModCommand, PsiBasedModCommandAct
 import com.intellij.openapi.project.DumbAware
 import org.jetbrains.plugins.scala.codeInspection.ScalaInspectionBundle
 import org.jetbrains.plugins.scala.lang.psi.api.expr.{ScFor, ScGenerator}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
-import org.jetbrains.plugins.scala.project.ScalaFeaturesProvider
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 
 final class AddCaseToGeneratorQuickfix(gen: ScGenerator) extends PsiBasedModCommandAction[ScGenerator](gen) with DumbAware {
   override def getFamilyName: String = ScalaInspectionBundle.message("add.case")
@@ -15,7 +14,7 @@ final class AddCaseToGeneratorQuickfix(gen: ScGenerator) extends PsiBasedModComm
     else ModCommand.psiUpdate(gen,
       (gen : ScGenerator) => {
         gen.replace(
-          ScalaPsiElementFactory.createExpressionFromText(s"for { case ${gen.getText} } ()", ScalaFeaturesProvider.forPsiOrDefault(gen))(using gen)
+          ScalaPsiFactory.inFileContext(gen).createExpression(s"for { case ${gen.getText} } ()")
             .asInstanceOf[ScFor].enumerators.head.generators.head
         )
         ()

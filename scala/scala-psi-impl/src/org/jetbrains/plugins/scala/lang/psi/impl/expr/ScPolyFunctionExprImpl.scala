@@ -10,7 +10,7 @@ import org.jetbrains.plugins.scala.lang.psi.api.expr.{ScExpression, ScPolyFuncti
 import org.jetbrains.plugins.scala.lang.psi.api.statements.ScParameterOwner
 import org.jetbrains.plugins.scala.lang.psi.api.statements.params.ScParameterClause
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.ScTypeParametersOwner
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.types.result.{OptionTypeExt, TypeResult}
 import org.jetbrains.plugins.scala.lang.psi.types.{Context, ScType, TypePresentationContext, api}
 
@@ -101,13 +101,11 @@ class ScPolyFunctionExprImpl(node: ASTNode)
           case _ => "()" -> "scala.Any"
         }
 
-        ScalaPsiElementFactory.createTypeFromText(
-          s"""
+        ScalaPsiFactory.inContext(getContext).createType(s"""
              |scala.PolyFunction {
              |  def apply$typeParamsText$paramsText: $resultTypeText
              |}
-             |""".stripMargin, getContext, null
-        )
+             |""".stripMargin)
       }
     )
 

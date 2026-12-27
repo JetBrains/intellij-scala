@@ -8,8 +8,7 @@ import org.jetbrains.plugins.scala.codeInspection.ScalaInspectionBundle
 import org.jetbrains.plugins.scala.codeInspection.collections.{`scalaOption`, literal}
 import org.jetbrains.plugins.scala.extensions.{IterableOnceExt, ObjectExt, PsiElementExt}
 import org.jetbrains.plugins.scala.lang.psi.api.expr.{ScBlock, ScMethodCall}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
-import org.jetbrains.plugins.scala.project.ScalaFeaturesProvider
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 
 class OptionWithLiteralToSomeIntention extends PsiElementBaseIntentionAction  {
   import OptionWithLiteralToSomeIntention._
@@ -25,7 +24,7 @@ class OptionWithLiteralToSomeIntention extends PsiElementBaseIntentionAction  {
 
   override def invoke(project: Project, editor: Editor, element: PsiElement): Unit = element match {
     case OptionLiteral(opt, constant) =>
-      val newExpr = ScalaPsiElementFactory.createExpressionFromText(s"Some($constant)", ScalaFeaturesProvider.forPsiOrDefault(element))(using project)
+      val newExpr = ScalaPsiFactory.inFileContext(element).createExpression(s"Some($constant)")
       opt.replaceExpression(newExpr, removeParenthesis = true)
     case _ =>
   }

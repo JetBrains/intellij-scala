@@ -4,7 +4,8 @@ import junit.framework.TestCase.{assertEquals, assertTrue}
 import org.jetbrains.plugins.scala.base.ScalaLightCodeInsightFixtureTestCase
 import org.jetbrains.plugins.scala.extensions.StringExt
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.{ScClass, ScObject, ScTemplateDefinition, ScTrait}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.{TemplateDefKind, TemplateDefinitionBuilder}
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory.TemplateDefKind
 import org.jetbrains.plugins.scala.{LatestScalaVersions, ScalaVersion}
 
 import scala.reflect.{ClassTag, classTag}
@@ -16,9 +17,8 @@ abstract class TemplateDefinitionBuilderTestBase extends ScalaLightCodeInsightFi
     myFixture.configureByText("test.scala", "")
   }
 
-  protected def doTest[T <: ScTemplateDefinition : ClassTag](builder: TemplateDefinitionBuilder,
+  protected def doTest[T <: ScTemplateDefinition : ClassTag](definition: ScTemplateDefinition,
                                                              expectedText: String): Unit = {
-    val definition = builder.createTemplateDefinition()
     val expectedClass = classTag[T].runtimeClass
     val actualClass = definition.getClass
     assertTrue(s"Expected class ${expectedClass.getCanonicalName} is not assignable from created definition's class ${actualClass.getCanonicalName}",
@@ -27,44 +27,44 @@ abstract class TemplateDefinitionBuilderTestBase extends ScalaLightCodeInsightFi
   }
 
   def testClass(): Unit = doTest[ScClass](
-    TemplateDefinitionBuilder(kind = TemplateDefKind.Class).withProjectContext(getProject),
+    ScalaPsiFactory.detached(using getProject).createTemplateDefinition(kind = TemplateDefKind.Class),
     "class td"
   )
 
   def testClassName(): Unit = doTest[ScClass](
-    TemplateDefinitionBuilder(kind = TemplateDefKind.Class, name = "MyClass").withProjectContext(getProject),
+    ScalaPsiFactory.detached(using getProject).createTemplateDefinition(kind = TemplateDefKind.Class, name = "MyClass"),
     "class MyClass"
   )
 
   def testClassWithBlockDefaultFeatures(): Unit = doTest[ScClass](
-    TemplateDefinitionBuilder(kind = TemplateDefKind.Class, needsBlock = true).withProjectContext(getProject),
+    ScalaPsiFactory.detached(using getProject).createTemplateDefinition(kind = TemplateDefKind.Class, needsBlock = true),
     "class td {}"
   )
 
   def testTrait(): Unit = doTest[ScTrait](
-    TemplateDefinitionBuilder(kind = TemplateDefKind.Trait).withProjectContext(getProject),
+    ScalaPsiFactory.detached(using getProject).createTemplateDefinition(kind = TemplateDefKind.Trait),
     "trait td"
   )
 
   def testObject(): Unit = doTest[ScObject](
-    TemplateDefinitionBuilder(kind = TemplateDefKind.Object).withProjectContext(getProject),
+    ScalaPsiFactory.detached(using getProject).createTemplateDefinition(kind = TemplateDefKind.Object),
     "object td"
   )
 }
 
 class TemplateDefinitionBuilderTest extends TemplateDefinitionBuilderTestBase {
   def testClassWithBlockGivenContext(): Unit = doTest[ScClass](
-    TemplateDefinitionBuilder(kind = TemplateDefKind.Class, needsBlock = true, context = getFile),
+    ScalaPsiFactory.inFileContext(getFile).createTemplateDefinition(kind = TemplateDefKind.Class, needsBlock = true),
     "class td {}"
   )
 
   def testClassBody(): Unit = doTest[ScClass](
-    TemplateDefinitionBuilder(kind = TemplateDefKind.Class, body = "val field: Int = 2").withProjectContext(getProject),
+    ScalaPsiFactory.detached(using getProject).createTemplateDefinition(kind = TemplateDefKind.Class, body = "val field: Int = 2"),
     "class td {val field: Int = 2}"
   )
 
   def testClassBody2(): Unit = doTest[ScClass](
-    TemplateDefinitionBuilder(kind = TemplateDefKind.Class, body = "\nval field: Int = 2\n").withProjectContext(getProject),
+    ScalaPsiFactory.detached(using getProject).createTemplateDefinition(kind = TemplateDefKind.Class, body = "\nval field: Int = 2\n"),
     """class td {
       |val field: Int = 2
       |}""".stripMargin
@@ -81,26 +81,26 @@ class TemplateDefinitionBuilderTest_Scala3 extends TemplateDefinitionBuilderTest
   }
 
   def testClassWithBlockGivenContext(): Unit = doTest[ScClass](
-    TemplateDefinitionBuilder(kind = TemplateDefKind.Class, needsBlock = true, context = getFile),
+    ScalaPsiFactory.inFileContext(getFile).createTemplateDefinition(kind = TemplateDefKind.Class, needsBlock = true),
     """class td:
       |end td""".stripMargin
   )
 
   def testClassBody(): Unit = doTest[ScClass](
-    TemplateDefinitionBuilder(kind = TemplateDefKind.Class, body = "\n  val field: Int = 2", context = getFile),
+    ScalaPsiFactory.inFileContext(getFile).createTemplateDefinition(kind = TemplateDefKind.Class, body = "\n  val field: Int = 2"),
     """class td:
       |  val field: Int = 2""".stripMargin
   )
 
   def testClassBody2(): Unit = doTest[ScClass](
-    TemplateDefinitionBuilder(kind = TemplateDefKind.Class, body = "\n  val field: Int = 2", context = getFile, needsBlock = true),
+    ScalaPsiFactory.inFileContext(getFile).createTemplateDefinition(kind = TemplateDefKind.Class, body = "\n  val field: Int = 2", needsBlock = true),
     """class td:
       |  val field: Int = 2
       |end td""".stripMargin
   )
 
   def testMultilineBody(): Unit = doTest[ScClass](
-    TemplateDefinitionBuilder(kind = TemplateDefKind.Class, body = "\n  call(3):\n    some_expr\n", context = getFile),
+    ScalaPsiFactory.inFileContext(getFile).createTemplateDefinition(kind = TemplateDefKind.Class, body = "\n  call(3):\n    some_expr\n"),
     """class td:
       |  call(3):
       |    some_expr""".stripMargin

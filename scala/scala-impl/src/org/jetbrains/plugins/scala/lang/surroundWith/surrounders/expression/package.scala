@@ -8,7 +8,7 @@ import org.jetbrains.plugins.scala.lang.lexer.ScalaTokenTypes
 import org.jetbrains.plugins.scala.lang.psi.ScalaPsiUtil.convertBlockToBraceless
 import org.jetbrains.plugins.scala.lang.psi.api.ScalaPsiElement
 import org.jetbrains.plugins.scala.lang.psi.api.expr.{ScBlockExpr, ScCatchBlock, ScFinallyBlock, ScFor, ScIf, ScMatch, ScWhile}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.{createExpressionFromText, createWhitespace}
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.project.{ProjectContext, ProjectExt, ScalaFeatures, ScalaFeaturesProvider}
 
 package object expression {
@@ -34,8 +34,8 @@ package object expression {
     private def addKeyword(statement: ScalaPsiElement, keyword: PsiElement, anchor: PsiElement)
                           (implicit ctx: ProjectContext): Unit = {
       val addedKw = statement.addAfter(keyword, anchor)
-      statement.addBefore(createWhitespace, addedKw)
-      statement.addAfter(createWhitespace, addedKw)
+      statement.addBefore(ScalaPsiFactory.detached.createWhitespace(), addedKw)
+      statement.addAfter(ScalaPsiFactory.detached.createWhitespace(), addedKw)
     }
 
     def rewriteToNewSyntax[E <: ScalaPsiElement](element: E)
@@ -100,7 +100,7 @@ package object expression {
         keyword(element) match {
           case Some(_) =>
           case _ =>
-            val dummyExpr = createExpressionFromText(templateWithKeyword, features).asInstanceOf[E]
+            val dummyExpr = ScalaPsiFactory.detached(features).createExpression(templateWithKeyword).asInstanceOf[E]
             keyword(dummyExpr)
               .foreach(kw => addKeyword(statement = element, keyword = kw, anchor = rParenOrBrace))
         }

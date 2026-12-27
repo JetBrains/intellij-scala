@@ -10,7 +10,7 @@ import org.jetbrains.plugins.scala.lang.psi.api.PropertyMethods
 import org.jetbrains.plugins.scala.lang.psi.api.statements.params.ScClassParameter
 import org.jetbrains.plugins.scala.lang.psi.api.statements.{ScFunction, ScValue}
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.ScModifierListOwner
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.types.TermSignature
 
 class OverrideAbstractMemberInspection extends LocalInspectionTool {
@@ -57,11 +57,7 @@ class OverrideAbstractMemberInspection extends LocalInspectionTool {
 
         modifierListOwner match {
           case classParam: ScClassParameter if !classParam.isVal =>
-            val valKeyword = ScalaPsiElementFactory.createDeclarationFromText(
-              "val x",
-              modifierListOwner.getParent,
-              modifierListOwner
-            ).findFirstChildByType(ScalaTokenTypes.kVAL).get
+            val valKeyword = ScalaPsiFactory.inPlaceOf(modifierListOwner).createDeclaration("val x: Int").findFirstChildByType(ScalaTokenTypes.kVAL).get
             modifierListOwner.addAfter(valKeyword, modifierList)
           case _ =>
         }

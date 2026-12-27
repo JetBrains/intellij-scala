@@ -7,8 +7,7 @@ import com.intellij.psi.{PsiElement, PsiFile, PsiManager}
 import com.intellij.testFramework.LightVirtualFile
 import org.jetbrains.plugins.scala.extensions.inWriteAction
 import org.jetbrains.plugins.scala.lang.formatting.ScalaFormatterUtil
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory._
-import org.jetbrains.plugins.scala.project.ScalaFeatures
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.sbt.project.modifier.SimpleBuildFileModifier._
 import org.jetbrains.sbt.project.modifier.location._
 
@@ -51,7 +50,7 @@ class SimpleBuildFileModifier(val libDependencies: Seq[String],
     elementType: BuildFileElementType,
     fileToWorkingCopy: mutable.Map[VirtualFile, LightVirtualFile]
   ): Option[VirtualFile] = {
-    def newLineElement = createNewLine()(using PsiManager.getInstance(module.getProject))
+    def newLineElement = ScalaPsiFactory.detached(using PsiManager.getInstance(module.getProject)).createNewLine()
 
     val buildFiles = buildFileProviders.flatMap(_.findBuildFile(module, elementType, fileToWorkingCopy))
     //NOTE: using lazy collections to add elements only to the first successful file, and not touch other files
@@ -109,7 +108,7 @@ object SimpleBuildFileModifier {
       val scope = if (inScope.isEmpty) Seq("ThisBuild") else inScope
       val scopePath = scope.mkString(" / ")
       val text = s"$scopePath / $prefix ++= $valueString"
-      Some(createExpressionFromText(text, ScalaFeatures.default)(using PsiManager.getInstance(project)))
+      Some(ScalaPsiFactory.detached(using PsiManager.getInstance(project)).createExpression(text))
     }
 
   private def buildLibraryDependenciesPsi(project: Project, inScope: Seq[String], dependencies: Seq[String]): Option[PsiElement] =

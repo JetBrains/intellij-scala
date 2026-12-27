@@ -6,21 +6,19 @@ import org.jetbrains.plugins.scala.codeInspection.booleans.SimplifyBooleanUtil
 import org.jetbrains.plugins.scala.extensions.ParenthesizedElement.Ops
 import org.jetbrains.plugins.scala.lang.psi.api.base.ScLiteral
 import org.jetbrains.plugins.scala.lang.psi.api.expr._
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.createExpressionWithContextFromText
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.types.{Context, ScTypeExt, api}
 import org.jetbrains.plugins.scala.lang.psi.types.result.Typeable
 import org.jetbrains.plugins.scala.lang.surroundWith.surrounders.expression.ScalaWithUnaryNotSurrounder
-import org.jetbrains.plugins.scala.project.{ProjectContext, ScalaFeaturesProvider}
+import org.jetbrains.plugins.scala.project.ProjectContext
 
 object ScalaPostfixTemplatePsiInfo extends PostfixTemplatePsiInfo {
 
-  import ScalaPsiElementFactory.createExpressionFromText
 
   override def getNegatedExpression(element: PsiElement): ScExpression = NotSurrounder(element)
 
   override def createExpression(context: PsiElement, prefix: String, suffix: String): PsiElement =
-    createExpressionWithContextFromText(prefix + context.getText + suffix, context)
+    ScalaPsiFactory.inContext(context).createExpression(prefix + context.getText + suffix)
 
   private object NotSurrounder extends ScalaWithUnaryNotSurrounder {
 
@@ -33,7 +31,7 @@ object ScalaPostfixTemplatePsiInfo extends PostfixTemplatePsiInfo {
       simplify(super.surroundPsi(elements), isTopLevel = false) match {
         case parenthesized: ScParenthesisedExpr if parenthesized.isParenthesisRedundant =>
           implicit val context: ProjectContext = parenthesized
-          createExpressionFromText(parenthesized.getTextOfStripped(), ScalaFeaturesProvider.forPsiOrDefault(element))
+          ScalaPsiFactory.inFileContext(element).createExpression(parenthesized.getTextOfStripped())
         case expression => expression
       }
     }

@@ -10,7 +10,7 @@ import org.jetbrains.plugins.scala.extensions.{ElementType, PsiElementExt, PsiNa
 import org.jetbrains.plugins.scala.lang.formatting.ScalaFormatterUtil.isDocWhiteSpace
 import org.jetbrains.plugins.scala.lang.formatting.settings.ScalaCodeStyleSettings
 import org.jetbrains.plugins.scala.lang.psi.api.ScalaElementVisitor
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.{createScalaDocLeadingAsterisk, createScalaDocWhiteSpaceWithNewLine}
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.scaladoc.lexer.ScalaDocTokenType
 import org.jetbrains.plugins.scala.lang.scaladoc.parser.ScalaDocElementTypes
 import org.jetbrains.plugins.scala.lang.scaladoc.parser.parsing.MyScaladocParsing.TagNames
@@ -115,22 +115,23 @@ final class ScalaDocNewlinedPreFormatProcessor extends PreFormatProcessor with S
     // "\n\n\n" "*"  -> "\n*\n*\n" "*"
     // "\n\n\n" "abc"  -> "\n*\n*\n" "*" "abc"
     if (nextElement != null && ScalaDocNewlinedPreFormatProcessor.isNewLine(element)) {
+      val factory = ScalaPsiFactory.detached
       val newLinesCount = element.getText.count(_ == '\n')
       for (_ <- 2 to newLinesCount) {
-        parent.addBefore(createScalaDocWhiteSpaceWithNewLine, element)
-        parent.addBefore(createScalaDocLeadingAsterisk, element)
+        parent.addBefore(factory.createScalaDocWhiteSpaceWithNewLine(), element)
+        parent.addBefore(factory.createScalaDocLeadingAsterisk(), element)
       }
 
       val newElement: PsiElement =
         if (newLinesCount > 1)
-          element.replace(createScalaDocWhiteSpaceWithNewLine)
+          element.replace(factory.createScalaDocWhiteSpaceWithNewLine())
         else
           element
 
       nextElement.elementType match {
         case ScalaDocTokenType.DOC_COMMENT_LEADING_ASTERISKS | ScalaDocTokenType.DOC_COMMENT_END =>
         case  _ =>
-          parent.addAfter(createScalaDocLeadingAsterisk, newElement)
+          parent.addAfter(factory.createScalaDocLeadingAsterisk(), newElement)
       }
     } else {
       //since siblings can be replaced, first we should materialize the list
@@ -172,8 +173,8 @@ final class ScalaDocNewlinedPreFormatProcessor extends PreFormatProcessor with S
 
       inWriteAction {
         for (_ <- 1 to newlinesNew - newlinesOld) {
-          parent.addBefore(createScalaDocLeadingAsterisk, lastWs)
-          parent.addAfter(createScalaDocWhiteSpaceWithNewLine, prev)
+          parent.addBefore(ScalaPsiFactory.detached.createScalaDocLeadingAsterisk(), lastWs)
+          parent.addAfter(ScalaPsiFactory.detached.createScalaDocWhiteSpaceWithNewLine(), prev)
         }
       }
     }

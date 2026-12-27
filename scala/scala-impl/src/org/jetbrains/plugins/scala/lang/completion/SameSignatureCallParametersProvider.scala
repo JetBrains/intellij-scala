@@ -20,12 +20,11 @@ import org.jetbrains.plugins.scala.lang.psi.api.expr._
 import org.jetbrains.plugins.scala.lang.psi.api.statements.ScFunction.CommonNames
 import org.jetbrains.plugins.scala.lang.psi.api.statements.params.ScParameter
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.{ScConstructorOwner, ScTrait}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.{createExpressionFromText, createExpressionWithContextFromText}
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.types.recursiveUpdate.ScSubstitutor
 import org.jetbrains.plugins.scala.lang.psi.types.result.Typeable
 import org.jetbrains.plugins.scala.lang.psi.types.{Compatibility, Context, ScTypeExt}
 import org.jetbrains.plugins.scala.lang.resolve.ScalaResolveResult
-import org.jetbrains.plugins.scala.project.ScalaFeaturesProvider
 
 import javax.swing.Icon
 
@@ -251,11 +250,7 @@ object SameSignatureCallParametersProvider {
     parameter <- parameters
     name = parameter.name
 
-    expression = createExpressionWithContextFromText(
-      name,
-      reference.getContext,
-      reference
-    ).asInstanceOf[ScReferenceExpression]
+    expression = ScalaPsiFactory.inPlaceOf(reference).createExpression(name).asInstanceOf[ScReferenceExpression]
 
     iconable <- expression.resolve match {
       case method: PsiMethod if method.isConstructor || !method.isParameterless => None
@@ -341,7 +336,7 @@ object SameSignatureCallParametersProvider {
       foreachArgument(list) { argument =>
         val replacementText = argument.getText + AssignmentText + NotImplementedError
         argument.replaceExpression(
-          createExpressionFromText(replacementText, ScalaFeaturesProvider.forPsiOrDefault(list))(using argument),
+          ScalaPsiFactory.inFileContext(list).createExpression(replacementText),
           removeParenthesis = false
         )
       }

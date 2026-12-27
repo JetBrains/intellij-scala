@@ -210,7 +210,7 @@ object ScalaFeatures {
     override def supportsSpaceEscape(inInterpolation: Boolean): Boolean = delegate.supportsSpaceEscape(inInterpolation)
     override def `optional braces for method arguments`: Boolean = delegate.`optional braces for method arguments`
     override def `named tuples`: Boolean                         = delegate.`named tuples`
-    override def `new context bounds and givens`: Boolean        = delegate.`named tuples`
+    override def `new context bounds and givens`: Boolean        = delegate.`new context bounds and givens`
     override def `supports 'into' modifier`: Boolean             = delegate.`supports 'into' modifier`
     override def `parses capture checking`: Boolean            = delegate.`parses capture checking`
   }

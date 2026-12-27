@@ -10,7 +10,7 @@ import org.jetbrains.plugins.scala.extensions.{PathExt, StringExt}
 import org.jetbrains.plugins.scala.lang.formatting.settings.ScalaCodeStyleSettings
 import org.jetbrains.plugins.scala.lang.psi.api.base.ScMethodLike
 import org.jetbrains.plugins.scala.lang.psi.api.statements.ScFunction
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.createTypeFromText
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.types.api._
 import org.jetbrains.plugins.scala.lang.refactoring.changeSignature.changeInfo.ScalaChangeInfo
 import org.jetbrains.plugins.scala.lang.refactoring.changeSignature.{ScalaChangeSignatureProcessor, ScalaParameterInfo}
@@ -127,7 +127,7 @@ abstract class ChangeSignatureTestBase extends ScalaLightCodeInsightFixtureTestC
     val maybeReturnType = targetMethod match {
       case fun: ScFunction =>
         Option(newReturnType).flatMap {
-          createTypeFromText(_, fun, fun)
+          ScalaPsiFactory.inContext(fun).createType(_)
         }.orElse {
           fun.returnType.toOption
         }

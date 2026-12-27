@@ -9,7 +9,7 @@ import org.jetbrains.plugins.scala.extensions.ObjectExt
 import org.jetbrains.plugins.scala.codeInspection.ScalaInspectionBundle
 import org.jetbrains.plugins.scala.lang.psi.api.ScalaFile
 import org.jetbrains.plugins.scala.lang.psi.api.statements.ScValue
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.createVarFromValDeclaration
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 
 final class ValToVarQuickFix(value: ScValue) extends IntentionAction {
 
@@ -17,7 +17,7 @@ final class ValToVarQuickFix(value: ScValue) extends IntentionAction {
     file.is[ScalaFile]
 
   override def invoke(project: Project, editor: Editor, file: PsiFile): Unit = {
-    val replacement = createVarFromValDeclaration(value)
+    val replacement = ScalaPsiFactory.inPlaceOf(value).createVar(value)
     value.replace(replacement)
   }
 

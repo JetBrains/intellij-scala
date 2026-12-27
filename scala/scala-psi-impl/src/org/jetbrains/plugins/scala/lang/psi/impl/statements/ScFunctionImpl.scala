@@ -25,7 +25,7 @@ import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.{ScClass, ScMem
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.{ScPackaging, ScTypeParametersOwner}
 import org.jetbrains.plugins.scala.lang.psi.api.{ScFile, ScalaFile, ScalaPsiElement}
 import org.jetbrains.plugins.scala.lang.psi.fake.FakePsiReferenceList
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.createIdentifier
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.impl.ScalaStubBasedElementImpl
 import org.jetbrains.plugins.scala.lang.psi.impl.statements.ScFunctionImpl.isJavaVarargs
 import org.jetbrains.plugins.scala.lang.psi.impl.toplevel.ScTopLevelStubBasedElement
@@ -74,7 +74,7 @@ abstract class ScFunctionImpl[F <: ScFunction](stub: ScFunctionStub[F],
         val message = ScalaPsiBundle.message("both.stub.and.name.identifier.node.are.null", getClass.getSimpleName, getText)
         throw new NullPointerException(message)
       }
-      return createIdentifier(getGreenStub.getName).getPsi
+      return ScalaPsiFactory.detached.createIdentifier(getGreenStub.getName).getPsi
     }
     n.getPsi
   }

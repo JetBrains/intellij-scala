@@ -8,7 +8,7 @@ import org.jetbrains.plugins.scala.lang.completion.lookups.ScalaLookupItem
 import org.jetbrains.plugins.scala.lang.psi.api.ScalaFile
 import org.jetbrains.plugins.scala.lang.psi.api.base.types.ScTypeElement
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.ScTypeDefinition
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.impl.toplevel.typedef.ScTypeDefinitionImpl
 import org.jetbrains.plugins.scala.lang.psi.types.ScType
 import org.jetbrains.plugins.scala.lang.psi.types.api.{JavaArrayType, ParameterizedType}
@@ -33,7 +33,7 @@ package object macros {
   private[macros] def resultToScExpr(result: Result)(implicit context: ExpressionContext): Option[ScType] =
     for {
       element <- findElementAtOffset
-      expression <- ScalaPsiElementFactory.safe(_.createExpressionWithContextFromText(result.toString, element))
+      expression <- ScalaPsiFactory.inContext(element).tryCreateExpression(result.toString, exact = false)
       typ <- expression.`type`().toOption
     } yield typ
 
@@ -54,7 +54,7 @@ package object macros {
   }
 
   private[macros] def scTypeElement(typeText: String, context: PsiElement): Option[ScTypeElement] =
-    ScalaPsiElementFactory.safe(_.createTypeElementFromText(typeText, context.features)(using context))
+    ScalaPsiFactory.detached(context.getProject, context.features).tryCreateTypeElement(typeText)
 
   private[macros] def arrayComponent(scType: ScType): Option[ScType] = scType match {
     case JavaArrayType(argument)                                         => Some(argument)

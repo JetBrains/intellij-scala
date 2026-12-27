@@ -8,25 +8,25 @@ trait PsiOwner[T <: PsiElement] {
 
   def getFromOptionalReference[E <: PsiElement](
     reference:          SofterReference[Option[E]]
-  )(elementConstructor: (PsiElement, PsiElement) => Option[E]
+  )(elementConstructor: PsiElement => Option[E]
   )(refUpdate:          SofterReference[Option[E]] => Unit
   ): Option[E] =
     getFromReferenceWithFilter[E, Option[E]](reference, elementConstructor, refUpdate)
 
   def getFromReference[E <: PsiElement](
     reference:          SofterReference[Seq[E]]
-  )(elementConstructor: (PsiElement, PsiElement) => Seq[E]
+  )(elementConstructor: PsiElement => Seq[E]
   )(refUpdate:          SofterReference[Seq[E]] => Unit
   ): Seq[E] =
     getFromReferenceWithFilter[E, Seq[E]](reference, elementConstructor, refUpdate)
 
   private def getFromReferenceWithFilter[E <: PsiElement, C <: IterableOnce[E]](
     reference:          SofterReference[C],
-    elementConstructor: (PsiElement, PsiElement) => C,
+    elementConstructor: PsiElement => C,
     refUpdate:          SofterReference[C] => Unit
   ): C = {
     def updateAndGetNewValue(): C = {
-      val result = elementConstructor(getPsi, null)
+      val result = elementConstructor(getPsi)
 
       assert(result.iterator.forall(_.getContext == getPsi))
 

@@ -12,8 +12,8 @@ import org.jetbrains.plugins.scala.codeInsight.intention.caretIsInRange
 import org.jetbrains.plugins.scala.extensions.ParenthesizedElement.Ops
 import org.jetbrains.plugins.scala.lang.psi.ScalaPsiUtil
 import org.jetbrains.plugins.scala.lang.psi.api.expr._
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.createExpressionFromText
-import org.jetbrains.plugins.scala.project.{ProjectContext, ScalaFeatures, ScalaFeaturesProvider}
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
+import org.jetbrains.plugins.scala.project.ProjectContext
 
 import scala.util.chaining.scalaUtilChainingOps
 
@@ -56,8 +56,7 @@ final class FlipComparisonInMethodCallExprIntention extends PsiElementBaseIntent
     val start = methodCallExpr.getTextRange.getStartOffset
     val diff = editor.getCaretModel.getOffset - operation.nameId.getTextRange.getStartOffset
 
-    import methodCallExpr.projectContext
-    val flipped = createFlippedCall(qualifier.getText, operation, argumentExpr)(ScalaFeaturesProvider.forPsiOrDefault(element))
+    val flipped = createFlippedCall(qualifier.getText, operation, argumentExpr)(ScalaPsiFactory.inPlaceOf(methodCallExpr))
 
     val size = flipped.getInvokedExpr.asInstanceOf[ScReferenceExpression].nameId.
       getTextRange.getStartOffset - flipped.getTextRange.getStartOffset
@@ -88,17 +87,16 @@ object FlipComparisonInMethodCallExprIntention {
   )
 
   private def createFlippedCall(qualifier: String, operation: ScReferenceExpression, argument: ScExpression)
-                               (features: ScalaFeatures)
-                               (implicit ctx: ProjectContext): ScMethodCall = {
+                               (factory: ScalaPsiFactory): ScMethodCall = {
     val adjustedArgument = argument match {
       case block: ScBlockExpr if block.isEnclosedByColon =>
         val statements = block.statements
         if (statements.sizeIs == 1) statements.head
-        else ScalaPsiUtil.convertBlockToBraced(block)
+        else ScalaPsiUtil.convertBlockToBraced(block)(using factory.project)
       case _ => argument
     }
 
-    createExpressionFromText(s"(${adjustedArgument.getText}).${Replacement(operation.refName)}($qualifier)", features)
+    factory.createExpression(s"(${adjustedArgument.getText}).${Replacement(operation.refName)}($qualifier)")
       .asInstanceOf[ScMethodCall]
       .tap { call =>
         call.thisExpr.foreach(stripUnnecessaryParentheses)

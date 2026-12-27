@@ -11,9 +11,8 @@ import org.jetbrains.plugins.scala.annotator.{Bin, Hex, Oct}
 import org.jetbrains.plugins.scala.lang.psi.api.base.ScLiteral
 import org.jetbrains.plugins.scala.lang.psi.api.base.ScLiteral.Numeric
 import org.jetbrains.plugins.scala.lang.psi.api.base.literals.{ScIntegerLiteral, ScLongLiteral}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.types.{Context, ScType, ScTypeExt, api}
-import org.jetbrains.plugins.scala.project.ScalaFeaturesProvider
 
 sealed abstract class NumberLiteralQuickFix[L <: Numeric](private val literal: L)
   extends IntentionAction
@@ -42,7 +41,7 @@ sealed abstract class NumberLiteralQuickFix[L <: Numeric](private val literal: L
   private def replaceLiteral(literal: L): Unit = {
     val newText = transformText(literal.getText)
     literal.replace {
-      ScalaPsiElementFactory.createExpressionFromText(newText, ScalaFeaturesProvider.forPsiOrDefault(literal))(using literal)
+      ScalaPsiFactory.inFileContext(literal).createExpression(newText)
     }
   }
 }
@@ -65,11 +64,7 @@ object NumberLiteralQuickFix {
       implicit val context: Context = Context(literal)
 
       val types = api.Long(using literal.getProject) ::
-        ScalaPsiElementFactory.createTypeFromText(
-          "_root_.scala.math.BigInt",
-          literal.getContext,
-          literal
-        ).toList
+        ScalaPsiFactory.inPlaceOf(literal).createType("_root_.scala.math.BigInt").toList
 
       types.exists(_.weakConforms(expectedType))
     }

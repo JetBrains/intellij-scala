@@ -18,7 +18,7 @@ import org.jetbrains.plugins.scala.lang.psi.api.statements.params.{ScParameter, 
 import org.jetbrains.plugins.scala.lang.psi.api.statements.{ScFunction, ScInterleavedClausesOwner, ScParameterOwner, ScSignatureClause}
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.{ScConstructorOwner, ScTrait}
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.{ScTypeBoundsOwner, ScTypeParametersOwner}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.createImplicitClauseFromTextWithContext
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.refactoring.ScalaNamesValidator
 import org.jetbrains.plugins.scala.lang.refactoring.util.InplaceRenameHelper
 import org.jetbrains.plugins.scala.{ScalaBundle, isUnitTestMode}
@@ -112,7 +112,7 @@ object ConvertImplicitBoundsToImplicitParameter {
     } yield s"$name$suffix: $typeText"
 
     def createClause(paramsTexts: Seq[String], isUsing: Boolean): ScParameterClause = {
-      val clause = createImplicitClauseFromTextWithContext(paramsTexts, parameterOwner, isClass, isUsing)
+      val clause = ScalaPsiFactory.inContext(parameterOwner).createImplicitParameterClause(paramsTexts, isClass, isUsing)
       CodeEditUtil.setNodeGeneratedRecursively(clause.getNode, true)
       clause
     }

@@ -11,7 +11,7 @@ import org.jetbrains.plugins.scala.lang.psi.api.base.types.ScTypeElement
 import org.jetbrains.plugins.scala.lang.psi.api.expr.{ScExpression, ScUnderscoreSection}
 import org.jetbrains.plugins.scala.lang.psi.api.statements.params.ScParameter
 import org.jetbrains.plugins.scala.lang.psi.api.statements.{ScFunctionDefinition, ScPatternDefinition, ScVariableDefinition}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.types.api.presentation.ScTypeText
 import org.jetbrains.plugins.scala.lang.psi.types.{BaseTypes, Context, ScType, ScTypeExt, TypePresentationContext}
 
@@ -67,7 +67,7 @@ class MakeTypeMoreSpecificIntention extends AbstractTypeAnnotationIntention {
 
       val types = computeBaseTypes(declaredType, dynamicType).sortWith((t1, t2) => t1.conforms(t2))
       if (types.size == 1) {
-        val replaced = te.replace(ScalaPsiElementFactory.createTypeElementFromText(types.head.canonicalText, te.getContext, te))
+        val replaced = te.replace(ScalaPsiFactory.inPlaceOf(te).createTypeElement(types.head.canonicalText))
         ScalaPsiUtil.adjustTypes(replaced)
       } else if (!IntentionPreviewUtils.isPreviewElement(te)) {
         implicit val tpc: TypePresentationContext = TypePresentationContext(context)

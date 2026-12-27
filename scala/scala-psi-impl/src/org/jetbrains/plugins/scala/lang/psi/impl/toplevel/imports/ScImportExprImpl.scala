@@ -9,7 +9,7 @@ import org.jetbrains.plugins.scala.lang.parser.ScalaElementType._
 import org.jetbrains.plugins.scala.lang.psi.ScImportsOrExportsHolder
 import org.jetbrains.plugins.scala.lang.psi.api.base.ScStableCodeReference
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.imports._
-import org.jetbrains.plugins.scala.lang.psi.impl.{ScalaPsiElementFactory, ScalaStubBasedElementImpl}
+import org.jetbrains.plugins.scala.lang.psi.impl.{ScalaPsiFactory, ScalaStubBasedElementImpl}
 import org.jetbrains.plugins.scala.lang.psi.stubs.ScImportExprStub
 import org.jetbrains.plugins.scala.lang.refactoring.util.ScalaNamesUtil.escapeKeywordsFqn
 
@@ -107,7 +107,7 @@ class ScImportExprImpl private (stub: ScImportExprStub, node: ASTNode)
             case None       => ""
           }
           val textWithoutBraces = prefix + selector.getText
-          this.replace(ScalaPsiElementFactory.createImportExprFromText(textWithoutBraces, this, escapeKeywords = !isGivenSelector))
+          this.replace(ScalaPsiFactory.inContext(this).createImportExpression(textWithoutBraces, escapeKeywords = !isGivenSelector))
         }
       case _ =>
     }

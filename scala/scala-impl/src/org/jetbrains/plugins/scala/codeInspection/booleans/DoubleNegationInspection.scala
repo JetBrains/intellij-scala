@@ -6,8 +6,7 @@ import com.intellij.openapi.project.DumbAware
 import com.intellij.psi.PsiElementVisitor
 import org.jetbrains.plugins.scala.codeInspection.{PsiElementVisitorSimple, ScalaInspectionBundle}
 import org.jetbrains.plugins.scala.lang.psi.api.expr.{ScExpression, ScInfixExpr, ScParenthesisedExpr, ScPrefixExpr}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.createExpressionFromText
-import org.jetbrains.plugins.scala.project.ScalaFeaturesProvider
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 
 import scala.annotation.tailrec
 import scala.collection.mutable
@@ -67,7 +66,7 @@ object DoubleNegationUtil {
         builder.append(if (hasNegRight) invertedNegationText(right) else right.getText)
         builder.toString()
     }
-    createExpressionFromText(text, ScalaFeaturesProvider.forPsiOrDefault(expr))(using expr.getManager)
+    ScalaPsiFactory.inFileContext(expr).createExpression(text)
   }
 
   @tailrec

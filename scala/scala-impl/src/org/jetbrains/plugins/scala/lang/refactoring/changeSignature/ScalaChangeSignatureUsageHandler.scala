@@ -13,7 +13,7 @@ import org.jetbrains.plugins.scala.lang.psi.api.statements._
 import org.jetbrains.plugins.scala.lang.psi.api.statements.params.ScClassParameter
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.ScClass
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.{ScModifierListOwner, ScNamedElement}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory._
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.types._
 import org.jetbrains.plugins.scala.lang.psi.types.api.{FunctionType, JavaArrayType}
 import org.jetbrains.plugins.scala.lang.psi.{ScalaPsiUtil, TypeAdjuster}
@@ -22,7 +22,7 @@ import org.jetbrains.plugins.scala.lang.refactoring.changeSignature.changeInfo.S
 import org.jetbrains.plugins.scala.lang.refactoring.extractMethod.ScalaExtractMethodUtils
 import org.jetbrains.plugins.scala.lang.refactoring.namesSuggester.NameSuggester
 import org.jetbrains.plugins.scala.lang.refactoring.rename.ScalaRenameUtil
-import org.jetbrains.plugins.scala.project.{ProjectContext, ScalaFeaturesProvider}
+import org.jetbrains.plugins.scala.project.ProjectContext
 
 import scala.collection.mutable
 
@@ -70,7 +70,7 @@ private[changeSignature] trait ScalaChangeSignatureUsageHandler {
     def addType(element: ScNamedElement, oldTypeElem: Option[ScTypeElement], substType: ScType): Unit = {
       oldTypeElem match {
         case Some(te) =>
-          val replaced = te.replace(createTypeElementFromText(substType.canonicalCodeText(element), ScalaFeaturesProvider.forPsiOrDefault(element))(using element))
+          val replaced = te.replace(ScalaPsiFactory.inFileContext(element).createTypeElement(substType.canonicalCodeText(element)))
           typeAdjuster.markToAdjust(replaced)
         case None =>
           val (context, anchor) = element.nameContext match {
@@ -151,7 +151,7 @@ private[changeSignature] trait ScalaChangeSignatureUsageHandler {
               case None => NameSuggester.suggestNamesByType(param.paramType).head
             }
           paramsBuf = paramsBuf :+ paramName
-          arg.replaceExpression(createExpressionFromText(paramName, ScalaFeaturesProvider.forPsiOrDefault(arg))(using arg.getManager), removeParenthesis = true)
+          arg.replaceExpression(ScalaPsiFactory.inFileContext(arg).createExpression(paramName), removeParenthesis = true)
         }
         (paramsBuf, inv.getText)
       case _ =>
@@ -172,7 +172,7 @@ private[changeSignature] trait ScalaChangeSignatureUsageHandler {
     val newFunExprText = s"$clause => $exprText"
 
     val replaced = expr.replaceExpression(
-      createExpressionFromText(newFunExprText, ScalaFeaturesProvider.forPsiOrDefault(expr))(using expr.getManager),
+      ScalaPsiFactory.inFileContext(expr).createExpression(newFunExprText),
       removeParenthesis = true
     ) match {
       case fn: ScFunctionExpr                      => fn
@@ -202,7 +202,7 @@ private[changeSignature] trait ScalaChangeSignatureUsageHandler {
       case _ => return
     }
     keywordToChange.foreach { kw =>
-      val defKeyword = createMethodFromText("def foo {}", ScalaFeaturesProvider.forPsiOrDefault(named))(using named.getManager).children.find(_.textMatches("def")).get
+      val defKeyword = ScalaPsiFactory.inFileContext(named).createMethod("def foo = ()").children.find(_.textMatches("def")).get
       if (change.getNewParameters.nonEmpty) kw.replace(defKeyword)
     }
 
@@ -210,9 +210,9 @@ private[changeSignature] trait ScalaChangeSignatureUsageHandler {
     val nameId = named.nameId
     val newClauses = named match {
       case cl: ScClass =>
-        createClassParamClausesWithContext(paramsText, cl)
+        ScalaPsiFactory.inContext(cl).createClassParameterClauses(paramsText)
       case _ =>
-        createParamClausesWithContext(paramsText, named, nameId)
+        ScalaPsiFactory.inPlaceOf(nameId).createParameterClauses(paramsText)
     }
     val result = usage.paramClauses match {
       case Some(p) => p.replace(newClauses)
@@ -241,11 +241,11 @@ private[changeSignature] trait ScalaChangeSignatureUsageHandler {
       argument match {
         case t: ScTuple if !hasSeveralClauses(change) =>
           val tupleText = argsText(change, usage)
-          val newTuple = createExpressionWithContextFromText(tupleText, infix, t)
+          val newTuple = ScalaPsiFactory.inPlaceOf(t).createExpression(tupleText)
           t.replaceExpression(newTuple, removeParenthesis = false)
         case _ =>
           val newCallText = s"$qualText.${operation.refName}${argsText(change, usage)}"
-          val methodCall = createExpressionWithContextFromText(newCallText, infix.getContext, infix)
+          val methodCall = ScalaPsiFactory.inPlaceOf(infix).createExpression(newCallText)
           infix.replaceExpression(methodCall, removeParenthesis = true)
       }
     } else {
@@ -254,7 +254,7 @@ private[changeSignature] trait ScalaChangeSignatureUsageHandler {
         case Some(Seq(text)) => text
         case _ => "()"
       }
-      val expr = createExpressionWithContextFromText(argText, infix, argument)
+      val expr = ScalaPsiFactory.inPlaceOf(argument).createExpression(argText)
       argument.replaceExpression(expr, removeParenthesis = true)
     }
   }
@@ -263,7 +263,7 @@ private[changeSignature] trait ScalaChangeSignatureUsageHandler {
     val constr = usage.constrInvocation
     val typeElem = constr.typeElement
     val text = typeElem.getText + argsText(change, usage)
-    val newConstr = createConstructorFromText(text, constr.getContext, constr)
+    val newConstr = ScalaPsiFactory.inPlaceOf(constr).createConstructorInvocation(text)
 
     constr.replace(newConstr)
   }
@@ -271,7 +271,7 @@ private[changeSignature] trait ScalaChangeSignatureUsageHandler {
   def handleSelfInvocationConstructorUsageArguments(change: ChangeInfo, usage: SelfInvocationConstructorUsageInfo): Unit = {
     val invocation = usage.ref
     val text = "this" + argsText(change, usage)
-    val newInvocation = createSelfInvocationFromText(text, invocation.getContext, invocation)
+    val newInvocation = ScalaPsiFactory.inPlaceOf(invocation).createSelfInvocation(text)
 
     invocation.replace(newInvocation)
   }
@@ -281,7 +281,7 @@ private[changeSignature] trait ScalaChangeSignatureUsageHandler {
 
     val ref = usage.refExpr
     val text = ref.getText + argsText(change, usage)
-    val call = createExpressionWithContextFromText(text, ref.getContext, ref)
+    val call = ScalaPsiFactory.inPlaceOf(ref).createExpression(text)
     ref.replaceExpression(call, removeParenthesis = true)
   }
 
@@ -289,16 +289,16 @@ private[changeSignature] trait ScalaChangeSignatureUsageHandler {
     if (change.getNewParameters.isEmpty) return
 
     val postfix = usage.postfix
-    val qualRef = createEquivQualifiedReference(postfix)
+    val qualRef = ScalaPsiFactory.inPlaceOf(postfix).createEquivalentQualifiedReference(postfix)
     val text = qualRef.getText + argsText(change, usage)
-    val call = createExpressionWithContextFromText(text, postfix.getContext, postfix)
+    val call = ScalaPsiFactory.inPlaceOf(postfix).createExpression(text)
     postfix.replaceExpression(call, removeParenthesis = true)
   }
 
   protected def handleMethodCallUsagesArguments(change: ChangeInfo, usage: MethodCallUsageInfo): Unit = {
     val call = usage.call
     val newText = usage.ref.getText + argsText(change, usage)
-    val newCall = createExpressionWithContextFromText(newText, call.getContext, call)
+    val newCall = ScalaPsiFactory.inPlaceOf(call).createExpression(newText)
     call.replace(newCall)
   }
 
@@ -447,7 +447,7 @@ private[changeSignature] trait ScalaChangeSignatureUsageHandler {
     implicit val ctx: ProjectContext = elem
     elem match {
       case scRef: ScReference =>
-        val newId = createIdentifier(newName).getPsi
+        val newId = ScalaPsiFactory.detached.createIdentifier(newName).getPsi
         scRef.nameId.replace(newId)
       case jRef: PsiReferenceExpression =>
         jRef.getReferenceNameElement match {
@@ -458,7 +458,7 @@ private[changeSignature] trait ScalaChangeSignatureUsageHandler {
           case _ =>
         }
       case _ =>
-        elem.replace(createIdentifier(newName).getPsi)
+        elem.replace(ScalaPsiFactory.detached.createIdentifier(newName).getPsi)
     }
   }
 
@@ -585,7 +585,7 @@ private object ScalaChangeSignatureUsageHandler {
       case "" | PsiModifier.PUBLIC | PsiModifier.PACKAGE_LOCAL =>
         modifierList.accessModifier.foreach(_.delete())
       case _ =>
-        val newElem = createModifierFromText(newVisibility)
+        val newElem = ScalaPsiFactory.detached.createModifier(newVisibility)
         modifierList.accessModifier match {
           case Some(mod) =>
             mod.replace(newElem)
@@ -595,7 +595,7 @@ private object ScalaChangeSignatureUsageHandler {
             } else {
               val mod = modifierList.getFirstChild
               modifierList.addBefore(newElem, mod)
-              modifierList.addBefore(createWhitespace, mod)
+              modifierList.addBefore(ScalaPsiFactory.detached.createWhitespace(), mod)
             }
         }
     }

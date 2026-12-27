@@ -4,7 +4,7 @@ import com.intellij.psi.PsiElement
 import com.intellij.psi.stubs.StubElement
 import com.intellij.util.SofterReference
 import org.jetbrains.plugins.scala.lang.psi.api.base.types.ScTypeElement
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.createTypeElementFromText
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 
 trait ScTypeElementOwnerStub[E <: PsiElement] extends PsiOwner[E] {
 
@@ -13,11 +13,8 @@ trait ScTypeElementOwnerStub[E <: PsiElement] extends PsiOwner[E] {
   private[impl] var typeElementReference: SofterReference[Option[ScTypeElement]] = scala.compiletime.uninitialized
 
   def typeElement: Option[ScTypeElement] = {
-    getFromOptionalReference(typeElementReference) {
-      case (context, child) =>
-        typeText.map {
-          createTypeElementFromText(_, context, child)
-        }
+    getFromOptionalReference(typeElementReference) { context =>
+      typeText.map(ScalaPsiFactory.inContext(context).createTypeElement(_))
     } (typeElementReference = _)
   }
 }

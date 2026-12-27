@@ -9,12 +9,11 @@ import org.jetbrains.plugins.scala.externalLibraries.kindProjector.TypeLambda
 import org.jetbrains.plugins.scala.lang.psi.api.base.types._
 import org.jetbrains.plugins.scala.lang.psi.api.statements.ScTypeAliasDefinition
 import org.jetbrains.plugins.scala.lang.psi.api.{ScalaElementVisitor, ScalaFile}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.createTypeElementFromText
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.types.TypePresentationContext
 import org.jetbrains.plugins.scala.lang.psi.types.recursiveUpdate.ScSubstitutor
 import org.jetbrains.plugins.scala.lang.psi.types.result._
 import org.jetbrains.plugins.scala.project.ProjectPsiElementExt
-import org.jetbrains.plugins.scala.project.ScalaFeaturesProvider
 
 /**
  * Inspection to simplify a type like:
@@ -100,6 +99,6 @@ object AppliedTypeLambdaCanBeSimplifiedInspection {
     extends AbstractFixOnPsiElement(ScalaInspectionBundle.message("simplify.type"), paramType) {
 
     override protected def doApplyFix(element: ScParameterizedTypeElement)(implicit project: Project): Unit =
-      element.replace(createTypeElementFromText(replacement, ScalaFeaturesProvider.forPsiOrDefault(element)))
+      element.replace(ScalaPsiFactory.inFileContext(element).createTypeElement(replacement))
   }
 }

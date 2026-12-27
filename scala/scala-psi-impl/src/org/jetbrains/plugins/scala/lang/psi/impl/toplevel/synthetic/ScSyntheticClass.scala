@@ -27,8 +27,8 @@ import org.jetbrains.plugins.scala.lang.psi.api.statements.{ScFunction, ScPatter
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.ScTypeParametersOwner
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.{ScClass, ScMember, ScObject, ScTemplateDefinition}
 import org.jetbrains.plugins.scala.lang.psi.api.{ScalaFile, ScalaPsiElement}
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.impl.toplevel.PsiClassFake
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
 import org.jetbrains.plugins.scala.lang.psi.implicits.ImplicitProcessor
 import org.jetbrains.plugins.scala.lang.psi.types._
 import org.jetbrains.plugins.scala.lang.psi.types.api._
@@ -37,7 +37,7 @@ import org.jetbrains.plugins.scala.lang.psi.types.result.TypeResult
 import org.jetbrains.plugins.scala.lang.refactoring.util.ScalaNamesUtil
 import org.jetbrains.plugins.scala.lang.resolve.ScalaResolveState.ResolveStateExt
 import org.jetbrains.plugins.scala.lang.resolve.processor.{BaseProcessor, ResolveProcessor}
-import org.jetbrains.plugins.scala.project.{ProjectContext, ProjectExt, ScalaFeatures}
+import org.jetbrains.plugins.scala.project.{ProjectContext, ProjectExt}
 import org.jetbrains.plugins.scala.{NlsString, ScalaFileType, ScalaLanguage}
 
 import java.util.concurrent.Callable
@@ -589,7 +589,7 @@ final class SyntheticClasses(project: Project) {
     ): Unit = inCancellableReadAction(s"registerAlias($sourceFileName)") {
       ProgressManager.checkCanceled()
 
-      val file  = ScalaPsiElementFactory.createScalaFileFromText(text, ScalaFeatures.default)
+      val file  = ScalaPsiFactory.detached.createFile(text.trim)
       val alias = file.members.head.asInstanceOf[ScTypeAlias]
       val isScala3 = true
       alias.putUserData(SyntheticNamedElement.ScalaLibrarySyntheticDefinitionSourceFileName, (sourceFileName, isScala3))
@@ -602,7 +602,7 @@ final class SyntheticClasses(project: Project) {
     ): Unit = inCancellableReadAction(s"registerVal($sourceFileName)") {
       ProgressManager.checkCanceled()
 
-      val file  = ScalaPsiElementFactory.createScalaFileFromText(text, ScalaFeatures.default)
+      val file  = ScalaPsiFactory.detached.createFile(text.trim)
       val valDef = file.members.head.asInstanceOf[ScPatternDefinition].bindings.head
       val isScala3 = true
       valDef.putUserData(SyntheticNamedElement.ScalaLibrarySyntheticDefinitionSourceFileName, (sourceFileName, isScala3))

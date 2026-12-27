@@ -2,7 +2,7 @@ package org.jetbrains.plugins.scala.codeInspection.collections
 
 import org.jetbrains.plugins.scala.extensions.childOf
 import org.jetbrains.plugins.scala.lang.psi.api.expr._
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 
 import scala.util.Try
 
@@ -60,7 +60,7 @@ class Qualified private[collections] (
           case _: ScReferenceExpression | _: ScMethodCall | _: ScGenericCall => s"${qual.getText}.apply"
           case _ => s"(${qual.getText}).apply"
         }
-        val ref = Try(ScalaPsiElementFactory.createExpressionWithContextFromText(text, call).asInstanceOf[ScReferenceExpression]).toOption
+        val ref = Try(ScalaPsiFactory.inContext(call).createExpression(text).asInstanceOf[ScReferenceExpression]).toOption
 
         if (ref.isDefined && refCondition(ref.get))
           Some(qual, args)

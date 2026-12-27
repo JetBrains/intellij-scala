@@ -4,8 +4,8 @@ import com.intellij.lang.ASTNode
 import com.intellij.psi.PsiElement
 import com.intellij.psi.javadoc.{PsiDocComment, PsiDocTagValue}
 import org.jetbrains.plugins.scala.lang.psi.api.ScalaElementVisitor
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.createScalaDocTagName
 import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementImpl
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.scaladoc.lexer.ScalaDocTokenType
 import org.jetbrains.plugins.scala.lang.scaladoc.psi.api.ScDocTag
 
@@ -39,7 +39,7 @@ class ScDocTagImpl(node: ASTNode) extends ScalaPsiElementImpl(node) with ScDocTa
   override def setName(name: String): PsiElement = {
     val tagNameNode = findChildByType[PsiElement](ScalaDocTokenType.DOC_TAG_NAME)
     if (tagNameNode != null)
-      tagNameNode.replace(createScalaDocTagName(name))
+      tagNameNode.replace(ScalaPsiFactory.detached.createScalaDocTagName(name))
 
     this
   }

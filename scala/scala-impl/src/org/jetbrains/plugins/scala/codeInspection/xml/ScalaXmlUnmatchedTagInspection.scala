@@ -9,7 +9,7 @@ import org.jetbrains.plugins.scala.codeInspection.AbstractFixOnPsiElement
 import org.jetbrains.plugins.scala.lang.parser.ScalaElementType
 import org.jetbrains.plugins.scala.lang.psi.api.expr.xml.{ScXmlEndTag, ScXmlStartTag}
 import org.jetbrains.plugins.scala.lang.psi.api.{ScalaElementVisitor, ScalaPsiElement}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory._
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 
 final class ScalaXmlUnmatchedTagInspection extends LocalInspectionTool with DumbAware {
   override def isEnabledByDefault: Boolean = true
@@ -66,7 +66,7 @@ final class RenameClosingTagQuickFix(s: ScXmlStartTag)
 
   override protected def doApplyFix(elem: ScXmlStartTag)
                                    (implicit project: Project): Unit =
-    elem.getClosingTag.replace(createXmlEndTag(elem.getTagName))
+    elem.getClosingTag.replace(ScalaPsiFactory.detached.createXmlEndTag(elem.getTagName))
 }
 
 final class RenameOpeningTagQuickFix(s: ScXmlEndTag)
@@ -79,6 +79,6 @@ final class RenameOpeningTagQuickFix(s: ScXmlEndTag)
     val openingTag = elem.getOpeningTag
     val attributes = openingTag.findChildrenByType(ScalaElementType.XML_ATTRIBUTE).map(_.getText)
     val attributesText = if (attributes.isEmpty) "" else attributes.mkString(" ", " ", "")
-    openingTag.replace(createXmlStartTag(elem.getTagName, attributesText))
+    openingTag.replace(ScalaPsiFactory.detached.createXmlStartTag(elem.getTagName, attributesText))
   }
 }

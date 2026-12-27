@@ -19,8 +19,7 @@ import org.jetbrains.plugins.scala.lang.psi.ScImportsHolder
 import org.jetbrains.plugins.scala.lang.psi.api.base.{ScAnnotationsHolder, ScLiteral}
 import org.jetbrains.plugins.scala.lang.psi.api.expr.ScExpression
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.ScPackaging
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
-import org.jetbrains.plugins.scala.project.ScalaFeaturesProvider
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.scalai18n.codeInspection.i18n.internal.BundleExtraction.{BundleExtractionInfo, executeBundleExtraction}
 import org.jetbrains.plugins.scala.scalai18n.codeInspection.i18n.internal.ScalaExtractStringToBundleInspection.*
 
@@ -113,10 +112,7 @@ object ScalaExtractStringToBundleInspection {
           val argString =
             if (arguments.isEmpty) ""
             else arguments.mkString(", ", ", ", "")
-          element.replace(ScalaPsiElementFactory.createExpressionFromText(
-            s"""$bundleClassName.message("$key"$argString)""",
-            ScalaFeaturesProvider.forPsiOrDefault(element)
-          ))
+          element.replace(ScalaPsiFactory.inFileContext(element).createExpression(s"""$bundleClassName.message("$key"$argString)"""))
       }
     }
 

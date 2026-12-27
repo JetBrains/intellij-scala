@@ -2,7 +2,7 @@ package org.jetbrains.plugins.scala.lang.macros.evaluator.impl
 
 import org.jetbrains.plugins.scala.lang.macros.evaluator.{MacroContext, MacroImpl, ScalaMacroTypeable}
 import org.jetbrains.plugins.scala.lang.psi.api.statements.ScFunction
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.types.ScType
 
 /**
@@ -22,6 +22,6 @@ object ShapelessMaterializeGeneric extends ScalaMacroTypeable with ShapelessUtil
     val fields      = extractFields(targetType).map(_._2)
     val reprTpStr   = hlistText(fields)
     val genericStr  = s"$fqGeneric.Aux[${targetType.canonicalText}, $reprTpStr]"
-    ScalaPsiElementFactory.createTypeFromText(genericStr, context.place, null)
+    ScalaPsiFactory.inContext(context.place).createType(genericStr)
   }
 }

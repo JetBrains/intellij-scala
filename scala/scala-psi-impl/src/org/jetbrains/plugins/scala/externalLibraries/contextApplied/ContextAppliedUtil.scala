@@ -4,7 +4,7 @@ import com.intellij.psi.PsiClass
 import org.jetbrains.plugins.scala.lang.psi.api.ScalaPsiElement
 import org.jetbrains.plugins.scala.lang.psi.api.base.types.ScTypeElement
 import org.jetbrains.plugins.scala.lang.psi.api.statements.params.{ScParameter, ScTypeParam}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.types.ValueClassType
 import org.jetbrains.plugins.scala.project.ProjectPsiElementExt
 
@@ -19,7 +19,7 @@ object ContextAppliedUtil {
     context:           ScalaPsiElement
   ): ScalaPsiElement = {
     val tpeText = boundTypeElements.reverse.map(_.getText + s"[$name]").mkString(" with ")
-    ScalaPsiElementFactory.createMethodWithContext(s"def $name: $tpeText = ???", context, null)
+    ScalaPsiFactory.inContext(context).createMethod(s"def $name: $tpeText = ???")
   }
 
   /**

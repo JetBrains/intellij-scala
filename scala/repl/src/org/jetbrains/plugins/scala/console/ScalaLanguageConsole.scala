@@ -23,7 +23,7 @@ import org.jetbrains.plugins.scala.extensions.invokeAndWait
 import org.jetbrains.plugins.scala.lang.psi.api.ScalaFile
 import org.jetbrains.plugins.scala.lang.psi.api.statements.{ScFunction, ScTypeAlias, ScValue, ScVariable}
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.{ScClass, ScObject, ScTrait}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.project.ModuleExt
 import org.jetbrains.plugins.scala.{Scala3Language, ScalaLanguage}
 
@@ -259,7 +259,7 @@ class ScalaLanguageConsole(module: Module, language: Language)
       content + dummyContent
     }
 
-    val file = ScalaPsiElementFactory.createScalaFileFromText(textFinal, module.features)(using getProject)
+    val file = ScalaPsiFactory.detached(module.features)(using getProject).createFile(textFinal.trim)
     file.putUserData(ModuleUtilCore.KEY_MODULE, module)
     file
   }

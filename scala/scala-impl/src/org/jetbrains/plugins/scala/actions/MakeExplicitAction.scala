@@ -16,11 +16,10 @@ import org.jetbrains.plugins.scala.lang.psi.api.ScalaFile
 import org.jetbrains.plugins.scala.lang.psi.api.expr.{ScExpression, ScMethodCall, ScReferenceExpression}
 import org.jetbrains.plugins.scala.lang.psi.api.statements.ScFunction
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.ScTemplateDefinition
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
-import org.jetbrains.plugins.scala.project.ScalaFeaturesProvider
 
 import java.awt.Point
 import javax.swing.JList
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 
 final class MakeExplicitAction extends AnAction(
   ScalaBundle.message("make.implicit.conversion.explicit.action.text"),
@@ -54,7 +53,6 @@ final class MakeExplicitAction extends AnAction(
 object MakeExplicitAction {
 
   import JBPopupFactory.getInstance as PopupFactory
-  import ScalaPsiElementFactory.{createExpressionFromText, createReferenceFromText}
 
   private val MakeExplicit = ScalaBundle.message("make.explicit")
   private val MakeExplicitStatically = ScalaBundle.message("make.explicit.and.import.method")
@@ -138,7 +136,11 @@ object MakeExplicitAction {
       val replacementText = methodCallText(expression, function)
       val (maybeClass, prefix) = classAndPrefix(function, importStatically)(_.qualifiedName)
 
-      runReplace(expression, replacementText)(Option(createReferenceFromText(prefix + replacementText).resolve())) {
+      // A reference in an import can resolve to a method.
+      def importedMethod =
+        ScalaPsiFactory.detached.createImportExpression(prefix + function.name).reference.flatMap(reference => Option(reference.resolve()))
+
+      runReplace(expression, replacementText)(importedMethod) {
         case (reference: ScReferenceExpression, target) => reference.bindToElement(target, maybeClass)
       }
     }
@@ -168,7 +170,7 @@ object MakeExplicitAction {
                               (onExpression: PartialFunction[(ScExpression, PsiElement), Unit])
                               (implicit project: Project, editor: Editor): Unit = {
     def doReplace(): Unit = {
-      val replacement = createExpressionFromText(replacementText, ScalaFeaturesProvider.forPsiOrDefault(expression))
+      val replacement = ScalaPsiFactory.inFileContext(expression).createExpression(replacementText)
 
       IntentionPreviewUtils.write { () =>
         val methodCall = expression.replace(replacement).asInstanceOf[ScMethodCall]

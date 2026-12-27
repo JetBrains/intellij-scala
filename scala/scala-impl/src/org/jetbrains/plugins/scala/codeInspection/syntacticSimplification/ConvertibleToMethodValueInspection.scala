@@ -17,13 +17,13 @@ import org.jetbrains.plugins.scala.lang.psi.api.statements.params.ScClassParamet
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.ScTypeBoundsOwner
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.imports.ScImportStmt
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.ScObject
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.{createExpressionFromText, createExpressionWithContextFromText}
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.types._
 import org.jetbrains.plugins.scala.lang.psi.types.api.FunctionType
 import org.jetbrains.plugins.scala.lang.psi.types.result._
 import org.jetbrains.plugins.scala.lang.refactoring.util.ScalaNamesUtil
 import org.jetbrains.plugins.scala.lang.resolve.ScalaResolveResult
-import org.jetbrains.plugins.scala.project.{ProjectPsiElementExt, ScalaFeaturesProvider}
+import org.jetbrains.plugins.scala.project.ProjectPsiElementExt
 
 object ConvertibleToMethodValueInspection {
   val inspectionName: String = ScalaInspectionBundle.message("displayname.anonymous.function.convertible.to.a.method.value")
@@ -126,7 +126,7 @@ class ConvertibleToMethodValueInspection extends LocalInspectionTool {
   private def isSuitableForReplace(oldExpr: ScExpression, newExprText: String): Boolean = {
     implicit val context: Context = Context(oldExpr)
 
-    val newExpr = createExpressionWithContextFromText(newExprText, oldExpr.getContext, oldExpr)
+    val newExpr = ScalaPsiFactory.inPlaceOf(oldExpr).createExpression(newExprText)
     oldExpr.expectedType(fromUnderscore = false) match {
       case Some(expectedType) if FunctionType.isFunctionType(expectedType) =>
         def conformsExpected(expr: ScExpression): Boolean = expr.`type`().getOrAny `conforms` expectedType
@@ -170,7 +170,7 @@ class ConvertibleToMethodValueQuickFix(expr: ScExpression, replacement: String, 
 
   override protected def doApplyFix(scExpr: ScExpression)
                                    (implicit project: Project): Unit = {
-    val newExpr = createExpressionFromText(replacement, ScalaFeaturesProvider.forPsiOrDefault(expr))
+    val newExpr = ScalaPsiFactory.inFileContext(expr).createExpression(replacement)
     scExpr.replaceExpression(newExpr, removeParenthesis = true)
   }
 }

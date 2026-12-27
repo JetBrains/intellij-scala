@@ -14,6 +14,7 @@ import org.jetbrains.plugins.scala.lang.psi.controlFlow.Instruction
 import org.jetbrains.plugins.scala.lang.psi.controlFlow.impl.{DefinitionInstruction, ReadWriteVariableInstruction}
 import org.jetbrains.plugins.scala.lang.psi.dataFlow.DfaEngine
 import org.jetbrains.plugins.scala.lang.psi.dataFlow.impl.reachingDefs.ReachingDefinitions._
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.impl.toplevel.synthetic.{ScSyntheticFunction, SyntheticNamedElement}
 
 import scala.collection.mutable
@@ -63,21 +64,20 @@ object ReachingDefinitionsCollector {
       case fun: ScFunction => fun.isSynthetic
       case _ => false
     }
-    import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.{createDeclarationFromText, createExpressionWithContextFromText}
     val resolvesAtNewPlace = element match {
       case _: PsiMethod | _: ScSyntheticFunction =>
-        checkResolve(createExpressionWithContextFromText(element.name + " _", place.getContext, place).getFirstChild)
+        checkResolve(ScalaPsiFactory.inPlaceOf(place).createExpression(element.name + " _").getFirstChild)
       case _: ScObject =>
-        checkResolve(createExpressionWithContextFromText(element.name, place.getContext, place))
+        checkResolve(ScalaPsiFactory.inPlaceOf(place).createExpression(element.name))
       case _: ScTypeAlias | _: ScTypeDefinition =>
-        val decl = createDeclarationFromText(s"val dummyVal: ${element.name}", place.getContext, place)
+        val decl = ScalaPsiFactory.inPlaceOf(place).createDeclaration(s"val dummyVal: ${element.name}")
           .asInstanceOf[ScValueDeclaration]
         decl.typeElement match {
           case Some(st: ScSimpleTypeElement) => st.reference.exists(checkResolve)
           case _ => false
         }
       case _ =>
-        checkResolve(createExpressionWithContextFromText(element.name, place.getContext, place))
+        checkResolve(ScalaPsiFactory.inPlaceOf(place).createExpression(element.name))
     }
     isInstanceMethod || isSynthetic || resolvesAtNewPlace
   }

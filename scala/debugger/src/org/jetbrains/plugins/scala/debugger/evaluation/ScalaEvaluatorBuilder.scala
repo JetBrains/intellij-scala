@@ -17,7 +17,7 @@ import org.jetbrains.plugins.scala.lang.psi.api.statements._
 import org.jetbrains.plugins.scala.lang.psi.api.statements.params.ScParameter
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.imports.ScImportStmt
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef._
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.createExpressionWithContextFromText
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.impl.source.ScalaCodeFragment
 import org.jetbrains.plugins.scala.project.{ProjectContext, ProjectContextOwner}
 import org.jetbrains.plugins.scala.statistics.ScalaDebuggerUsagesCollector
@@ -224,7 +224,7 @@ private object byNameParameterFunction {
       val refText = ref.refName
       if (refText.endsWith(byNameFunctionSuffix)) {
         val paramName = refText.stripSuffix(byNameFunctionSuffix)
-        createExpressionWithContextFromText(paramName, ref.getContext, ref) match {
+        ScalaPsiFactory.inPlaceOf(ref).createExpression(paramName) match {
           case (ref: ScReferenceExpression) & ResolvesTo(p: ScParameter) if p.isCallByNameParameter => Some((p, ref))
           case _ => throw EvaluationException(DebuggerBundle.message("cannot.find.by.name.parameter.with.such.name", paramName))
         }

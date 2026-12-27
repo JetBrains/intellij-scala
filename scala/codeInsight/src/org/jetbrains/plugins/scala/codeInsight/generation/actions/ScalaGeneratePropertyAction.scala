@@ -10,7 +10,7 @@ import org.jetbrains.plugins.scala.codeInsight.ScalaCodeInsightBundle
 import org.jetbrains.plugins.scala.lang.psi.TypeAdjuster
 import org.jetbrains.plugins.scala.lang.psi.api.statements.ScVariableDefinition
 import org.jetbrains.plugins.scala.lang.psi.impl.OptionalBracesCode._
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.{createDefinitionWithContext, createNewLine}
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.types.result._
 import org.jetbrains.plugins.scala.project.{ProjectContext, ScalaFeatures, ScalaFeaturesProvider}
 
@@ -56,7 +56,7 @@ object ScalaGeneratePropertyAction {
       val modifiers = definition.getModifierList.getText
 
       def createDefinition(text: String) =
-        createDefinitionWithContext(text, definition.getContext, definition)
+        ScalaPsiFactory.inPlaceOf(definition).createDefinition(text)
 
       val backingVarText = s"private[this] var _$name: $typeText = $defaultValue"
       val backingVar_0 = createDefinition(backingVarText)
@@ -71,7 +71,7 @@ object ScalaGeneratePropertyAction {
 
       val parent = definition.getParent
       val added = Seq(backingVar_0, getter_0, setter_0).map { elem =>
-        parent.addBefore(createNewLine(), definition)
+        parent.addBefore(ScalaPsiFactory.detached.createNewLine(), definition)
         parent.addBefore(elem, definition)
       }
       TypeAdjuster.adjustFor(added)

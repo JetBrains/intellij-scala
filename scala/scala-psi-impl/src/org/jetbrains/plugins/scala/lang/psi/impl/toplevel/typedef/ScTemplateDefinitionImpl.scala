@@ -29,7 +29,7 @@ import org.jetbrains.plugins.scala.lang.psi.api.statements.{ScFunctionDefinition
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.templates.ScExtendsBlock
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef._
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.{ScTypeParametersOwner, ScTypedDefinition}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.{createBodyFromMember, createNewLineNode, createWhitespace, createWithKeyword}
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.impl.ScalaStubBasedElementImpl
 import org.jetbrains.plugins.scala.lang.psi.impl.toplevel.synthetic.ScSyntheticClass
 import org.jetbrains.plugins.scala.lang.psi.light.ScFunctionWrapper
@@ -457,7 +457,7 @@ abstract class ScTemplateDefinitionImpl[T <: ScTemplateDefinition] private[impl]
 
 
     if (beforeNode == null) {
-      templateBody.addChild(createNewLineNode(), beforeNode)
+      templateBody.addChild(ScalaPsiFactory.detached.createNewLineNode(), beforeNode)
     }
 
     val memberNode = member.getNode
@@ -466,7 +466,7 @@ abstract class ScTemplateDefinitionImpl[T <: ScTemplateDefinition] private[impl]
     val newAnchorNode = memberNode.getTreeNext
 
     if (newAnchorNode != null) {
-      val newLineNode = createNewLineNode()
+      val newLineNode = ScalaPsiFactory.detached.createNewLineNode()
       val anchorIsLineTerminator = isLineTerminator(newAnchorNode.getPsi)
       if (anchorIsLineTerminator) {
         templateBody.replaceChild(newAnchorNode, newLineNode)
@@ -484,7 +484,7 @@ abstract class ScTemplateDefinitionImpl[T <: ScTemplateDefinition] private[impl]
     val features: ScalaFeatures = ScalaFeaturesProvider.forPsiOrDefault(extendsBlockNode.getPsi)
 
     if (!projectContext.project.indentationBasedSyntaxEnabled(features)) {
-      val whitespace = createWhitespace.getNode
+      val whitespace = ScalaPsiFactory.detached.createWhitespace().getNode
       //Add a whitespace before `{` to make it `class B {}` and not `class B{}
       if (extendsBlock.getFirstChild == null) {
         //When extends block is empty (e.g. in `class A`) we need to add a whitespace before it, because extends block must start with `{`
@@ -516,16 +516,16 @@ abstract class ScTemplateDefinitionImpl[T <: ScTemplateDefinition] private[impl]
           // but don't add `with` to `given Foo with` - in this case `with` is a child of the extendsBlock node
           val needsWith = !endsWithWithKeyword(templateParentsNode) && !endsWithWithKeyword(extendsBlockNode)
           if (needsWith) {
-            templateParentsNode.addChild(createWhitespace.getNode)
-            templateParentsNode.addChild(createWithKeyword.getNode)
+            templateParentsNode.addChild(ScalaPsiFactory.detached.createWhitespace().getNode)
+            templateParentsNode.addChild(ScalaPsiFactory.detached.createWithKeyword().getNode)
           }
         case _ =>
       }
 
       // given definition does not have a new line inside a template body
-      extendsBlockNode.addChild(createWhitespace("\n  ").getNode)
+      extendsBlockNode.addChild(ScalaPsiFactory.detached.createWhitespace("\n  ").getNode)
     }
-    val bodyElement = createBodyFromMember(member.getText, isGiven, features)
+    val bodyElement = ScalaPsiFactory.inFileContext(extendsBlockNode.getPsi).createTemplateBodyWithMember(member.getText, isGiven)
     extendsBlockNode.addChild(bodyElement.getNode)
     members.head
   }

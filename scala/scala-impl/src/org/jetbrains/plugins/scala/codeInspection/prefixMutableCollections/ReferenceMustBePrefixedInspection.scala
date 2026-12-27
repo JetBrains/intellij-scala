@@ -12,7 +12,7 @@ import org.jetbrains.plugins.scala.lang.psi.api.base.ScReference.qualifier
 import org.jetbrains.plugins.scala.lang.psi.api.base.{ScReference, ScStableCodeReference}
 import org.jetbrains.plugins.scala.lang.psi.api.expr.ScReferenceExpression
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.imports.ScImportSelector
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.{createExpressionWithContextFromText, createReferenceFromText}
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.{ElementScope, ScalaPsiUtil}
 import org.jetbrains.plugins.scala.lang.resolve.ScalaResolveResult.withActual
 import org.jetbrains.plugins.scala.util.IntentionAvailabilityChecker
@@ -64,8 +64,8 @@ object ReferenceMustBePrefixedInspection {
         val replacementText = segments.takeRight(2).mkString(".")
 
         val maybeReplacement = reference match {
-          case _: ScStableCodeReference => Some(createReferenceFromText(replacementText))
-          case ref: ScReferenceExpression => Some(createExpressionWithContextFromText(replacementText, ref.getContext, ref))
+          case _: ScStableCodeReference => Some(ScalaPsiFactory.detached.createStableReference(replacementText, escapeKeywords = true))
+          case ref: ScReferenceExpression => Some(ScalaPsiFactory.inPlaceOf(ref).createExpression(replacementText))
           case _ => None
         }
 

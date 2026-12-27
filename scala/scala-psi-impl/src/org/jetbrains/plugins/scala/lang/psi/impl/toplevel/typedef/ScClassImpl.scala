@@ -18,8 +18,8 @@ import org.jetbrains.plugins.scala.lang.psi.api.statements._
 import org.jetbrains.plugins.scala.lang.psi.api.statements.params.ScParameter
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef._
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.{ScNamedElement, ScTypeParametersOwner}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.ScalaPsiElementCreationException
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory.ScalaPsiElementCreationException
 import org.jetbrains.plugins.scala.lang.psi.impl.base.ScNamedBeginImpl
 import org.jetbrains.plugins.scala.lang.psi.light.ScLightField
 import org.jetbrains.plugins.scala.lang.psi.stubs.ScTemplateDefinitionStub
@@ -149,7 +149,7 @@ class ScClassImpl(stub: ScTemplateDefinitionStub[ScClass],
     else
       cachedInUserData("getSyntheticImplicitMethod", this, ModTracker.libraryAware(this)) {
         try {
-          val method = ScalaPsiElementFactory.createMethodWithContext(implicitMethodText, this.getContext, this)
+          val method = ScalaPsiFactory.inPlaceOf(this).createMethod(implicitMethodText)
           method.syntheticNavigationElement = this
           Some(method)
         } catch {

@@ -1,8 +1,8 @@
 package org.jetbrains.plugins.scala.caches
 
 import com.intellij.psi.PsiElement
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
-import org.jetbrains.plugins.scala.project.{ProjectContext, ScalaFeatures}
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
+import org.jetbrains.plugins.scala.project.ProjectContext
 import org.jetbrains.plugins.scala.util.PsiSelectionUtil
 
 /**
@@ -39,7 +39,7 @@ case class CachedRecursiveFunction(name: String)(implicit projectContext: Projec
 
   private val psi =
     PsiSelectionUtil.selectElement[PsiElement](
-      ScalaPsiElementFactory.createScalaFileFromText("class Test", ScalaFeatures.default)(using projectContext),
+      ScalaPsiFactory.detached(using projectContext).createFile("class Test"),
       PsiSelectionUtil.path("Test")
     )
   private var innerCalls = Seq.empty[CachedRecursiveFunction]

@@ -30,7 +30,7 @@ import org.jetbrains.plugins.scala.lang.psi.api.toplevel.templates.ScTemplateBod
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.*
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.{ScEarlyDefinitions, ScModifierListOwner, ScNamedElement, ScPackaging, ScTypedDefinition}
 import org.jetbrains.plugins.scala.lang.psi.api.{ImplicitArgumentsOwner, ScPackage, ScalaFile}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.*
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.impl.source.ScalaCodeFragment
 import org.jetbrains.plugins.scala.lang.psi.impl.toplevel.synthetic.ScSyntheticFunction
 import org.jetbrains.plugins.scala.lang.psi.types.*
@@ -40,7 +40,6 @@ import org.jetbrains.plugins.scala.lang.psi.types.nonvalue.Parameter
 import org.jetbrains.plugins.scala.lang.psi.types.result.*
 import org.jetbrains.plugins.scala.lang.resolve.{ScalaResolveResult, ScalaResolveResultUtils}
 import org.jetbrains.plugins.scala.project.ProjectPsiElementExt
-import org.jetbrains.plugins.scala.project.ScalaFeaturesProvider
 import org.jetbrains.plugins.scala.util.AnonymousFunction.*
 import org.jetbrains.plugins.scala.util.SAMUtil.SAMToFunctionType
 import org.jetbrains.plugins.scala.util.ScalaBytecodeConstants
@@ -67,7 +66,7 @@ private[evaluation] trait ScalaEvaluatorBuilderUtil {
           case cl: PsiClass if cl.getLanguage.isInstanceOf[JavaLanguage] =>
             new ScalaTypeEvaluator(JVMNameUtil.getJVMQualifiedName(cl))
           case _ =>
-            val expr = createExpressionWithContextFromText(element.name, ref.getContext, ref)
+            val expr = ScalaPsiFactory.inPlaceOf(ref).createExpression(element.name)
             evaluatorFor(expr)
         }
       case Some(p: ScProjectionType) =>
@@ -78,7 +77,7 @@ private[evaluation] trait ScalaEvaluatorBuilderUtil {
           case ScThisType(cl) => s"${cl.name}.this.${p.actualElement.name}"
           case _ => throw EvaluationException(message)
         }
-        val expr = createExpressionWithContextFromText(exprToEvaluate(p), ref.getContext, ref)
+        val expr = ScalaPsiFactory.inPlaceOf(ref).createExpression(exprToEvaluate(p))
         evaluatorFor(expr)
       case _ => throw EvaluationException(message)
     }
@@ -236,7 +235,7 @@ private[evaluation] trait ScalaEvaluatorBuilderUtil {
     if (synth.isStringPlusMethod && arguments.size == 1) {
       val qualText = qualOpt.fold("this")(_.getText)
       val exprText = s"($qualText).concat(_root_.java.lang.String.valueOf(${arguments.head.getText}))"
-      val expr = createExpressionWithContextFromText(exprText, ref.getContext, ref)
+      val expr = ScalaPsiFactory.inPlaceOf(ref).createExpression(exprText)
       return evaluatorFor(expr)
     }
 
@@ -444,7 +443,7 @@ private[evaluation] trait ScalaEvaluatorBuilderUtil {
       }
 
       val builderExprText = s"_root_.scala.collection.Seq.newBuilder[$argTypeText]"
-      val builderExpr = createExpressionWithContextFromText(builderExprText, context, context)
+      val builderExpr = ScalaPsiFactory.inContext(context).createExpression(builderExprText)
       val builderEval = evaluatorFor(builderExpr)
 
       val addOneJVMName = if (builderExpr.newCollectionsFramework) {
@@ -514,7 +513,7 @@ private[evaluation] trait ScalaEvaluatorBuilderUtil {
               case _ => elem.name //from scope
             }
         }
-        val newExpr = createExpressionWithContextFromText(exprText, owner.getContext, owner)
+        val newExpr = ScalaPsiFactory.inPlaceOf(owner).createExpression(exprText)
         evaluatorFor(newExpr)
       case _ =>
         throw EvaluationException(cannotFindMessage)
@@ -670,7 +669,7 @@ private[evaluation] trait ScalaEvaluatorBuilderUtil {
               val methodName = defaultParameterMethodName(fun, paramIndex)
               val localParams = p.paramInCode.toSeq.flatMap(DebuggerUtil.localParamsForDefaultParam(_))
               val localParamRefs =
-                localParams.map(td => createExpressionWithContextFromText(td.name, call.getContext, call))
+                localParams.map(td => ScalaPsiFactory.inPlaceOf(call).createExpression(td.name))
               val localEvals = localParamRefs.map(evaluatorFor(_))
               functionEvaluator(ref.qualifier, ref, methodName, previousClausesEvaluators ++ localEvals, isDefaultArg = true)
             }
@@ -753,7 +752,7 @@ private[evaluation] trait ScalaEvaluatorBuilderUtil {
             val clName = c.name
             val paramName = c.allClauses.flatMap(_.parameters).map(_.name).headOption.getOrElse("$this")
             val text = s"new $clName($paramName).${call.getText}"
-            val expr = createExpressionFromText(text, ScalaFeaturesProvider.forPsiOrDefault(call.getContext))
+            val expr = ScalaPsiFactory.inFileContext(call.getContext).createExpression(text)
             evaluatorFor(expr)
           case _ =>
             val args = argumentEvaluators(fun, matchedParameters, call, ref, arguments)
@@ -974,7 +973,7 @@ private[evaluation] trait ScalaEvaluatorBuilderUtil {
           val rExprText = stmt.rightExpression.fold("null")(_.getText)
           val args = (call.args.exprs.map(_.getText) :+ rExprText).mkString("(", ", ", ")")
           val exprText = s"($invokedText).update$args"
-          val expr = createExpressionWithContextFromText(exprText, stmt.getContext, stmt)
+          val expr = ScalaPsiFactory.inPlaceOf(stmt).createExpression(exprText)
           evaluatorFor(expr)
         case _ =>
           val leftEvaluator = evaluatorFor(stmt.leftExpression)
@@ -1001,8 +1000,8 @@ private[evaluation] trait ScalaEvaluatorBuilderUtil {
       ref.resolve() match {
         case fun: ScFunctionDefinition =>
           val elem = ref.bind().get.getActualElement //object or case class
-          val qual = ref.qualifier.map(q => createExpressionWithContextFromText(q.getText, q.getContext, q))
-          val refExpr = createExpressionWithContextFromText(ref.getText, ref.getContext, ref)
+          val qual = ref.qualifier.map(q => ScalaPsiFactory.inPlaceOf(q).createExpression(q.getText))
+          val refExpr = ScalaPsiFactory.inPlaceOf(ref).createExpression(ref.getText)
           val refEvaluator = evaluatorForReferenceWithoutParameters(qual, elem, refExpr.asInstanceOf[ScReferenceExpression])
 
           val funName = fun.name
@@ -1036,7 +1035,7 @@ private[evaluation] trait ScalaEvaluatorBuilderUtil {
                       new NewValueClassInstanceEvaluator(new ScalaTypeEvaluator(JVMNameUtil.getJVMRawText("scala.Array$UnapplySeqWrapper")), extractEval)
                     )
                   )
-                val indexExpr = createExpressionFromText("" + nextPatternIndex, ScalaFeaturesProvider.forPsiOrDefault(pattern))(using pattern.getManager)
+              val indexExpr = ScalaPsiFactory.inFileContext(pattern).createExpression("" + nextPatternIndex)
                 val indexEval = evaluatorFor(indexExpr)
                 ScalaMethodEvaluator(getEval, "apply", JVMNameUtil.getJVMRawText("(I)Ljava/lang/Object;"), Seq(indexEval))
               }
@@ -1099,13 +1098,13 @@ private[evaluation] trait ScalaEvaluatorBuilderUtil {
                   else as.getText
                 }
                 val exprText = s"_root_.scala.Array.ofDim$typeArgs$args"
-                val expr = createExpressionWithContextFromText(exprText, templ.getContext, templ)
+                val expr = ScalaPsiFactory.inPlaceOf(templ).createExpression(exprText)
                 evaluatorFor(expr)
               case Some(clazz) if isScalaSynthetic(clazz) =>
                 // Synthetic classes cannot be instantiated with `new`, unless the class is `scala.AnyRef`.
                 if (clazz.qualifiedName == "scala.AnyRef") {
                   val exprText = "new _root_.java.lang.Object()"
-                  val expr = createExpressionWithContextFromText(exprText, templ.getContext, templ)
+                  val expr = ScalaPsiFactory.inPlaceOf(templ).createExpression(exprText)
                   evaluatorFor(expr)
                 } else {
                   val modifier = if (clazz.qualifiedName == "scala.Singleton") "trait" else "class"
@@ -1176,7 +1175,7 @@ private[evaluation] trait ScalaEvaluatorBuilderUtil {
   def fromLocalArgEvaluator(local: ScTypedDefinition): Evaluator = {
     val name = local.asInstanceOf[PsiNamedElement].name
     val elemAt = position.getElementAt
-    val ref = createExpressionWithContextFromText(name, elemAt, elemAt)
+    val ref = ScalaPsiFactory.inContext(elemAt).createExpression(name)
     val refEval = evaluatorFor(ref)
 
     FromLocalArgEvaluator(refEval)
@@ -1184,7 +1183,7 @@ private[evaluation] trait ScalaEvaluatorBuilderUtil {
 
 
   def expressionFromTextEvaluator(string: String, context: PsiElement): Evaluator = {
-    val expr = createExpressionWithContextFromText(string, context.getContext, context)
+    val expr = ScalaPsiFactory.inPlaceOf(context).createExpression(string)
     evaluatorFor(expr)
   }
 
@@ -1231,10 +1230,7 @@ private[evaluation] trait ScalaEvaluatorBuilderUtil {
     case _ =>
       literal.getValue match {
         case symbol: Symbol =>
-          val expr = createExpressionFromText(
-            s"""Symbol("${symbol.name}")""",
-            ScalaFeaturesProvider.forPsiOrDefault(literal.getContext)
-          )
+          val expr = ScalaPsiFactory.inFileContext(literal.getContext).createExpression(s"""Symbol("${symbol.name}")""")
           evaluatorFor(expr)
         case value =>
           ScalaLiteralEvaluator(literal, value)
@@ -1273,7 +1269,7 @@ private[evaluation] trait ScalaEvaluatorBuilderUtil {
   def scMethodCallEvaluator(methodCall: ScMethodCall): Evaluator = {
     def applyCall(invokedText: String, argsText: String) = {
       val newExprText = s"($invokedText).apply$argsText"
-      createExpressionWithContextFromText(newExprText, methodCall.getContext, methodCall)
+      ScalaPsiFactory.inPlaceOf(methodCall).createExpression(newExprText)
     }
 
     @tailrec
@@ -1366,9 +1362,9 @@ private[evaluation] trait ScalaEvaluatorBuilderUtil {
     val newExpression = infix match {
       case ScInfixExpr.withAssoc(ElementText(baseText), isUpdate(operation), ElementText(argumentText)) =>
         val exprText = s"$baseText = $baseText $operation $argumentText"
-        createExpressionWithContextFromText(exprText, infix.getContext, infix)
+        ScalaPsiFactory.inPlaceOf(infix).createExpression(exprText)
       case _ =>
-        createEquivMethodCall(infix)
+        ScalaPsiFactory.inPlaceOf(infix).createEquivalentMethodCall(infix)
     }
 
     evaluatorFor(newExpression)
@@ -1382,13 +1378,13 @@ private[evaluation] trait ScalaEvaluatorBuilderUtil {
   }
 
   def postfixExprEvaluator(p: ScPostfixExpr): Evaluator = {
-    val equivRef = createEquivQualifiedReference(p)
+    val equivRef = ScalaPsiFactory.inPlaceOf(p).createEquivalentQualifiedReference(p)
     evaluatorFor(equivRef)
   }
 
   def prefixExprEvaluator(p: ScPrefixExpr): Evaluator = {
     val newExprText = s"(${p.operand.getText}).unary_${p.operation.refName}"
-    val newExpr = createExpressionWithContextFromText(newExprText, p.getContext, p)
+    val newExpr = ScalaPsiFactory.inPlaceOf(p).createExpression(newExprText)
     evaluatorFor(newExpr)
   }
 
@@ -1406,7 +1402,7 @@ private[evaluation] trait ScalaEvaluatorBuilderUtil {
 
   def tupleEvaluator(tuple: ScTuple): Evaluator = {
     val exprText = "_root_.scala.Tuple" + tuple.exprs.length + tuple.exprs.map(_.getText).mkString("(", ", ", ")")
-    val expr = createExpressionWithContextFromText(exprText, tuple.getContext, tuple)
+    val expr = ScalaPsiFactory.inPlaceOf(tuple).createExpression(exprText)
     evaluatorFor(expr)
   }
 
@@ -1638,7 +1634,7 @@ object ScalaEvaluatorBuilderUtil {
               throw EvaluationException(DebuggerBundle.message("implicit.conversions.from.dependent.objects"))
             case _ => callText //from scope
           }
-          createExpressionWithContextFromText(newExprText, expr.getContext, expr)
+          ScalaPsiFactory.inPlaceOf(expr).createExpression(newExprText)
       }
     }
 

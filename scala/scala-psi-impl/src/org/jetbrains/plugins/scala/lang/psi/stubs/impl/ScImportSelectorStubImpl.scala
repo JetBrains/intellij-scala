@@ -6,8 +6,8 @@ import com.intellij.psi.tree.IElementType
 import com.intellij.util.SofterReference
 import org.jetbrains.plugins.scala.lang.psi.api.base.ScStableCodeReference
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.imports.ScImportSelector
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.createReferenceFromText
-import org.jetbrains.plugins.scala.lang.psi.stubs.ScImportSelectorStub
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
+import org.jetbrains.plugins.scala.lang.psi.stubs.{ScImportSelectorStub, ScStubElement}
 
 class ScImportSelectorStubImpl(parent: StubElement[? <: PsiElement],
                                elementType: IElementType,
@@ -18,16 +18,15 @@ class ScImportSelectorStubImpl(parent: StubElement[? <: PsiElement],
                                override val isWildcardSelector: Boolean,
                                override val isGivenSelector: Boolean,
                                override val typeText: Option[String])
-  extends StubBase[ScImportSelector](parent, elementType) with ScImportSelectorStub with PsiOwner[ScImportSelector] {
+  extends StubBase[ScImportSelector](parent, elementType) with ScImportSelectorStub
+    with PsiOwner[ScImportSelector]
+    with ScStubElement[ScImportSelector] {
 
   private var referenceReference: SofterReference[Option[ScStableCodeReference]] = scala.compiletime.uninitialized
 
   override def reference: Option[ScStableCodeReference] = {
-    getFromOptionalReference(referenceReference) {
-      case (context, child) =>
-        referenceText.map {
-          createReferenceFromText(_, context, child)
-        }
+    getFromOptionalReference(referenceReference) { context =>
+      referenceText.map(ScalaPsiFactory.inContext(context).createStableReference(_))
     } (referenceReference = _)
   }
 }

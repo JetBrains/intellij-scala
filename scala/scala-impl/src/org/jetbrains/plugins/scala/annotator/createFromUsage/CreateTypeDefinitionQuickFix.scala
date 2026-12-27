@@ -20,9 +20,8 @@ import org.jetbrains.plugins.scala.lang.psi.api.base.ScReference
 import org.jetbrains.plugins.scala.lang.psi.api.base.types.{ScParameterizedTypeElement, ScSimpleTypeElement}
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.templates.ScTemplateBody
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.{ScClass, ScTemplateDefinition, ScTypeDefinition}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory._
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.refactoring.util.ScalaDirectoryService
-import org.jetbrains.plugins.scala.project.ScalaFeaturesProvider
 import org.jetbrains.plugins.scala.{ScalaBundle, ScalaFileType, isUnitTestMode}
 
 abstract class CreateTypeDefinitionQuickFix(ref: ScReference, kind: ClassKind)
@@ -87,7 +86,7 @@ abstract class CreateTypeDefinitionQuickFix(ref: ScReference, kind: ClassKind)
 
   private def createSyntheticDefinitionForPreview = {
     val text = s"${kind.keyword} $name"
-    val file = createScalaFileFromText(text, ScalaFeaturesProvider.forPsiOrDefault(ref))
+    val file = ScalaPsiFactory.inFileContext(ref).createFile(text.trim)
     val definition = PsiTreeUtil.findChildOfType(file, classOf[ScTypeDefinition])
     //afterCreationWork(definition, editor)
     val fileType = ScalaFileType.INSTANCE
@@ -120,9 +119,11 @@ abstract class CreateTypeDefinitionQuickFix(ref: ScReference, kind: ClassKind)
       if (!IntentionPreviewUtils.prepareElementForWrite(parent)) return
 
       val text = s"${kind.keyword} $name"
-      val newTd = createTemplateDefinitionFromText(text, parent, parent.getFirstChild)
+      // An empty parent has no child to take the position of.
+      val factory = Option(parent.getFirstChild).fold(ScalaPsiFactory.inContext(parent))(ScalaPsiFactory.inPlaceOf)
+      val newTd = factory.createTemplateDefinition(text)
       val anchor = anchorAfter.orNull
-      parent.addBefore(createNewLine()(using parent.getManager), anchor)
+      parent.addBefore(ScalaPsiFactory.detached(using parent.getManager).createNewLine(), anchor)
       val result = parent.addBefore(newTd, anchor)
       afterCreationWork(result.asInstanceOf[ScTypeDefinition])(editor)
     }
@@ -220,7 +221,7 @@ abstract class CreateTypeDefinitionQuickFix(ref: ScReference, kind: ClassKind)
         case args => args.indices.map(i => s"T${i + 1}").mkString("[", ", ", "]")
       }
       val nameId = clazz.nameId
-      val clause = createTypeParameterClauseFromTextWithContext(paramsText, clazz, nameId)
+      val clause = ScalaPsiFactory.inPlaceOf(nameId).createTypeParameterClause(paramsText)
       clazz.addAfter(clause, nameId)
     case _ =>
   }
@@ -230,7 +231,7 @@ abstract class CreateTypeDefinitionQuickFix(ref: ScReference, kind: ClassKind)
       case cl: ScClass =>
         val constr = cl.constructor.get
         val text = parametersText(ref)
-        val parameters = createClassParamClausesWithContext(text, constr)
+        val parameters = ScalaPsiFactory.inContext(constr).createClassParameterClauses(text)
         constr.parameterList.replace(parameters)
       case _ =>
     }
@@ -282,7 +283,7 @@ final class CreateAnnotationClassQuickFix(ref: ScReference)
   override val getFamilyName: String = ScalaBundle.message("family.name.create.annotation.class")
 
   override protected def afterCreationWork(td: ScTypeDefinition)(editor: Editor): Unit = {
-    createTypeElementFromText("scala.annotation.StaticAnnotation", ScalaFeaturesProvider.forPsiOrDefault(td)) match {
+    ScalaPsiFactory.inFileContext(td).createTypeElement("scala.annotation.StaticAnnotation") match {
       case ScSimpleTypeElement(ScReference(staticAnnotation: ScTypeDefinition)) =>
         org.jetbrains.plugins.scala.lang.refactoring.extractTrait.ExtractSuperUtil.addExtendsTo(td, staticAnnotation)
       case _ =>

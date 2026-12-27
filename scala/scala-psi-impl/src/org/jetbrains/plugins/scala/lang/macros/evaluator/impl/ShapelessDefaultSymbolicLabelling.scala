@@ -2,7 +2,7 @@ package org.jetbrains.plugins.scala.lang.macros.evaluator.impl
 
 import org.jetbrains.plugins.scala.lang.macros.evaluator.{MacroContext, MacroImpl, ScalaMacroTypeable}
 import org.jetbrains.plugins.scala.lang.psi.api.statements.ScFunction
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.types.ScType
 
 /**
@@ -30,6 +30,6 @@ object ShapelessDefaultSymbolicLabelling extends ScalaMacroTypeable with Shapele
       s"$fqColonColon[${mkParamTp(pName, pType.canonicalText)}, $suffix]"
     }
     val genericStr  = s"$fqDefSymLab.Aux[${targetClass.canonicalText}, $reprTpStr]"
-    ScalaPsiElementFactory.createTypeFromText(genericStr, context.place, null)
+    ScalaPsiFactory.inContext(context.place).createType(genericStr)
   }
 }

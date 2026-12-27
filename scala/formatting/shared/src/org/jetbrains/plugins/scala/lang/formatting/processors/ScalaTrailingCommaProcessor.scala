@@ -17,7 +17,7 @@ import org.jetbrains.plugins.scala.lang.psi.api.base.types.{ScNamedTupleTypeElem
 import org.jetbrains.plugins.scala.lang.psi.api.expr.{ScArgumentExprList, ScBlockExpr, ScNamedTuple, ScTuple, ScTypedExpression}
 import org.jetbrains.plugins.scala.lang.psi.api.statements.params.{ScParameterClause, ScTypeParamClause}
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.imports.ScImportExpr
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.project.ProjectPsiFileExt
 
 class ScalaTrailingCommaProcessor extends PostFormatProcessor {
@@ -165,7 +165,7 @@ private class ScalaTrailingCommaVisitor(settings: CodeStyleSettings) extends Sca
             case _ => false
           }
           if (!isCommaNext && trailingElement.followedByNewLine() && !isSingleInfixBlock) {
-            val newComma = ScalaPsiElementFactory.createComma(using project)
+            val newComma = ScalaPsiFactory.detached(using project).createComma()
             CodeEditUtil.addChild(
               SourceTreeToPsiMap.psiElementToTree(parent),
               SourceTreeToPsiMap.psiElementToTree(newComma),

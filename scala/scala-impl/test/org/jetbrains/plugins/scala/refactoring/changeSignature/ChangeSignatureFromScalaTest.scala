@@ -5,7 +5,7 @@ import com.intellij.psi.PsiMember
 import com.intellij.refactoring.changeSignature.{ChangeSignatureProcessorBase, ParameterInfo}
 import org.jetbrains.plugins.scala.extensions.{ObjectExt, PathExt}
 import org.jetbrains.plugins.scala.lang.psi.api.base.ScMethodLike
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.createTypeFromText
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.types.ScType
 import org.jetbrains.plugins.scala.lang.psi.types.api._
 import org.jetbrains.plugins.scala.lang.refactoring.changeSignature.{ScalaChangeSignatureHandler, ScalaParameterInfo}
@@ -81,7 +81,7 @@ class ChangeSignatureFromScalaTest extends ChangeSignatureTestBase {
 
   @Test
   def testGenerics(): Unit = {
-    def tpe = createTypeFromText("T", targetMethod, targetMethod).get
+    def tpe = ScalaPsiFactory.inContext(targetMethod).createType("T").get
     doTest(null, "foo", "T", Seq(Seq(parameterInfo("t", 0, tpe))))
   }
 

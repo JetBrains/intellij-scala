@@ -6,8 +6,7 @@ import com.intellij.openapi.project.Project
 import org.jetbrains.plugins.scala.codeInspection.ScalaInspectionBundle
 import org.jetbrains.plugins.scala.codeInspection.quickfix.ConvertFromInfixPatternQuickFix.message
 import org.jetbrains.plugins.scala.lang.psi.api.base.patterns.{ScInfixPattern, ScParenthesisedPattern}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
-import org.jetbrains.plugins.scala.project.ScalaFeaturesProvider
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 
 final class ConvertFromInfixPatternQuickFix(expr: ScInfixPattern) extends PsiUpdateModCommandAction[ScInfixPattern](expr) {
   override def getFamilyName: String = message
@@ -20,7 +19,7 @@ object ConvertFromInfixPatternQuickFix {
   val message: String = ScalaInspectionBundle.message("convert.from.infix.pattern")
 
   def applyFix(infixPattern: ScInfixPattern)(implicit project: Project): Unit = {
-    val replacement = ScalaPsiElementFactory.createPatternFromText(computeReplacementText(infixPattern), ScalaFeaturesProvider.forPsiOrDefault(infixPattern))
+    val replacement = ScalaPsiFactory.inFileContext(infixPattern).createPattern(computeReplacementText(infixPattern))
 
     val elementToReplace = infixPattern.getContext match {
       case x: ScParenthesisedPattern => x

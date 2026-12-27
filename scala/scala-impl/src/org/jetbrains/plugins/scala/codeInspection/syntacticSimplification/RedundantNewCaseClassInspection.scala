@@ -10,7 +10,7 @@ import org.jetbrains.plugins.scala.lang.psi.api.expr.{ScExpression, ScMethodCall
 import org.jetbrains.plugins.scala.lang.psi.api.statements.{ScFunctionDefinition, ScTypeAlias}
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.templates.ScTemplateParents
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.ScClass
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.resolve.ScalaResolveResult
 
 class RedundantNewCaseClassInspection extends LocalInspectionTool {
@@ -36,7 +36,7 @@ class RedundantNewCaseClassInspection extends LocalInspectionTool {
 
   private def hasApplyDefinedOnCaseClass(constrInvocation: ScConstructorInvocation): Boolean = {
     val constructorText = constrInvocation.getText
-    val expression = ScalaPsiElementFactory.createExpressionWithContextFromText(constructorText, constrInvocation.getContext, constrInvocation)
+    val expression = ScalaPsiFactory.inPlaceOf(constrInvocation).createExpression(constructorText)
     val reference = getDeepestInvokedReference(expression).filter(_.isValid)
 
     reference.flatMap(_.bind())

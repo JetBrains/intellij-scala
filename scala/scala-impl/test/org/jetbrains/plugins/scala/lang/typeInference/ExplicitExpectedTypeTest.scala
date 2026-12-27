@@ -5,7 +5,7 @@ import org.intellij.lang.annotations.Language
 import org.jetbrains.plugins.scala.TypecheckerTests
 import org.jetbrains.plugins.scala.base.ScalaLightCodeInsightFixtureTestCase
 import org.jetbrains.plugins.scala.lang.psi.api.expr.ScExpression
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.types.{Context, TypePresentationContext}
 import org.jetbrains.plugins.scala.lang.psi.types.result._
 import org.junit.Assert.{assertEquals, assertNotNull}
@@ -49,7 +49,7 @@ class ExplicitExpectedTypeTest extends ScalaLightCodeInsightFixtureTestCase {
     assertNotNull("No expression between the markers", expression)
 
     val typeResult = expectedType match {
-      case Some(pt) => expression.`type`(pt.map(ScalaPsiElementFactory.createTypeFromText(_, expression, null).get))
+      case Some(pt) => expression.`type`(pt.map(ScalaPsiFactory.inContext(expression).createType(_).get))
       case None     => expression.`type`()
     }
 

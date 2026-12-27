@@ -18,12 +18,11 @@ import org.jetbrains.plugins.scala.lang.psi.api.expr.ScExpression
 import org.jetbrains.plugins.scala.lang.psi.api.statements._
 import org.jetbrains.plugins.scala.lang.psi.api.statements.params.{ScParameterClause, ScTypeParam, ScTypeParamClause}
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.ScTemplateDefinition
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory._
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.types.{PhysicalMethodSignature, ScTypeExt}
 import org.jetbrains.plugins.scala.lang.resolve.processor.CompletionProcessor
 import org.jetbrains.plugins.scala.lang.resolve.{ResolveUtils, ScalaResolveResult}
 import org.jetbrains.plugins.scala.overrideImplement
-import org.jetbrains.plugins.scala.project.ScalaFeaturesProvider
 
 import scala.annotation.nowarn
 import scala.collection.immutable.ArraySeq
@@ -112,7 +111,7 @@ final class ScalaGenerateDelegateHandler extends GenerateDelegateHandler {
       case ScSignatureClause.TermClause(clause) => paramClauseApplicationText(clause)
     }.mkString
 
-    createExpressionFromText(s"$dText.$methodName$signatureArguments", ScalaFeaturesProvider.forPsiOrDefault(context))(using prototype.getManager)
+    ScalaPsiFactory.inFileContext(context).createExpression(s"$dText.$methodName$signatureArguments")
   }
 
   private def delegateText(delegate: ClassMember): String = {
@@ -136,7 +135,9 @@ final class ScalaGenerateDelegateHandler extends GenerateDelegateHandler {
     val aClass = findClassAtCaret(file, editor)
     if (aClass == null) return null
     val tBody = aClass.extendsBlock.templateBody.get
-    val place = createExpressionWithContextFromText(delegateText(delegate), tBody, tBody.getFirstChild)
+    // An empty body has no child to take the position of.
+    val factory = Option(tBody.getFirstChild).fold(ScalaPsiFactory.inContext(tBody))(ScalaPsiFactory.inPlaceOf)
+    val place = factory.createExpression(delegateText(delegate))
 
     val candidates = CompletionProcessor.variants(delegateType, place)
     val members = toMethodMembers(candidates, place)

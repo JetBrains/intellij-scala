@@ -18,7 +18,7 @@ import org.jetbrains.plugins.scala.lang.psi.api.statements.params.{ScParameter, 
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.ScTypedDefinition
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef._
 import org.jetbrains.plugins.scala.lang.psi.api.{InferUtil, ScPackage, ScalaElementVisitor, ScalaFile, ScalaRecursiveElementVisitor}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.{createExpressionWithContextFromText, createReferenceExpressionFromText}
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.impl.toplevel.synthetic.ScSyntheticFunction
 import org.jetbrains.plugins.scala.lang.psi.types._
 import org.jetbrains.plugins.scala.lang.psi.types.api._
@@ -113,9 +113,9 @@ class ScReferenceExpressionImpl(node: ASTNode) extends ScReferenceImpl(node) wit
     def tail(qualName: String)(simpleImport: => PsiElement): PsiElement = {
       safeBindToElement(qualName, {
         case (qual, true) =>
-          createExpressionWithContextFromText(qual, getContext, this).asInstanceOf[ScReferenceExpression]
+          ScalaPsiFactory.inPlaceOf(this).createExpression(qual).asInstanceOf[ScReferenceExpression]
         case (qual, false) =>
-          createReferenceExpressionFromText(qual)
+          ScalaPsiFactory.detached.createReferenceExpression(qual)
       })(simpleImport)
     }
 
@@ -131,7 +131,7 @@ class ScReferenceExpressionImpl(node: ASTNode) extends ScReferenceImpl(node) wit
           ScImportsHolder(this).addImportForClass(c, ref = this)
           //need to use unqualified reference with new import
           if (!this.isQualified) this
-          else this.replace(createReferenceExpressionFromText(this.refName))
+          else this.replace(ScalaPsiFactory.detached.createReferenceExpression(this.refName))
           //todo: conflicts with other classes with same name?
         }
       } else this

@@ -13,8 +13,7 @@ import org.jetbrains.plugins.scala.editor.{AutoBraceAdvertiser, AutoBraceUtils, 
 import org.jetbrains.plugins.scala.extensions.*
 import org.jetbrains.plugins.scala.lang.lexer.{ScalaTokenType, ScalaTokenTypes}
 import org.jetbrains.plugins.scala.lang.psi.api.expr.ScBlock
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
-import org.jetbrains.plugins.scala.project.ScalaFeaturesProvider
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.util.IndentUtil.calcIndent
 
 import java.util as ju
@@ -276,9 +275,7 @@ object AutoBraceInsertionTools {
         enclosementText.substring(0, statementStartInEnclosement) +
           enclosementText.substring(caretInEnclosement)
       probeFile =
-        ScalaPsiElementFactory.createScalaFileFromText(
-          enclosementTextWithoutStatement, ScalaFeaturesProvider.forPsiOrDefault(element), shouldTrimText = false
-        )(using element.getProject)
+        ScalaPsiFactory.inFileContext(element).createFile(enclosementTextWithoutStatement)
 
       // find the expression that comes after the statement start (which is parsed corretly now in the dummy file)
       probeExprBeginOrWs = probeFile.findElementAt(statementStartInEnclosement)

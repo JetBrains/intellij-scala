@@ -4,7 +4,7 @@ package format
 import org.jetbrains.plugins.scala.base.ScalaLightCodeInsightFixtureTestCase
 import org.jetbrains.plugins.scala.lang.psi.api.base.ScInterpolatedStringLiteral
 import org.jetbrains.plugins.scala.lang.psi.api.expr.ScExpression
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.createExpressionFromText
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.project.ScalaFeatures
 import org.junit.Assert._
 
@@ -140,6 +140,6 @@ class InterpolatedStringFormatterTest extends ScalaLightCodeInsightFixtureTestCa
   }
 
   private def exp(s: String): ScExpression = {
-    createExpressionFromText(s, ScalaFeatures.onlyByVersion(version))(using getProject)
+    ScalaPsiFactory.detached(ScalaFeatures.onlyByVersion(version))(using getProject).createExpression(s)
   }
 }

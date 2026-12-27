@@ -21,9 +21,8 @@ import org.jetbrains.plugins.scala.lang.psi.api.base.ScStableCodeReference
 import org.jetbrains.plugins.scala.lang.psi.api.statements.ScPatternDefinition
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.templates.ScTemplateBody
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.ScTypeDefinition
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.*
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.refactoring.extractTrait.ExtractSuperUtil
-import org.jetbrains.plugins.scala.project.ScalaFeaturesProvider
 import org.jetbrains.plugins.scala.testingSupport.test.scalatest.ScalaTestUtil
 import org.jetbrains.plugins.scala.testingSupport.test.utest.UTestTestFramework
 import org.jetbrains.plugins.scala.testingSupport.test.{AbstractTestFramework, TestConfigurationUtil}
@@ -125,10 +124,10 @@ class ScalaTestGenerator extends TestGenerator {
       return
 
     def addExtendsRef(refName: String): PsiElement = {
-      val (extendsToken, classParents) = createClassTemplateParents(refName, ScalaFeaturesProvider.forPsiOrDefault(typeDefinition))(using typeDefinition.getManager)
+      val (extendsToken, classParents) = ScalaPsiFactory.inFileContext(typeDefinition).createTemplateParents(refName)
       val extendsAdded = extendsBlock.addBefore(extendsToken, extendsBlock.getFirstChild)
       val res = extendsBlock.addAfter(classParents, extendsAdded)
-      extendsBlock.addBefore(createWhitespace(using extendsAdded.getProject), res)
+      extendsBlock.addBefore(ScalaPsiFactory.inFileContext(extendsAdded).createWhitespace(), res)
       res
     }
 
@@ -215,12 +214,12 @@ object ScalaTestGenerator {
 
     withAnnotation("org.scalatest.BeforeAndAfterEach", typeDef, body) { closingBrace =>
       if (generateBefore) {
-        body.addBefore(createMethodFromText("override def beforeEach(): Unit = {\n\n}", ScalaFeaturesProvider.forPsiOrDefault(typeDef)), closingBrace)
-        body.addBefore(createNewLine(), closingBrace)
+        body.addBefore(ScalaPsiFactory.inFileContext(typeDef).createMethod("override def beforeEach(): Unit = {\n\n}"), closingBrace)
+        body.addBefore(ScalaPsiFactory.detached.createNewLine(), closingBrace)
       }
       if (generateAfter) {
-        body.addBefore(createMethodFromText("override def afterEach(): Unit = {\n\n}", ScalaFeaturesProvider.forPsiOrDefault(typeDef)), closingBrace)
-        body.addBefore(createNewLine(), closingBrace)
+        body.addBefore(ScalaPsiFactory.inFileContext(typeDef).createMethod("override def afterEach(): Unit = {\n\n}"), closingBrace)
+        body.addBefore(ScalaPsiFactory.detached.createNewLine(), closingBrace)
       }
     }
   }
@@ -231,14 +230,14 @@ object ScalaTestGenerator {
 
     if (generateBefore) {
       withAnnotation("org.specs2.specification.BeforeEach", typeDef, body) { last =>
-        body.addBefore(createMethodFromText("override protected def before: Any = {\n\n}", ScalaFeaturesProvider.forPsiOrDefault(typeDef)), last)
-        body.addBefore(createNewLine(), last)
+        body.addBefore(ScalaPsiFactory.inFileContext(typeDef).createMethod("override protected def before: Any = {\n\n}"), last)
+        body.addBefore(ScalaPsiFactory.detached.createNewLine(), last)
       }
     }
     if (generateAfter) {
       withAnnotation("org.specs2.specification.AfterEach", typeDef, body) { last =>
-        body.addBefore(createMethodFromText("override protected def after: Any = {\n\n}", ScalaFeaturesProvider.forPsiOrDefault(typeDef)), last)
-        body.addBefore(createNewLine(), last)
+        body.addBefore(ScalaPsiFactory.inFileContext(typeDef).createMethod("override protected def after: Any = {\n\n}"), last)
+        body.addBefore(ScalaPsiFactory.detached.createNewLine(), last)
       }
     }
   }
@@ -257,8 +256,8 @@ object ScalaTestGenerator {
       val result =
         s"""$feature("Methods tests") {
            |$methodsConcat}""".stripMargin
-      templateBody.addBefore(createExpressionFromText(result, ScalaFeaturesProvider.forPsiOrDefault(templateBody)), templateBody.getLastChild)
-      templateBody.addBefore(createNewLine(), templateBody.getLastChild)
+      templateBody.addBefore(ScalaPsiFactory.inFileContext(templateBody).createExpression(result), templateBody.getLastChild)
+      templateBody.addBefore(ScalaPsiFactory.detached.createNewLine(), templateBody.getLastChild)
     }
   }
 
@@ -267,12 +266,12 @@ object ScalaTestGenerator {
 
     if (methods.nonEmpty) {
       val closingBrace = templateBody.getLastChild
-      templateBody.addBefore(createExpressionFromText(s"behavior of ${className.quoted}", ScalaFeaturesProvider.forPsiOrDefault(templateBody)), closingBrace)
-      templateBody.addBefore(createNewLine("\n\n"), closingBrace)
+      templateBody.addBefore(ScalaPsiFactory.inFileContext(templateBody).createExpression(s"behavior of ${className.quoted}"), closingBrace)
+      templateBody.addBefore(ScalaPsiFactory.detached.createNewLine("\n\n"), closingBrace)
       val results = methods.map(m => s"it should ${m.nameQuoted} in {\n\n}")
-      results.map(createExpressionFromText(_, ScalaFeaturesProvider.forPsiOrDefault(templateBody))).foreach(expr => {
+      results.map(ScalaPsiFactory.inFileContext(templateBody).createExpression(_)).foreach(expr => {
         templateBody.addBefore(expr, closingBrace)
-        templateBody.addBefore(createNewLine("\n\n"), closingBrace)
+        templateBody.addBefore(ScalaPsiFactory.detached.createNewLine("\n\n"), closingBrace)
       })
     }
   }
@@ -286,8 +285,8 @@ object ScalaTestGenerator {
       val result =
         s""""Methods tests" - {
            |$methodsConcat}""".stripMargin
-      templateBody.addBefore(createExpressionFromText(result, ScalaFeaturesProvider.forPsiOrDefault(templateBody)), templateBody.getLastChild)
-      templateBody.addBefore(createNewLine(), templateBody.getLastChild)
+      templateBody.addBefore(ScalaPsiFactory.inFileContext(templateBody).createExpression(result), templateBody.getLastChild)
+      templateBody.addBefore(ScalaPsiFactory.detached.createNewLine(), templateBody.getLastChild)
     }
   }
 
@@ -298,8 +297,8 @@ object ScalaTestGenerator {
       val methodStrings = methods.map(m => s"it(${("should " + m.name).quoted}) {\n\n}\n")
       val methodsConcat  = methodStrings.mkString("\n")
       val result = s"describe(${className.quoted}) {\n$methodsConcat}"
-      templateBody.addBefore(createExpressionFromText(result, ScalaFeaturesProvider.forPsiOrDefault(templateBody)), templateBody.getLastChild)
-      templateBody.addBefore(createNewLine(), templateBody.getLastChild)
+      templateBody.addBefore(ScalaPsiFactory.inFileContext(templateBody).createExpression(result), templateBody.getLastChild)
+      templateBody.addBefore(ScalaPsiFactory.detached.createNewLine(), templateBody.getLastChild)
     }
   }
 
@@ -309,9 +308,9 @@ object ScalaTestGenerator {
     if (methods.nonEmpty) {
       val closingBrace = templateBody.getLastChild
       val results = methods.map(m => s"test(${("test" + m.name.capitalize).quoted}) {\n\n}")
-      results.map(createExpressionFromText(_, ScalaFeaturesProvider.forPsiOrDefault(templateBody))).foreach(expr => {
+      results.map(ScalaPsiFactory.inFileContext(templateBody).createExpression(_)).foreach(expr => {
         templateBody.addBefore(expr, closingBrace)
-        templateBody.addBefore(createNewLine("\n\n"), closingBrace)
+        templateBody.addBefore(ScalaPsiFactory.detached.createNewLine("\n\n"), closingBrace)
       })
     }
   }
@@ -322,9 +321,9 @@ object ScalaTestGenerator {
     if (methods.nonEmpty) {
       val closingBrace = templateBody.getLastChild
       val results = methods.map(m => s"property(${(m.name + " property").quoted}){\n\n}")
-      results.map(createExpressionFromText(_, ScalaFeaturesProvider.forPsiOrDefault(templateBody))).foreach(expr => {
+      results.map(ScalaPsiFactory.inFileContext(templateBody).createExpression(_)).foreach(expr => {
         templateBody.addBefore(expr, closingBrace)
-        templateBody.addBefore(createNewLine("\n\n"), closingBrace)
+        templateBody.addBefore(ScalaPsiFactory.detached.createNewLine("\n\n"), closingBrace)
       })
     }
   }
@@ -336,8 +335,8 @@ object ScalaTestGenerator {
       val methodsStrings = methods.map(m => s"${m.nameQuoted} in {\n\n}\n")
       val methodsConcat = methodsStrings.mkString("\n")
       val result = s"${className.quoted} should {\n$methodsConcat}"
-      templateBody.addBefore(createExpressionFromText(result, ScalaFeaturesProvider.forPsiOrDefault(templateBody)), templateBody.getLastChild)
-      templateBody.addBefore(createNewLine(), templateBody.getLastChild)
+      templateBody.addBefore(ScalaPsiFactory.inFileContext(templateBody).createExpression(result), templateBody.getLastChild)
+      templateBody.addBefore(ScalaPsiFactory.detached.createNewLine(), templateBody.getLastChild)
     }
   }
 
@@ -356,11 +355,11 @@ object ScalaTestGenerator {
       else ""
     val closingBrace = templateBody.getLastChild
     val qqq = MultilineStringUtil.MultilineQuotes
-    templateBody.addBefore(createMethodFromText(s"def is = s2$qqq$checkMethodsString\n$normalIndent$qqq", ScalaFeaturesProvider.forPsiOrDefault(templateBody)), closingBrace)
-    templateBody.addBefore(createNewLine(), closingBrace)
+    templateBody.addBefore(ScalaPsiFactory.inFileContext(templateBody).createMethod(s"def is = s2$qqq$checkMethodsString\n$normalIndent$qqq"), closingBrace)
+    templateBody.addBefore(ScalaPsiFactory.detached.createNewLine(), closingBrace)
     testNames.map { testName =>
-      templateBody.addBefore(createMethodFromText(s"def $testName = ok", ScalaFeaturesProvider.forPsiOrDefault(templateBody)), closingBrace)
-      templateBody.addBefore(createNewLine(), closingBrace)
+      templateBody.addBefore(ScalaPsiFactory.inFileContext(templateBody).createMethod(s"def $testName = ok"), closingBrace)
+      templateBody.addBefore(ScalaPsiFactory.detached.createNewLine(), closingBrace)
     }
   }
 
@@ -379,13 +378,13 @@ object ScalaTestGenerator {
         else ""
 
       val qqq = MultilineStringUtil.MultilineQuotes
-      templateBody.addBefore(createMethodFromText(s"def is = s2$qqq$checkMethodsString\n$doubleIndent$qqq", ScalaFeaturesProvider.forPsiOrDefault(templateBody)), closingBrace)
-      templateBody.addBefore(createNewLine(), closingBrace)
+      templateBody.addBefore(ScalaPsiFactory.inFileContext(templateBody).createMethod(s"def is = s2$qqq$checkMethodsString\n$doubleIndent$qqq"), closingBrace)
+      templateBody.addBefore(ScalaPsiFactory.detached.createNewLine(), closingBrace)
       if (methods.nonEmpty) {
         val testNamesConcat = testNames.map("eg := ok //" + _).mkString("\n")
         val result = s"${className.quoted} - new group {\n$testNamesConcat\n}"
-        templateBody.addBefore(createExpressionFromText(result, ScalaFeaturesProvider.forPsiOrDefault(templateBody)), closingBrace)
-        templateBody.addBefore(createNewLine(), closingBrace)
+        templateBody.addBefore(ScalaPsiFactory.inFileContext(templateBody).createExpression(result), closingBrace)
+        templateBody.addBefore(ScalaPsiFactory.detached.createNewLine(), closingBrace)
       }
     }
   }
@@ -397,8 +396,8 @@ object ScalaTestGenerator {
       val methodStrings = methods.map(m => s"${m.nameQuoted} in {\nok\n}\n")
       val methodsConcat = methodStrings.mkString("\n")
       val result = s"${className.quoted} should {\n$methodsConcat}"
-      templateBody.addBefore(createExpressionFromText(result, ScalaFeaturesProvider.forPsiOrDefault(templateBody)), templateBody.getLastChild)
-      templateBody.addBefore(createNewLine(), templateBody.getLastChild)
+      templateBody.addBefore(ScalaPsiFactory.inFileContext(templateBody).createExpression(result), templateBody.getLastChild)
+      templateBody.addBefore(ScalaPsiFactory.detached.createNewLine(), templateBody.getLastChild)
     }
   }
 
@@ -416,7 +415,7 @@ object ScalaTestGenerator {
       s"""override val tests: Tests = Tests {
          |$methodsBodyText
          |}""".stripMargin
-    val testsValDefinition = createElementWithContext[ScPatternDefinition](testsValDefinitionText, templateBody, null)(Def.parse(using _))
+    val testsValDefinition = ScalaPsiFactory.inContext(templateBody).parseElement[ScPatternDefinition](testsValDefinitionText)(Def.parse(using _))
     templateBody.addBefore(testsValDefinition, templateBody.getLastChild)
   }
 

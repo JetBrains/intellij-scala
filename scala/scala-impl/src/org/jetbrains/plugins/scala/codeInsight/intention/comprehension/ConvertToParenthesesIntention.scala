@@ -10,7 +10,7 @@ import org.jetbrains.plugins.scala.extensions._
 import org.jetbrains.plugins.scala.lang.lexer.ScalaTokenTypes
 import org.jetbrains.plugins.scala.lang.psi.ScalaPsiUtil
 import org.jetbrains.plugins.scala.lang.psi.api.expr.ScFor
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.util.IntentionAvailabilityChecker
 
 object ConvertToParenthesesIntention {
@@ -38,7 +38,7 @@ class ConvertToParenthesesIntention extends PsiElementBaseIntentionAction with D
     val manager = statement.getManager
     for (enumerators <- statement.enumerators;
          cr <- enumerators.findChildrenByType(TokenType.WHITE_SPACE) if cr.textContains('\n')) {
-      cr.replace(ScalaPsiElementFactory.createSemicolon(using manager))
+      cr.replace(ScalaPsiFactory.detached(using manager).createSemicolon())
     }
 
     for (cr <- statement.findChildrenByType(TokenType.WHITE_SPACE) if cr.textContains('\n')) {

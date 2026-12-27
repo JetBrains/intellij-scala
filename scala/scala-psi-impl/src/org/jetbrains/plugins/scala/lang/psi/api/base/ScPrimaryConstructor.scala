@@ -5,7 +5,7 @@ import org.jetbrains.plugins.scala.caches.{BlockModificationTracker, cached, cac
 import org.jetbrains.plugins.scala.lang.psi.api.statements.{ScParameterOwner, ScSignatureClause}
 import org.jetbrains.plugins.scala.lang.psi.api.statements.params._
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef._
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.light.ScPrimaryConstructorWrapper
 
 import scala.collection.immutable.ArraySeq
@@ -73,7 +73,7 @@ trait ScPrimaryConstructor extends ScMember with ScMethodLike {
       val termClauses = withEvidence.collect { case ScSignatureClause.TermClause(clause) => clause }
 
       def emptyClause: ScSignatureClause = {
-        val clause = ScalaPsiElementFactory.createEmptyClassParamClauseWithContext(parameterList)
+        val clause = ScalaPsiFactory.inContext(parameterList).createClassParameterClause()
         clause.putUserData(ScPrimaryConstructor.ImpliedEmptyClauseKey, java.lang.Boolean.TRUE)
         ScSignatureClause.TermClause(clause)
       }

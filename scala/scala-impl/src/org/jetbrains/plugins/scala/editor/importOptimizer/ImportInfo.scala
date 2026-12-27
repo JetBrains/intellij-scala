@@ -12,7 +12,7 @@ import org.jetbrains.plugins.scala.lang.psi.api.toplevel.imports.{ScImportExpr, 
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.templates.ScTemplateBody
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.{ScGiven, ScMember, ScObject}
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.{ScPackaging, ScTypedDefinition}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.impl.base.ScStableCodeReferenceImpl
 import org.jetbrains.plugins.scala.lang.refactoring.util.ScalaNamesUtil
 import org.jetbrains.plugins.scala.lang.resolve.processor.CompletionProcessor
@@ -387,7 +387,7 @@ object ImportInfo {
     val namesForWildcard = mutable.HashSet[String]()
     val implicitNames = mutable.HashSet[String]()
     val refText = qualifier + ".someIdentifier"
-    val reference = ScalaPsiElementFactory.createReferenceFromText(refText, place.getContext, place)
+    val reference = ScalaPsiFactory.inPlaceOf(place).createStableReference(refText)
       .asInstanceOf[ScStableCodeReferenceImpl]
     val processor = new CompletionProcessor(StdKinds.stableImportSelector, reference, withImplicitConversions = true) {
       override val includePrefixImports = false

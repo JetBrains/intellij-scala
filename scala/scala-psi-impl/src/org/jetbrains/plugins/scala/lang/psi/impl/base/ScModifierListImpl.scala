@@ -8,7 +8,7 @@ import org.jetbrains.plugins.scala.lang.lexer.{ScalaModifier, ScalaModifierToken
 import org.jetbrains.plugins.scala.lang.parser.ScalaElementType
 import org.jetbrains.plugins.scala.lang.psi.api.ScalaElementVisitor
 import org.jetbrains.plugins.scala.lang.psi.api.base._
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory._
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.impl.ScalaStubBasedElementImpl
 import org.jetbrains.plugins.scala.lang.psi.stubs.ScModifiersStub
 import org.jetbrains.plugins.scala.util.EnumSet
@@ -175,10 +175,10 @@ class ScModifierListImpl private (stub: ScModifiersStub, node: ASTNode)
 
   private def addModifierProperty(name: String, isReplacement: Boolean): Unit = {
     val node = getNode
-    val modifierNode = createModifierFromText(name).getNode
+    val modifierNode = ScalaPsiFactory.detached.createModifier(name).getNode
 
     val addAfter = name != ScalaModifier.CASE
-    val spaceNode = createNewLineNode(" ")
+    val spaceNode = ScalaPsiFactory.detached.createNewLineNode(" ")
 
     getFirstChild match {
       case null if addAfter =>

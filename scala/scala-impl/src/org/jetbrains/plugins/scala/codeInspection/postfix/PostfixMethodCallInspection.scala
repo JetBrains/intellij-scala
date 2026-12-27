@@ -7,7 +7,7 @@ import org.jetbrains.plugins.scala.codeInspection.{AbstractFixOnPsiElement, PsiE
 import org.jetbrains.plugins.scala.extensions.{PsiElementExt, childOf}
 import org.jetbrains.plugins.scala.lang.lexer.ScalaTokenTypes
 import org.jetbrains.plugins.scala.lang.psi.api.expr._
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 
 class PostfixMethodCallInspection extends LocalInspectionTool {
 
@@ -36,7 +36,7 @@ class AddDotFix(pexpr: ScPostfixExpr) extends AbstractFixOnPsiElement(ScalaInspe
 
   override protected def doApplyFix(postfix: ScPostfixExpr)
                                    (implicit project: Project): Unit = {
-    val expr = ScalaPsiElementFactory.createEquivQualifiedReference(postfix)
+    val expr = ScalaPsiFactory.inPlaceOf(postfix).createEquivalentQualifiedReference(postfix)
     postfix.replaceExpression(expr, removeParenthesis = true)
   }
 }

@@ -2,7 +2,7 @@ package org.jetbrains.plugins.scala.codeInspection.collections
 
 import org.jetbrains.plugins.scala.caches.{ModTracker, cachedInUserData}
 import org.jetbrains.plugins.scala.lang.psi.api.expr._
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 
 import scala.annotation.tailrec
 import scala.collection.mutable.ArrayBuffer
@@ -40,10 +40,7 @@ object MethodRepr {
           }
           if (inv.isApplyOrUpdateCall) {
             val postfixExpr =
-              Try(ScalaPsiElementFactory.createExpressionWithContextFromText(
-                s"${base.getText} ${operation.getText}",
-                inv
-              )).toOption
+              Try(ScalaPsiFactory.inContext(inv).createExpression(s"${base.getText} ${operation.getText}")).toOption
 
             Some(expr, postfixExpr, None, args)
           } else Some(expr, Some(stripped(base)), Some(operation), args)

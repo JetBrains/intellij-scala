@@ -9,7 +9,7 @@ import org.jetbrains.plugins.scala.codeInsight.ScalaCodeInsightBundle
 import org.jetbrains.plugins.scala.codeInsight.generation.elementOfTypeAtCaret
 import org.jetbrains.plugins.scala.codeInsight.intention.CreateCompanionObjectIntention
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.{ScClass, ScEnum, ScObject, ScTrait, ScTypeDefinition}
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.createNewLine
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 
 final class ScalaGenerateCompanionObjectAction extends ScalaBaseGenerateAction(
   new ScalaGenerateCompanionObjectAction.Handler,
@@ -34,7 +34,7 @@ object ScalaGenerateCompanionObjectAction {
         val obj = createCompanionObject(clazz)
         val parent = clazz.getParent
         val addedObj = parent.addAfter(obj, clazz)
-        parent.addAfter(createNewLine()(using clazz.getManager), clazz)
+        parent.addAfter(ScalaPsiFactory.detached(using clazz.getManager).createNewLine(), clazz)
 
         val document = editor.getDocument
         PsiDocumentManager.getInstance(project).doPostponedOperationsAndUnblockDocument(document)

@@ -11,7 +11,7 @@ import org.jetbrains.plugins.scala.lang.psi.ScImportsHolder.ImportPath
 import org.jetbrains.plugins.scala.lang.psi.api.ScalaFile
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.ScPackaging
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.imports._
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.{ImportInserter, ScImportsHolder}
 import org.jetbrains.plugins.scalaDirective.psi.api.ScDirective
 
@@ -98,7 +98,7 @@ final class ScalaImportInserter extends ImportInserter {
 
         //ScalaImportOptimizer only works with import ranges
         //So we insert a temporary dummy import to simply replace it with a well-formatted import
-        val dummyImport: ScImportStmt = ScalaPsiElementFactory.createImportFromText("import dummy.dummy", holder)
+        val dummyImport: ScImportStmt = ScalaPsiFactory.inContext(holder).createImport("import dummy.dummy")
 
         val anchor = determineAnchor()
 
@@ -285,13 +285,13 @@ final class ScalaImportInserter extends ImportInserter {
       case ImportInsertionPlace.InsertFirst(rangeInfo) =>
         val textCreator = optimizer.getImportTextCreator
         val newImportText = textCreator.getImportText(newImportInfo, settings)
-        val newImport = ScalaPsiElementFactory.createImportFromText(newImportText, holder)
+        val newImport = ScalaPsiFactory.inContext(holder).createImport(newImportText)
         holder.addImportBefore(newImport, rangeInfo.firstPsi.retrieve())
 
       case ImportInsertionPlace.InsertAfterStatement(range, importStmtIdx) =>
         val textCreator = optimizer.getImportTextCreator
         val newImportText = textCreator.getImportText(newImportInfo, settings)
-        val newImport = ScalaPsiElementFactory.createImportFromText(newImportText, holder)
+        val newImport = ScalaPsiFactory.inContext(holder).createImport(newImportText)
         val importStmt = range.importStmtWithInfos(importStmtIdx)._1
         holder.addImportAfter(newImport, importStmt)
 
@@ -328,7 +328,7 @@ final class ScalaImportInserter extends ImportInserter {
     val textCreator = optimizer.getImportTextCreator
 
     val newImportText = textCreator.getImportText(importInfo, settings)
-    val newImport = ScalaPsiElementFactory.createImportFromText(newImportText, holder)
+    val newImport = ScalaPsiFactory.inContext(holder).createImport(newImportText)
     Some(newImport)
   }
 }
@@ -342,7 +342,7 @@ private object ScalaImportInserter {
 
   private def isFromSamePackage(holder: ScImportsHolder, otherPath: String): Boolean = {
     val otherPathQualifier: Option[String] = {
-      val ref = ScalaPsiElementFactory.createReferenceFromText(otherPath)(using holder.projectContext)
+      val ref = ScalaPsiFactory.inFileContext(holder).createStableReference(otherPath, escapeKeywords = true)
       Option(ref).flatMap(_.qualifier.map(_.getText))
     }
 
@@ -350,14 +350,18 @@ private object ScalaImportInserter {
     ourPackageName.contains(otherPathQualifier.getOrElse(""))
   }
 
+  private def importFactory(holder: ScImportsHolder, place: PsiElement): ScalaPsiFactory =
+    Option(place).flatMap(_.withContexts.find(_.getContext == holder))
+      .fold(ScalaPsiFactory.inContext(holder))(ScalaPsiFactory.inPlaceOf)
+
   private def hasValidQualifier(holder: ScImportsHolder, importInfo: ImportInfo, place: PsiElement): Boolean = importInfo.prefixQualifier.exists { prefixQualifier =>
-    val ref = ScalaPsiElementFactory.createReferenceFromText(prefixQualifier, holder, place)
+    val ref = importFactory(holder, place).createStableReference(prefixQualifier)
     ref.multiResolveScala(false).nonEmpty
   }
 
   private def createInfoFromPath(holder: ScImportsHolder, path: ImportPath, place: PsiElement): Option[ImportInfo] = {
     val importExprText = path.importExpressionText
-    val importExpr = ScalaPsiElementFactory.createImportExprFromText(importExprText, holder, place)
+    val importExpr = importFactory(holder, place).createImportExpression(importExprText)
     ImportInfo.create(importExpr, _ => true)
   }
 }

@@ -23,7 +23,7 @@ import org.jetbrains.plugins.scala.lang.psi.api.base.types.ScTypeElement
 import org.jetbrains.plugins.scala.lang.psi.api.expr.ScReferenceExpression
 import org.jetbrains.plugins.scala.lang.psi.api.statements.ScFunction
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.imports.ScImportSelector
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.{createReferenceExpressionFromText, createScalaDocLinkValue}
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.types.{Context, TypePresentationContext}
 import org.jetbrains.plugins.scala.lang.scaladoc.psi.api.ScDocResolvableCodeReference
 
@@ -203,7 +203,7 @@ object ScalaAddImportAction {
 
     //use fully qualified name instead of adding imports for scaladoc references
     override protected def doAddImport(toImport: ElementToImport): Unit = {
-      ref.replace(createScalaDocLinkValue(toImport.qualifiedName)(using ref.getManager))
+      ref.replace(ScalaPsiFactory.detached(using ref.getManager).createScalaDocLinkValue(toImport.qualifiedName))
     }
   }
 
@@ -214,7 +214,7 @@ object ScalaAddImportAction {
 
     override protected def doAddImport(toImport: MemberToImport): Unit = {
       val withPrefix = toImport.owner.name + "." + toImport.name
-      val newRef = ref.replace(createReferenceExpressionFromText(withPrefix)).asInstanceOf[ScReferenceExpression]
+      val newRef = ref.replace(ScalaPsiFactory.detached.createReferenceExpression(withPrefix)).asInstanceOf[ScReferenceExpression]
       newRef.qualifier.foreach {
         case qRef: ScReferenceExpression => qRef.bindToElement(toImport.owner.element)
       }

@@ -3,7 +3,7 @@ package org.jetbrains.plugins.scala.lang.typeInference
 import com.intellij.openapi.util.registry.Registry
 import junit.framework.TestCase.assertEquals
 import org.jetbrains.plugins.scala.lang.psi.api.base.types.ScTypeElement
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.types.{Context, ScMatchType, ScTypeExt, TypePresentationContext}
 import org.jetbrains.plugins.scala.lang.typeInference.shims.TupleIntrinsicsTest
 import org.jetbrains.plugins.scala.project.ScalaFeatures
@@ -22,10 +22,7 @@ class MatchTypeReductionTest extends TupleIntrinsicsTest {
 
   private def assertTypeIs(code: String, tpe: String, dealias: Boolean): Unit = {
     val file =
-      ScalaPsiElementFactory.createScalaFileFromText(
-        transformCode(code),
-        ScalaFeatures.onlyByVersion(version)
-      )(using getProject)
+      ScalaPsiFactory.detached(ScalaFeatures.onlyByVersion(version))(using getProject).createFile(transformCode(code).trim)
 
     val typeElement = file.getLastChild.getLastChild.asInstanceOf[ScTypeElement]
 

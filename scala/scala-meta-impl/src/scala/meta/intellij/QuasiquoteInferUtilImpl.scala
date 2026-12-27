@@ -5,14 +5,13 @@ import org.jetbrains.plugins.scala.NlsString
 import org.jetbrains.plugins.scala.lang.psi.api.base.{ScInterpolated, ScInterpolatedStringLiteral, ScReference}
 import org.jetbrains.plugins.scala.lang.psi.api.expr.ScReferenceExpression
 import org.jetbrains.plugins.scala.lang.psi.api.statements.ScFunction
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.createTypeFromText
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.impl.base.patterns.ScInterpolationPatternImpl
 import org.jetbrains.plugins.scala.lang.psi.impl.expr.ScMethodCallImpl
 import org.jetbrains.plugins.scala.lang.psi.types.nonvalue.Parameter
 import org.jetbrains.plugins.scala.lang.psi.types.result._
 import org.jetbrains.plugins.scala.lang.resolve.ScalaResolveResult
-import org.jetbrains.plugins.scala.project.{ProjectContext, ScalaFeaturesProvider}
+import org.jetbrains.plugins.scala.project.ProjectContext
 import org.jetbrains.plugins.scala.scalaMeta.QuasiquoteInferUtilApi
 
 import scala.annotation.{nowarn, switch}
@@ -61,8 +60,8 @@ trait QuasiquoteInferUtilApiImpl extends QuasiquoteInferUtilApi {
       case _ =>
         Seq.empty
     }
-    val types = typeStrings.map(createTypeFromText(_, stringContextApplicationRef, null))
-    val treeType = createTypeFromText("scala.meta.Tree", stringContextApplicationRef, null)
+    val types = typeStrings.map(ScalaPsiFactory.inContext(stringContextApplicationRef).createType(_))
+    val treeType = ScalaPsiFactory.inContext(stringContextApplicationRef).createType("scala.meta.Tree")
     types.zipWithIndex.map {
       case (maybeType, i) =>
         val tp = maybeType.orElse(treeType).get
@@ -84,15 +83,14 @@ trait QuasiquoteInferUtilApiImpl extends QuasiquoteInferUtilApi {
       val parsed = parseQQExpr(prefix, patternText, qqdialect)
       (parsed match {
         case Parsed.Success(qq) =>
-          ScalaPsiElementFactory
-            .createTypeElementFromText(s"scala.meta.${qq.productPrefix}", ScalaFeaturesProvider.forPsiOrDefault(pat))
+          ScalaPsiFactory.inFileContext(pat).createTypeElement(s"scala.meta.${qq.productPrefix}")
             .`type`()
         case Parsed.Error(_, message, _) =>
           Failure(NlsString.force(message))
       }): @nowarn("msg=exhaustive")
     } catch {
       case _: ArrayIndexOutOfBoundsException =>  // workaround for meta parser failure on malformed quasiquotes
-        createTypeFromText("scala.meta.Tree", pat, null).asTypeResult
+        ScalaPsiFactory.inContext(pat).createType("scala.meta.Tree").asTypeResult
     }
   }
 

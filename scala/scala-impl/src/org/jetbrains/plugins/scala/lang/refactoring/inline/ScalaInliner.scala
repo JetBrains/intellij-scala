@@ -14,11 +14,9 @@ import org.jetbrains.plugins.scala.lang.psi.api.base.types.ScTypeElement
 import org.jetbrains.plugins.scala.lang.psi.api.expr._
 import org.jetbrains.plugins.scala.lang.psi.api.statements._
 import org.jetbrains.plugins.scala.lang.psi.api.statements.params.ScParameter
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.createStringLiteralFromText
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.refactoring.inline.ScalaInliner.InlineState
 import org.jetbrains.plugins.scala.lang.refactoring.util.ScalaRefactoringUtil._
-import org.jetbrains.plugins.scala.project.ScalaFeaturesProvider
 import org.jetbrains.plugins.scala.util.{MultilineStringSettings, MultilineStringUtil}
 
 import scala.jdk.CollectionConverters._
@@ -145,7 +143,7 @@ final class ScalaInliner {
         //With extra braces we can be sure that `inlinedBodyCopy` will not be invalidated and contain all replacements
         //NOTE: later all redundant braces and parentheses are removed from the resulting body
         val bodyTextWithExtraBraces = "{" + body.getText + "}"
-        ScalaPsiElementFactory.createExpressionWithContextFromText(bodyTextWithExtraBraces, inlinedMethodDefinition, body)
+        ScalaPsiFactory.inPlaceOf(body).createExpression(bodyTextWithExtraBraces)
       case _ =>
         return usageMethodCall
     }
@@ -309,7 +307,7 @@ final class ScalaInliner {
       toMultiline = targetString.isMultiLineString,
       enforceInterpolator = enforceInterpolator
     )
-    createStringLiteralFromText(newStringText, ScalaFeaturesProvider.forPsiOrDefault(targetString))(using targetString.projectContext)
+    ScalaPsiFactory.inFileContext(targetString).createStringLiteral(newStringText)
   }
 }
 

@@ -13,7 +13,7 @@ import org.jetbrains.plugins.scala.codeInsight.ScalaCodeInsightBundle
 import org.jetbrains.plugins.scala.extensions.*
 import org.jetbrains.plugins.scala.lang.lexer.ScalaTokenTypes
 import org.jetbrains.plugins.scala.lang.psi.api.expr.*
-import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiElementFactory.createNewLine
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 
 import scala.collection.immutable.ArraySeq
 
@@ -60,7 +60,7 @@ final class RemoveRedundantElseIntention extends PsiElementBaseIntentionAction w
         elseBranch.delete()
         val adjustedFrom = if (from.isWhitespace) from.nextSibling.getOrElse(from) else from
         ifStmt.getParent.addRangeAfter(adjustedFrom, to, ifStmt)
-        ifStmt.getParent.addAfter(createNewLine()(using PsiManager.getInstance(project)), ifStmt)
+      ifStmt.getParent.addAfter(ScalaPsiFactory.detached(using PsiManager.getInstance(project)).createNewLine(), ifStmt)
         PsiDocumentManager.getInstance(project).commitDocument(editor.getDocument)
       }
     }
