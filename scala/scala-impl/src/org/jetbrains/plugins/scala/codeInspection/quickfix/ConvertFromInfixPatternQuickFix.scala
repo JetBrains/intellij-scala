@@ -2,7 +2,6 @@ package org.jetbrains.plugins.scala.codeInspection.quickfix
 
 import com.intellij.modcommand.{ActionContext, ModPsiUpdater, PsiUpdateModCommandAction}
 import com.intellij.openapi.command.undo.UndoUtil.markPsiFileForUndo
-import com.intellij.openapi.project.Project
 import org.jetbrains.plugins.scala.codeInspection.ScalaInspectionBundle
 import org.jetbrains.plugins.scala.codeInspection.quickfix.ConvertFromInfixPatternQuickFix.message
 import org.jetbrains.plugins.scala.lang.psi.api.base.patterns.{ScInfixPattern, ScParenthesisedPattern}
@@ -12,13 +11,13 @@ final class ConvertFromInfixPatternQuickFix(expr: ScInfixPattern) extends PsiUpd
   override def getFamilyName: String = message
 
   override def invoke(context: ActionContext, infixPattern: ScInfixPattern, updater: ModPsiUpdater): Unit =
-    ConvertFromInfixPatternQuickFix.applyFix(infixPattern)(using context.project())
+    ConvertFromInfixPatternQuickFix.applyFix(infixPattern)
 }
 
 object ConvertFromInfixPatternQuickFix {
   val message: String = ScalaInspectionBundle.message("convert.from.infix.pattern")
 
-  def applyFix(infixPattern: ScInfixPattern)(implicit project: Project): Unit = {
+  def applyFix(infixPattern: ScInfixPattern): Unit = {
     val replacement = ScalaPsiFactory.inFileContext(infixPattern).createPattern(computeReplacementText(infixPattern))
 
     val elementToReplace = infixPattern.getContext match {

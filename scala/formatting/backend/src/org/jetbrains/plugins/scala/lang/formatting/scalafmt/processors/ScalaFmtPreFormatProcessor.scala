@@ -240,7 +240,7 @@ object ScalaFmtPreFormatProcessor {
   private def formatInSingleFile(
     elements: Iterable[PsiElement],
     shouldWrap: Boolean
-  )(implicit project: Project, context: ConfigContext): Option[WrappedCode] = {
+  )(using context: ConfigContext): Option[WrappedCode] = {
     val wrappedCode: WrappedCode =
       if (shouldWrap) {
         wrap(elements)
@@ -290,7 +290,7 @@ object ScalaFmtPreFormatProcessor {
    *  }
    * }}}
    */
-  private def wrap(elements: Iterable[PsiElement])(implicit project: Project): WrappedCode = {
+  private def wrap(elements: Iterable[PsiElement]): WrappedCode = {
     require(elements.nonEmpty, "expected elements to be non empty")
 
     val firstElement = elements.head
@@ -387,7 +387,7 @@ object ScalaFmtPreFormatProcessor {
   }
 
   private def attachFormattedCode(elements: Seq[PsiElement])
-                                 (implicit project: Project, context: ConfigContext): Seq[(PsiElement, WrappedCode)] = {
+                                 (implicit context: ConfigContext): Seq[(PsiElement, WrappedCode)] = {
     val elementsNonBlank = elements.filterNot(el => el.is[PsiWhiteSpace] || el.getTextLength == 0)
     val elementsFormatted = elementsNonBlank.map { el =>
       val formatted = formatInSingleFile(Seq(el), shouldWrap = true)
@@ -450,7 +450,7 @@ object ScalaFmtPreFormatProcessor {
 
       val newContext = context.withConfig(noRewriteConfig)
 
-      val formattedInSingleFile = formatInSingleFile(elements, wrap)(using project, newContext)
+      val formattedInSingleFile = formatInSingleFile(elements, wrap)(using newContext)
       formattedInSingleFile match {
         case Some(formatted) =>
           replaceWithFormatted(elements, formatted, rewriteElementsToFormatted, features, range, typeAdjuster) match {

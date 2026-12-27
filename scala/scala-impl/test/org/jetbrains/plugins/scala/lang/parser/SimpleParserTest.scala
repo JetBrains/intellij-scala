@@ -3,7 +3,7 @@ package org.jetbrains.plugins.scala.lang.parser
 import com.intellij.psi.PsiComment
 import org.junit.Assert.{assertEquals, assertTrue}
 import org.jetbrains.plugins.scala.extensions.PsiElementExt
-import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.{ScClass, ScObject}
+import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.ScObject
 
 class SimpleParserTest extends SimpleScalaParserTestBase {
   def testSCL24750_multipleConstructorAnnotations(): Unit = checkTree(

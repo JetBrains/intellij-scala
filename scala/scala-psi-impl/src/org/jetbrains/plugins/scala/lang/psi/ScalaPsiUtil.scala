@@ -2148,7 +2148,7 @@ object ScalaPsiUtil {
   }
 
   /** Returns a copy of the given block converted to braced */
-  def convertBlockToBraced(block: ScBlockExpr)(implicit ctx: ProjectContext): ScBlockExpr = {
+  def convertBlockToBraced(block: ScBlockExpr): ScBlockExpr = {
     val blockCopy = block.copy().asInstanceOf[ScBlockExpr]
 
     if (block.isEnclosedByBraces) blockCopy

@@ -10,7 +10,6 @@ import org.jetbrains.plugins.scala.lang.psi.api.statements.{ScFunction, ScFuncti
 import org.jetbrains.plugins.scala.lang.psi.fake.FakePsiMethod
 import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.types.api.PsiTypeConstants
-import org.jetbrains.plugins.scala.project.ProjectContext
 
 import java.util.regex.Pattern
 import scala.annotation.tailrec
@@ -28,8 +27,7 @@ package object quickfix {
     typeElement <- function.returnTypeElement
   } function.deleteChildRange(colon, typeElement)
 
-  def removeAssignment(definition: ScFunctionDefinition)
-                      (implicit context: ProjectContext): Unit = {
+  def removeAssignment(definition: ScFunctionDefinition): Unit = {
     for {
       expression <- definition.body
       if !expression.is[ScBlockExpr]
@@ -41,8 +39,7 @@ package object quickfix {
     } assignment.delete()
   }
 
-  def addUnitTypeElement(definition: ScFunctionDefinition)
-                        (implicit context: ProjectContext): Unit = {
+  def addUnitTypeElement(definition: ScFunctionDefinition): Unit = {
     val declaration = ScalaPsiFactory.inFileContext(definition).createValueOrVariable("x", "Unit", isVariable = false, null)
     for {
       colon <- findChild(declaration)

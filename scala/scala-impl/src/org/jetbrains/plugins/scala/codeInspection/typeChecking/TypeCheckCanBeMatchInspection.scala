@@ -71,8 +71,7 @@ object TypeCheckCanBeMatchInspection {
       replaceTypeCheckWithMatch(isInstOf, ifSt, onlyFirst = true)
   }
 
-  private def buildMatchStmt(ifStmt: ScIf, isInstOfUnderFix: ScGenericCall, onlyFirst: Boolean)
-                            (implicit project: Project): (Option[ScMatch], RenameData) =
+  private def buildMatchStmt(ifStmt: ScIf, isInstOfUnderFix: ScGenericCall, onlyFirst: Boolean): (Option[ScMatch], RenameData) =
     baseExpr(isInstOfUnderFix) match {
       case Some(expr: ScExpression) =>
         val matchedExprText = expr.getText

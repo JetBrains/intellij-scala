@@ -74,8 +74,6 @@ object ConvertToInfixExpressionIntention {
   private def createInfix(call: ScMethodCall): Option[ScInfixExpr] = {
     qualifiedRef(call) match {
       case Some(referenceExpr@ScReferenceExpression.withQualifier(qualifier)) =>
-        import call.projectContext
-
         val qualifierText = qualifier.getText
         val refText = referenceExpr.nameId.getText
 

@@ -31,7 +31,6 @@ final class ArgumentToBlockExpressionIntention extends PsiElementBaseIntentionAc
       .flatMap(argListForElement)
       .nextOption()
       .foreach { list =>
-        import list.projectContext
         val exp = list.exprs.head
         val factory = ScalaPsiFactory.inFileContext(element)
         val block = exp match {

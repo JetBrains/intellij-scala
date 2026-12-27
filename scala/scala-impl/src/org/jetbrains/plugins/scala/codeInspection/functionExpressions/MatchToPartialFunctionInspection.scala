@@ -19,7 +19,6 @@ import org.jetbrains.plugins.scala.lang.psi.api.base.patterns._
 import org.jetbrains.plugins.scala.lang.psi.api.expr._
 import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.types.{Context, ScTypeExt}
-import org.jetbrains.plugins.scala.project.ProjectContext
 
 import scala.jdk.CollectionConverters._
 
@@ -157,8 +156,7 @@ object MatchToPartialFunctionInspection {
       case _ => Seq.empty
     }
 
-    private def addNamingPatterns(statement: ScMatch, indices: Seq[Int])
-                                 (implicit projectContext: ProjectContext = statement.projectContext): Unit = {
+    private def addNamingPatterns(statement: ScMatch, indices: Seq[Int]): Unit = {
       val expression = statement.expression.getOrElse(return)
       val name = expression.getText
 

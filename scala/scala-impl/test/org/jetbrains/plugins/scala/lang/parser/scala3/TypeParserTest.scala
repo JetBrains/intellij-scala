@@ -1,11 +1,7 @@
 package org.jetbrains.plugins.scala.lang.parser.scala3
 
-import com.intellij.psi.PsiErrorElement
 import org.jetbrains.plugins.scala.ScalaVersion
-import org.jetbrains.plugins.scala.extensions.PsiElementExt
-import org.jetbrains.plugins.scala.lang.psi.api.base.types.ScRefinement
 import org.jetbrains.plugins.scala.project.ScalaFeatures
-import org.junit.Assert.{assertEquals, assertTrue}
 
 class TypeParserTest extends SimpleScala3ParserTestBase {
   override def scalaCodeParsingFeatures: ScalaFeatures = ScalaFeatures.onlyByVersion(ScalaVersion.Latest.Scala_3_Next_RC)

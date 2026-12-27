@@ -9,7 +9,6 @@ import com.intellij.psi.PsiDocumentManager
 import org.jetbrains.plugins.scala.extensions.{IteratorExt, PsiElementExt}
 import org.jetbrains.plugins.scala.lang.psi.api.expr._
 import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
-import org.jetbrains.plugins.scala.project.ProjectContext
 
 package object booleans {
 
@@ -29,8 +28,7 @@ package object booleans {
     }
   }
 
-  private def negateAndValidateExpressionImpl(infix: ScInfixExpr, text: String)
-                                             (implicit context: ProjectContext): (ScExpression, ScExpression) = {
+  private def negateAndValidateExpressionImpl(infix: ScInfixExpr, text: String): (ScExpression, ScExpression) = {
     val parent = infix.getParent match {
       case p: ScParenthesisedExpr => p.getParent
       case p => p

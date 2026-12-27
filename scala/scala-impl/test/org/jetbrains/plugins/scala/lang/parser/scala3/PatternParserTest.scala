@@ -3,10 +3,8 @@ package org.jetbrains.plugins.scala.lang.parser.scala3
 import com.intellij.psi.PsiErrorElement
 import org.jetbrains.plugins.scala.ScalaVersion
 import org.jetbrains.plugins.scala.extensions.PsiElementExt
-import org.jetbrains.plugins.scala.lang.psi.api.base.patterns.{ScNamedConstructorArgPattern, ScSeqWildcardPattern, ScStableReferencePattern}
-import org.jetbrains.plugins.scala.lang.psi.api.expr.ScThisReference
 import org.jetbrains.plugins.scala.project.ScalaFeatures
-import org.junit.Assert.{assertEquals, assertTrue}
+import org.junit.Assert.assertTrue
 
 
 class PatternParserTest extends SimpleScala3ParserTestBase {

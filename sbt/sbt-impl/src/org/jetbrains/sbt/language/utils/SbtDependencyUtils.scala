@@ -502,7 +502,7 @@ object SbtDependencyUtils {
     }
   }
 
-  def addDependencyToLibraryDependencies(infix: ScInfixExpr, info: SbtArtifactInfo)(implicit project: Project): Option[PsiElement] = {
+  def addDependencyToLibraryDependencies(infix: ScInfixExpr, info: SbtArtifactInfo): Option[PsiElement] = {
 
     val psiFile = infix.getContainingFile
 

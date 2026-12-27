@@ -11,9 +11,8 @@ import org.jetbrains.plugins.scala.codeInsight.intention.booleans.FlipComparison
 import org.jetbrains.plugins.scala.codeInsight.intention.caretIsInRange
 import org.jetbrains.plugins.scala.extensions.ParenthesizedElement.Ops
 import org.jetbrains.plugins.scala.lang.psi.ScalaPsiUtil
-import org.jetbrains.plugins.scala.lang.psi.api.expr._
+import org.jetbrains.plugins.scala.lang.psi.api.expr.*
 import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
-import org.jetbrains.plugins.scala.project.ProjectContext
 
 import scala.util.chaining.scalaUtilChainingOps
 
@@ -92,7 +91,7 @@ object FlipComparisonInMethodCallExprIntention {
       case block: ScBlockExpr if block.isEnclosedByColon =>
         val statements = block.statements
         if (statements.sizeIs == 1) statements.head
-        else ScalaPsiUtil.convertBlockToBraced(block)(using factory.project)
+        else ScalaPsiUtil.convertBlockToBraced(block)
       case _ => argument
     }
 

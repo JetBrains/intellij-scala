@@ -56,7 +56,7 @@ private final class InterpolatedStringReferenceProvider extends PsiReferenceProv
               literal,
               interpolated
             )
-          case _ => EMPTY_ARRAY
+          case null => EMPTY_ARRAY
         }
       } catch {
         case _: IncorrectOperationException => EMPTY_ARRAY
