@@ -81,12 +81,13 @@ class ScalaFileFeaturesSplitTest extends JavaCodeInsightFixtureTestCase {
     PsiTestUtil.addModule(otherProject, JavaModuleType.getModuleType.asInstanceOf[ModuleType[? <: ModuleBuilder]], "shared", virtualFile.getParent)
     IndexingTestUtil.waitUntilIndexesAreReady(otherProject)
     val otherFile = PsiManager.getInstance(otherProject).findFile(virtualFile)
-    val source3 = ScalaFeatures.`-Xsource:3 in 2.12.15 or 2.13.7`
+    val source3 = ScalaFeatures.`-Xsource:3 in 2.12.15 or 2.13.7`.onlyParsingFeatures
+    val scala2 = ScalaFeatures.defaultScala2.onlyParsingFeatures
     val data = Data(Some(source3))
     ScalaFileFeaturesSync.setSyncedData(getProject, virtualFile, data)
-    ScalaFileFeaturesSync.setSyncedData(otherProject, virtualFile, Data(Some(ScalaFeatures.defaultScala2)))
+    ScalaFileFeaturesSync.setSyncedData(otherProject, virtualFile, Data(Some(scala2)))
     assertEquals(Some(source3), ScalaFileFeatures.instance.features(file))
-    assertEquals(Some(ScalaFeatures.defaultScala2), ScalaFileFeatures.instance.features(otherFile))
+    assertEquals(Some(scala2), ScalaFileFeatures.instance.features(otherFile))
 
     ScalaFileFeaturesSync.setSyncedData(otherProject, virtualFile, Data.Empty)
     assertEquals(None, ScalaFileFeatures.instance.features(otherFile))
@@ -103,9 +104,9 @@ class ScalaFileFeaturesSplitTest extends JavaCodeInsightFixtureTestCase {
 
     assertFalse(hasAsKeyword)
     val source3 = ScalaFeatures.`-Xsource:3 in 2.12.15 or 2.13.7`
-    receive(file, Data(Some(source3)))
+    receive(file, Data(Some(source3.onlyParsingFeatures)))
     assertTrue(hasAsKeyword)
-    receive(file, Data(Some(ScalaFeatures.defaultScala2)))
+    receive(file, Data(Some(ScalaFeatures.defaultScala2.onlyParsingFeatures)))
     assertFalse(hasAsKeyword)
   }
 
@@ -114,12 +115,12 @@ class ScalaFileFeaturesSplitTest extends JavaCodeInsightFixtureTestCase {
     val file = PsiFileFactory.getInstance(getProject).createFileFromText("A.scala", Scala3Language.INSTANCE, "class A")
     val virtualFile = file.getViewProvider.getVirtualFile
     val scala3 = ScalaVersion.Latest.Scala_3
-    for (flags <- Seq(ScalaFeatures.custom(scala3, hasNoIndentFlag = true), ScalaFeatures.custom(scala3, hasOldSyntaxFlag = true))) {
+    for (flags <- Seq(ScalaFeatures.custom(scala3, hasNoIndentFlag = true), ScalaFeatures.custom(scala3, hasOldSyntaxFlag = true)).map(_.onlyParsingFeatures)) {
       ScalaFileFeaturesSync.setSyncedData(getProject, virtualFile, Data(Some(flags)))
       assertFalse(file.isIndentationBasedSyntaxSupported)
       assertEquals(Some(flags), ScalaFileFeatures.instance.features(file))
     }
-    ScalaFeatures.setAttachedScalaFeatures(file, ScalaFeatures.PsiContextFeatures(file, ScalaFeatures.defaultScala3))
+    ScalaFeatures.setAttachedScalaFeatures(file, ScalaFeatures.defaultScala3)
     assertTrue(file.isIndentationBasedSyntaxSupported)
   }
 

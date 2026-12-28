@@ -22,7 +22,6 @@ import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.{ScObject, ScTy
 import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.stubs.factories.ScStubSerializingElementFactory
 import org.jetbrains.plugins.scala.lang.resolve.processor.precedence.PrecedenceTypes
-import org.jetbrains.plugins.scala.project.ScalaFeatures.SerializableScalaFeatures
 import org.jetbrains.plugins.scala.project.settings.ScalaCompilerConfiguration
 import org.jetbrains.plugins.scala.settings.ScalaProjectSettings
 import org.jetbrains.plugins.scala.tasty.reader.CompilerOptions
@@ -298,7 +297,7 @@ package object project {
     def isStrictEqualityFlagEnabled: Boolean = scalaModuleSettings.exists(_.hasStrictEquality)
     def isNamedTypeArgumentsFlagEnabled: Boolean = scalaModuleSettings.exists(_.hasNamedTypeArguments)
 
-    def features: SerializableScalaFeatures =
+    def features: ScalaFeatures =
       scalaModuleSettings.fold(ScalaFeatures.default)(_.features)
 
     /**
@@ -309,7 +308,7 @@ package object project {
      * This might identify a lot of tests with a potentially broken setup.
      */
     @TestOnly
-    def featuresNonDefault: SerializableScalaFeatures = scalaModuleSettings match {
+    def featuresNonDefault: ScalaFeatures = scalaModuleSettings match {
       case Some(settings) => settings.features
       case None =>
         throw new AssertionError(s"Module ${module.getName} has no ScalaModuleSettings, which is unexpected at this moment")
@@ -671,11 +670,11 @@ package object project {
 
     def isScala3OrSource3Enabled: Boolean = isDefinedInModuleOrProject(m => m.hasScala3 || m.isSource3Enabled)
 
-    private def featuresOpt: Option[SerializableScalaFeatures] = {
+    private def featuresOpt: Option[ScalaFeatures] = {
       val file = Option(element.getContainingFile)
-      val featuresFromFileSerializable = file.flatMap(ScalaFeatures.getAttachedScalaFeatures).flatMap(ScalaFeatures.serializable)
+      val featuresFromFile = file.flatMap(ScalaFeatures.getAttachedScalaFeatures)
 
-      val featuresFromFileOrModule = featuresFromFileSerializable
+      val featuresFromFileOrModule = featuresFromFile
         .orElse(moduleFeaturesOrProject)
 
       // As a final fallback, if there are no attached features and no Scala module, use the file language.
@@ -689,7 +688,7 @@ package object project {
       featuresFromFileOrModuleOrFileLanguage
     }
 
-    def features: SerializableScalaFeatures =
+    def features: ScalaFeatures =
       featuresOpt.getOrElse(ScalaFeatures.default)
 
     def literalTypesEnabled: Boolean = {
@@ -725,13 +724,12 @@ package object project {
      * Like [[inThisModuleOrProject]], but takes the module features from [[ScalaFileFeatures]],
      * which also works without a project model (on a frontend)
      */
-    private def moduleFeaturesOrProject: Option[SerializableScalaFeatures] =
+    private def moduleFeaturesOrProject: Option[ScalaFeatures] =
       if (isDecompiledScalaFile)
         None
       else
         Option(element.getContainingFile)
           .flatMap(ScalaFileFeatures.instance.moduleFeatures)
-          .flatMap(ScalaFeatures.serializable)
           .orElse(element.getProject.anyScalaModule.map(_.features))
 
     // Handle classes from libraries

@@ -41,7 +41,7 @@ import org.jetbrains.plugins.scala.lang.psi.types.{PhysicalMethodSignature, ScTy
 import org.jetbrains.plugins.scala.lang.resolve.ScalaResolveState.ResolveStateExt
 import org.jetbrains.plugins.scala.lang.resolve.processor.BaseProcessor
 import org.jetbrains.plugins.scala.lang.scaladoc.psi.api.ScDocResolvableCodeReference
-import org.jetbrains.plugins.scala.project.{ProjectContext, ProjectExt, ScalaFeatures, ScalaFeaturesProvider}
+import org.jetbrains.plugins.scala.project.{ProjectContext, ProjectExt, ProjectPsiElementExt, ScalaFeatures}
 
 import java.{util => ju}
 import scala.annotation.tailrec
@@ -481,7 +481,7 @@ abstract class ScTemplateDefinitionImpl[T <: ScTemplateDefinition] private[impl]
   private def addMemberToEmptyTemplateBody(member: ScMember, projectContext: ProjectContext): ScMember = {
     //when class doesn't yet have body: `class A`
     val extendsBlockNode = extendsBlock.getNode
-    val features: ScalaFeatures = ScalaFeaturesProvider.forPsiOrDefault(extendsBlockNode.getPsi)
+    val features: ScalaFeatures = extendsBlockNode.getPsi.features
 
     if (!projectContext.project.indentationBasedSyntaxEnabled(features)) {
       val whitespace = ScalaPsiFactory.detached.createWhitespace().getNode

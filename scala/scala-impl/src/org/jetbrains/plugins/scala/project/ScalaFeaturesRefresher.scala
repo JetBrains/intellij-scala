@@ -10,6 +10,7 @@ import com.intellij.openapi.roots.impl.{FilePropertyPusher, PushedFileProperties
 import com.intellij.openapi.util.{Disposer, Key}
 import com.intellij.util.Alarm
 import org.jetbrains.annotations.TestOnly
+import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiCaches
 import org.jetbrains.plugins.scala.project.settings.ScalaCompilerConfiguration
 
 import java.util.concurrent.TimeUnit
@@ -52,7 +53,7 @@ final class ScalaFeaturesRefresher(project: Project) extends Disposable {
   private def hasOutdatedPushedFeatures: Boolean =
     ModuleManager.getInstance(project).getModules.exists { module =>
       !module.isDisposed && {
-        val features = module.features.serializeToInt
+        val features = module.features.onlyParsingFeatures.serializeToInt
         ModuleRootManager.getInstance(module).getSourceRoots.exists { root =>
           ScalaFeaturePusher.pushedFeatures(root).exists(_ != features)
         }
@@ -86,8 +87,13 @@ object ScalaFeaturesRefresher {
     project.getService(classOf[ScalaFeaturesRefresher])
 
   final class CompilerSettingsListener(project: Project) extends ScalaCompilerConfiguration.SettingsListener {
-    override def settingsChanged(): Unit =
+    override def settingsChanged(): Unit = {
+      // Options like -source:future can change for-comprehension desugaring without triggering a reparse.
+      // Invalidate cached types before highlighting restarts, independently of the delayed push.
+      Option(project.getServiceIfCreated(classOf[ScalaPsiCaches])).foreach(_.clearOnNonScalaChange())
+
       if (!ApplicationManager.getApplication.isUnitTestMode || project.getUserData(EnabledInTestsKey) == java.lang.Boolean.TRUE)
         ScalaFeaturesRefresher(project).scheduleRefresh()
+    }
   }
 }

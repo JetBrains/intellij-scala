@@ -36,10 +36,9 @@ import org.jetbrains.plugins.scala.lang.psi.impl.expr.ScBlockImpl
 import org.jetbrains.plugins.scala.lang.psi.types._
 import org.jetbrains.plugins.scala.lang.psi.types.result._
 import org.jetbrains.plugins.scala.lang.scaladoc.psi.api._
-import org.jetbrains.plugins.scala.project.{ProjectContext, ProjectExt, ScalaFeatures, ScalaFeaturesProvider}
+import org.jetbrains.plugins.scala.project.{ProjectContext, ProjectExt, ScalaFeatures, ScalaFileFeatures}
 import org.jetbrains.plugins.scalaDirective.psi.api.ScDirective
 
-import scala.annotation.tailrec
 import scala.reflect.{ClassTag, classTag}
 
 /**
@@ -80,7 +79,7 @@ final class ScalaPsiFactory private (
 
   /** Changes the language configuration without changing any PSI relationships. */
   def withFeatures(features: ScalaFeatures): ScalaPsiFactory =
-    copy(features = languageFeatures(features))
+    copy(features = features)
 
   /** Enables IntelliJ PSI change notifications for the in-memory files backing all generated PSI.
    * Use the event-enabled factory under write access.
@@ -859,15 +858,13 @@ object ScalaPsiFactory {
   private val SyntheticFileKey: Key[true] = Key.create("SCALA_SYNTHETIC_FILE_KEY")
   private[scala] def isSyntheticFile(file: PsiFile): Boolean = SyntheticFileKey.isIn(file)
 
-  // The legacy feature provider also returns a PSI context. This factory models that relationship explicitly.
-  @tailrec
-  private def languageFeatures(features: ScalaFeatures): ScalaFeatures = features match {
-    case ScalaFeatures.PsiContextFeatures(_, delegate) => languageFeatures(delegate)
-    case other => other
-  }
-
+  // A file without a module can use a different Scala dialect from the project's modules.
   private def featuresOf(element: PsiElement): ScalaFeatures =
-    languageFeatures(ScalaFeaturesProvider.featuresFor(element))
+    Option(element.getContainingFile).fold(ScalaFeatures.default) { file =>
+      ScalaFeatures.getAttachedScalaFeatures(file)
+        .orElse(ScalaFileFeatures.instance.moduleFeatures(file))
+        .getOrElse(if (file.isScala3File) ScalaFeatures.defaultScala3 else ScalaFeatures.default)
+    }
 
   def detached(using projectContext: ProjectContext): ScalaPsiFactory =
     detached(ScalaFeatures.default)
@@ -877,7 +874,7 @@ object ScalaPsiFactory {
 
   /** A standalone syntax tree, with no external semantic parent or represented element. */
   def detached(project: Project, features: ScalaFeatures): ScalaPsiFactory =
-    new ScalaPsiFactory(project, languageFeatures(features), None, None, None)
+    new ScalaPsiFactory(project, features, None, None, None)
 
   /**
    * Connects the synthetic file to an external environment, retaining the fragment's synthetic parents.

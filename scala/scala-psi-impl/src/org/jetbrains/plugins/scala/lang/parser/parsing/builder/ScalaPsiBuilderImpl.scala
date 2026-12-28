@@ -7,7 +7,7 @@ import com.intellij.psi.tree.IElementType
 import org.jetbrains.annotations.ApiStatus
 import org.jetbrains.plugins.scala.lang.parser.{IndentationWidth, PsiBuilderExt, ScalaPsiBuilderExt}
 import org.jetbrains.plugins.scala.lang.parser.parsing.builder.ScalaPsiBuilderImpl.IndentationRegionHolder
-import org.jetbrains.plugins.scala.project.{ScalaFeatures, ScalaLanguageLevel}
+import org.jetbrains.plugins.scala.project.{ScalaLanguageLevel, ScalaParsingFeatures}
 
 import scala.collection.mutable
 
@@ -23,7 +23,7 @@ import scala.collection.mutable
 class ScalaPsiBuilderImpl @ApiStatus.Obsolete(
   delegate:                    PsiBuilder,
   override val isScala3:       Boolean,
-  computeFeatures:             => ScalaFeatures,
+  computeFeatures:             => ScalaParsingFeatures,
   allowTrailingCommaByDefault: Boolean = false,
 ) extends PsiBuilderAdapter(delegate)
     with ScalaPsiBuilder {
@@ -41,7 +41,7 @@ class ScalaPsiBuilderImpl @ApiStatus.Obsolete(
 
   override final lazy val isMetaEnabled: Boolean = features.hasMetaEnabled
 
-  override final lazy val features: ScalaFeatures = computeFeatures
+  override final lazy val features: ScalaParsingFeatures = computeFeatures
 
   final lazy val scalaLanguageLevel: ScalaLanguageLevel = features.languageLevel
 

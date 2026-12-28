@@ -11,7 +11,7 @@ import org.jetbrains.plugins.scala.util.RevertableChange
 
 private[scala] object CaptureCheckingTestUtils {
   /** Features for syntax-only fixtures that do not configure a module or Scala SDK. */
-  val parsingFeatures: ScalaFeatures.SerializableScalaFeatures =
+  val parsingFeatures: ScalaFeatures =
     ScalaFeatures.custom(ScalaVersion.Latest.Scala_3_8, hasCaptureCheckingEnabled = true)
 
   /** Options for Scala SDK-backed fixtures' `additionalCompilerOptions` hook. */

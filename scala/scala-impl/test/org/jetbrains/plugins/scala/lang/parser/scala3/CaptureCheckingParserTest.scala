@@ -18,7 +18,7 @@ import org.junit.Assert.{assertEquals, assertTrue}
  * Focused capture/function PSI suites cover the filter-related accessor contracts.
  */
 class CaptureCheckingParserTest extends SimpleScala3ParserTestBase {
-  override def scalaCodeParsingFeatures: ScalaFeatures.SerializableScalaFeatures =
+  override def scalaCodeParsingFeatures: ScalaFeatures =
     CaptureCheckingTestUtils.parsingFeatures
 
   // Capture annotations from scala/scala3 tag 3.10.1:

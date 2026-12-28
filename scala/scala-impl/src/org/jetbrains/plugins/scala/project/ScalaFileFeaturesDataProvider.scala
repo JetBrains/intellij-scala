@@ -56,7 +56,7 @@ final class ScalaFileFeaturesDataProvider extends VirtualFileCustomDataProvider[
       else VirtualFileCustomDataProvider.Companion.getPsiFileSafe(virtualFile, project)
     val data =
       if (psiFile == null) ScalaFileFeaturesSync.Data.Empty
-      else ScalaFileFeaturesSync.Data(ScalaFileFeatures.instance.features(psiFile))
+      else ScalaFileFeaturesSync.Data(ScalaFileFeatures.instance.features(psiFile).map(_.onlyParsingFeatures))
     data.toJson
   }
 }

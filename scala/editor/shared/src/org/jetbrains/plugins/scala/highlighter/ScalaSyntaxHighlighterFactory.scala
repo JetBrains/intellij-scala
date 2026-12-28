@@ -10,7 +10,7 @@ import com.intellij.psi.{LanguageSubstitutors, PsiManager}
 import org.jetbrains.annotations.Nullable
 import org.jetbrains.plugins.scala.highlighter.ScalaSyntaxHighlighterFactory.createScalaSyntaxHighlighter
 import org.jetbrains.plugins.scala.lang.lexer.ScalaLexer
-import org.jetbrains.plugins.scala.project.{ScalaFeatures, ScalaFileFeatures}
+import org.jetbrains.plugins.scala.project.{ScalaFeatures, ScalaFileFeatures, ScalaParsingFeatures}
 import org.jetbrains.plugins.scala.{Scala3Language, ScalaLanguage}
 import org.jetbrains.plugins.scalaDirective.ScalaDirectiveLanguage
 import org.jetbrains.plugins.scalaDoc.ScalaDocLanguage
@@ -71,7 +71,7 @@ object ScalaSyntaxHighlighterFactory {
   private def getScalaFeaturesForFile(
     @Nullable project: Project,
     @Nullable file: VirtualFile,
-  ): Option[ScalaFeatures] = ReadAction.computeBlocking { () =>
+  ): Option[ScalaParsingFeatures] = ReadAction.computeBlocking { () =>
     val psiFile = if (project != null && file != null) {
       // If we try to search for a file in a non-valid state, we get an exception that fails tests "Accessing invalid virtual file ..."
       // Known reasons when the file might be non-valid:

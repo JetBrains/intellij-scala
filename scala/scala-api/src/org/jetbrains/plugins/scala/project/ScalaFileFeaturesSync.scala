@@ -30,9 +30,9 @@ object ScalaFileFeaturesSync {
   def DataType: KType = Reflection.typeOf(classOf[JsonObject])
 
   /** @param features the [[ScalaFileFeatures.features]] of the file on the backend */
-  final case class Data(features: Option[ScalaFeatures]) {
+  final case class Data(features: Option[SerializableScalaParsingFeatures]) {
     def toJson: JsonObject = {
-      val encoded: JsonElement = features.flatMap(ScalaFeatures.serializable) match {
+      val encoded: JsonElement = features match {
         case Some(f) => JsonElementKt.JsonPrimitive(f.serializeToInt)
         case None    => JsonNull.INSTANCE
       }
@@ -48,7 +48,7 @@ object ScalaFileFeaturesSync {
     /** Lenient, for backends of other plugin versions: unknown keys are ignored, missing or invalid values are `None` */
     def fromJson(json: JsonObject): Data = {
       val features = json.get(FeaturesKey) match {
-        case p: JsonPrimitive => Option(JsonElementKt.getIntOrNull(p)).map(bits => ScalaFeatures.deserializeFromInt(bits.intValue))
+        case p: JsonPrimitive => Option(JsonElementKt.getIntOrNull(p)).map(bits => SerializableScalaParsingFeatures.deserializeFromInt(bits.intValue))
         case _                => None
       }
       Data(features)

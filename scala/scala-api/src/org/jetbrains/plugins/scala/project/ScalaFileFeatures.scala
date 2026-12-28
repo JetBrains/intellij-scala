@@ -5,7 +5,8 @@ import com.intellij.psi.PsiFile
 import org.jetbrains.annotations.{ApiStatus, TestOnly}
 
 /**
- * The [[ScalaFeatures]] that apply to a file, for lexing, parsing and highlighting.
+ * The features that apply to a file: the [[ScalaParsingFeatures]] for lexing, parsing and highlighting,
+ * and the [[ScalaFeatures]] for PSI.
  *
  * They come from the project model (the file's module, or what the project model stores for the file's location),
  * which is backend data, so the language layer only knows this interface. Without an implementation (on a frontend in
@@ -18,7 +19,7 @@ trait ScalaFileFeatures {
    * For lexing and parsing: the features of the file's module, or else those stored for the file's location
    * (e.g. for library sources, see `ScalaFeaturePusher`)
    */
-  def features(file: PsiFile): Option[ScalaFeatures]
+  def features(file: PsiFile): Option[ScalaParsingFeatures]
 
   /**
    * For PSI (resolve, types, synthetic elements): the features of the file's module only.
@@ -45,12 +46,14 @@ object ScalaFileFeatures {
    * Not a service on the frontend: frontend modules are loaded in the monolith too,
    * where the project model implementation is registered.
    *
-   * The backend sends only [[ScalaFileFeatures.features]], which are also used for PSI here.
+   * The backend sends only [[ScalaFileFeatures.features]], so the other features are as without compiler options here
+   * (see [[ScalaFeatures.ofParsingFeatures]]).
    */
   private[project] object SyncedFileFeatures extends ScalaFileFeatures {
-    override def features(file: PsiFile): Option[ScalaFeatures] =
+    override def features(file: PsiFile): Option[ScalaParsingFeatures] =
       ScalaFileFeaturesSync.syncedData(file).flatMap(_.features)
 
-    override def moduleFeatures(file: PsiFile): Option[ScalaFeatures] = features(file)
+    override def moduleFeatures(file: PsiFile): Option[ScalaFeatures] =
+      features(file).map(ScalaFeatures.ofParsingFeatures)
   }
 }

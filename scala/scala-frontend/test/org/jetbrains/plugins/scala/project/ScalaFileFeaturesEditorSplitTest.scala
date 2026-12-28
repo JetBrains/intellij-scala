@@ -21,7 +21,10 @@ import scala.jdk.CollectionConverters._
 
 class ScalaFileFeaturesEditorSplitTest extends FileEditorManagerTestCase {
   private val text = "object A { val s = raw\"\\u0023\" }"
-  private val flags = ScalaFeatures.custom(ScalaVersion.Latest.Scala_2_13, isSource3 = true, isSource3UnicodeEscapesRaw = true)
+  private val flags = ScalaFeatures.custom(
+    ScalaVersion.Latest.Scala_2_13,
+    source3Options = Source3Options.none.copy(isSource3Enabled = true, unicodeEscapesRaw = true),
+  ).onlyParsingFeatures
   private val data = Data(Some(flags))
 
   override def setUp(): Unit = {

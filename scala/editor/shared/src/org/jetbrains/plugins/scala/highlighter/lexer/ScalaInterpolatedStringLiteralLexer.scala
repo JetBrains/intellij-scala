@@ -2,7 +2,7 @@ package org.jetbrains.plugins.scala.highlighter.lexer
 
 import com.intellij.psi.StringEscapesTokenTypes
 import com.intellij.psi.tree.IElementType
-import org.jetbrains.plugins.scala.project.ScalaFeatures
+import org.jetbrains.plugins.scala.project.ScalaParsingFeatures
 
 /**
  * @param isRawLiteral true when the lexer is used to parse tokens from a single string,
@@ -16,7 +16,7 @@ final class ScalaInterpolatedStringLiteralLexer(
   originalLiteralToken: IElementType,
   isRawLiteral: Boolean,
   isMultiline: Boolean,
-  features: ScalaFeatures,
+  features: ScalaParsingFeatures,
 ) extends ScalaStringLiteralRawAwareLexer(
   quoteChar,
   originalLiteralToken,

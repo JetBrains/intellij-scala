@@ -18,8 +18,8 @@ class ImportedScalaTestOptionsTest extends TestCase {
   }
 
   def testPreviewFlagIsScopedToFile(): Unit = {
-    assertTrue(features("//> using options -preview\nval x = 1").hasPreviewFlag)
-    assertFalse(features("val x = 1").hasPreviewFlag)
+    assertTrue(features("//> using options -preview\nval x = 1").relaxedLambdaSyntaxEnabled)
+    assertFalse(features("val x = 1").relaxedLambdaSyntaxEnabled)
   }
 
   def testQuotedOptionsAndMultipleDirectives(): Unit = {
@@ -31,7 +31,7 @@ class ImportedScalaTestOptionsTest extends TestCase {
         |val x = 1
         |""".stripMargin
     )
-    assertTrue(actual.hasPreviewFlag)
+    assertTrue(actual.relaxedLambdaSyntaxEnabled)
     assertFalse(actual.indentationBasedSyntaxEnabled)
     assertTrue(actual.warnAboutDeprecatedInfixCallsEnabled)
     assertTrue(actual.hasUnderscoreWildcardsDisabled)

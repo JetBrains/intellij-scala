@@ -63,14 +63,14 @@ class ScalaCompilerOptionsTest extends TestCase {
     assertTrue(features(ScalaVersion.Latest.Scala_3_10, "-preview").relaxedLambdaSyntaxEnabled)
     val optedIn = features(ScalaVersion.Latest.Scala_3_10, option)
     assertTrue(optedIn.relaxedLambdaSyntaxEnabled)
-    assertFalse(optedIn.hasPreviewFlag)
     assertEquals(optedIn, features(ScalaVersion.Latest.Scala_3_10, "-language", "strictEquality,experimental.relaxedLambdaSyntax"))
     assertTrue(features(ScalaVersion.fromString("3.11.0").get).relaxedLambdaSyntaxEnabled)
   }
 
   def testUnknownAndIncompleteOptionsDoNotFailProduction(): Unit = {
-    val actual = features(ScalaVersion.Latest.Scala_3_9, "-unknown-option", "-source", "-preview")
-    assertTrue(actual.hasPreviewFlag)
+    val actual = features(ScalaVersion.Latest.Scala_3_10, "-unknown-option", "-source", "-preview")
+    // enabled by -preview in 3.10
+    assertTrue(actual.relaxedLambdaSyntaxEnabled)
     assertFalse(actual.warnAboutDeprecatedInfixCallsEnabled)
   }
 }

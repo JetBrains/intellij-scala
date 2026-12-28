@@ -6,7 +6,8 @@ import org.jetbrains.plugins.scala.util.HashBuilder._
 import org.jetbrains.sbt.MinorVersionGenerator
 
 /**
- * @see [[project.ScalaFeatures]] - represents the set of all parser features, calculated from a scala version and compiler options)
+ * @see [[project.ScalaParsingFeatures]] - represents the set of all parser features, calculated from a scala version and compiler options
+ * @see [[project.ScalaFeatures]] - the parser features and the features that only matter after parsing
  * @see [[ScalaLanguageLevel]]
  */
 final class ScalaVersion(

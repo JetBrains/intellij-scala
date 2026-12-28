@@ -2,7 +2,7 @@ package org.jetbrains.plugins.scala.lang.parser.parsing.builder
 
 import com.intellij.lang.PsiBuilder
 import com.intellij.psi.impl.source.resolve.FileContextUtil.CONTAINING_FILE_KEY
-import org.jetbrains.plugins.scala.project.{ScalaFeatures, ScalaFileFeatures}
+import org.jetbrains.plugins.scala.project.{ScalaFeatures, ScalaFileFeatures, ScalaParsingFeatures}
 import org.jetbrains.plugins.scala.{ScalaVersion, isUnitTestMode}
 
 object ScalaPsiBuilderFactory {
@@ -13,12 +13,12 @@ object ScalaPsiBuilderFactory {
   final class Settings private[ScalaPsiBuilderFactory] (
     delegate: PsiBuilder,
     isScala3: Boolean,
-    presetFeatures: Option[ScalaFeatures],
+    presetFeatures: Option[ScalaParsingFeatures],
   ) {
     private lazy val containingFile = Option(delegate.getUserData(CONTAINING_FILE_KEY))
 
-    lazy val features: ScalaFeatures = presetFeatures.getOrElse {
-      def featuresByVersion: ScalaFeatures = {
+    lazy val features: ScalaParsingFeatures = presetFeatures.getOrElse {
+      def featuresByVersion: ScalaParsingFeatures = {
         val version = if (isScala3) ScalaVersion.Latest.Scala_3_5 else ScalaVersion.Latest.Scala_2_13
         ScalaFeatures.onlyByVersion(version)
       }
@@ -34,14 +34,14 @@ object ScalaPsiBuilderFactory {
   def settings(
     delegate: PsiBuilder,
     isScala3: Boolean,
-    presetFeatures: Option[ScalaFeatures] = None,
+    presetFeatures: Option[ScalaParsingFeatures] = None,
   ): Settings =
     new Settings(delegate, isScala3, presetFeatures)
 
   def create(
     delegate: PsiBuilder,
     isScala3: Boolean,
-    presetFeatures: Option[ScalaFeatures] = None,
+    presetFeatures: Option[ScalaParsingFeatures] = None,
   ): ScalaPsiBuilderImpl = {
     val settings = this.settings(delegate, isScala3, presetFeatures)
 

@@ -15,7 +15,7 @@ import org.jetbrains.plugins.scala.lang.psi.api.expr.{ScIf, ScParenthesisedExpr,
 import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
 import org.jetbrains.plugins.scala.lang.psi.types.ScTypeExt
 import org.jetbrains.plugins.scala.lang.psi.types.result.Typeable
-import org.jetbrains.plugins.scala.project.{ProjectContext, ScalaFeatures, ScalaFeaturesProvider}
+import org.jetbrains.plugins.scala.project.{ProjectContext, ProjectPsiElementExt, ScalaFeatures}
 
 final class ExpandBooleanIntention extends PsiElementBaseIntentionAction {
 
@@ -47,7 +47,7 @@ final class ExpandBooleanIntention extends PsiElementBaseIntentionAction {
 
     IntentionPreviewUtils.write { () =>
       implicit val context: ProjectContext = project
-      implicit val features: ScalaFeatures = ScalaFeaturesProvider.forPsiOrDefault(element)
+      implicit val features: ScalaFeatures = element.features
       val replacementText = s"if ($expressionText) { return true } else { return false }"
       val replacement = ScalaPsiUtil.convertIfToBracelessIfNeeded(ScalaPsiFactory.inFileContext(element).withFeatures(features).createElement[ScIf](replacementText), recursive = false)
       statement.replaceExpression(replacement, removeParenthesis = true)

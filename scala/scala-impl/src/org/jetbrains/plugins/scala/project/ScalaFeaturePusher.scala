@@ -12,12 +12,11 @@ import org.jetbrains.annotations.TestOnly
 import org.jetbrains.plugins.scala.{ScalaLanguage, ScalaVersion}
 import org.jetbrains.plugins.scala.lang.parser.ScalaLanguageSubstitutor
 import org.jetbrains.plugins.scala.project.ScalaFeaturePusher.{SerializedScalaFeatures, isScalaLike}
-import org.jetbrains.plugins.scala.project.ScalaFeatures.SerializableScalaFeatures
 
 import scala.annotation.nowarn
 
 /**
- * Persists the effective [[ScalaFeatures]] for source directories
+ * Persists the effective [[ScalaParsingFeatures]] for source directories
  * and exposes them to parser/highlighter code through file properties.
  *
  * The pusher stores module-derived feature flags on directories in source content.
@@ -33,7 +32,7 @@ import scala.annotation.nowarn
  *    so lexer/parser consumers must read the pushed feature flags instead of assuming one global behavior<br>
  *    (see [[https://youtrack.jetbrains.com/issue/SCL-18631 SCL-18631]]).
  *
- * @see [[ScalaFeatures]]
+ * @see [[ScalaParsingFeatures]]
  * @see [[com.intellij.openapi.roots.impl.JavaLanguageLevelPusher]]
  */
 //noinspection UnstableApiUsage,ApiStatus
@@ -55,9 +54,9 @@ class ScalaFeaturePusher extends com.intellij.FilePropertyPusherBase[SerializedS
 
   override def pushDirectoriesOnly(): Boolean = true
 
-  override def getDefaultValue: SerializedScalaFeatures = ScalaFeatures.default.serializeToInt
+  override def getDefaultValue: SerializedScalaFeatures = ScalaFeatures.default.onlyParsingFeatures.serializeToInt
 
-  override def getImmediateValue(module: Module): SerializedScalaFeatures = module.features.serializeToInt
+  override def getImmediateValue(module: Module): SerializedScalaFeatures = module.features.onlyParsingFeatures.serializeToInt
 
   override def getImmediateValue(project: Project, file: VirtualFile): SerializedScalaFeatures = null
 
@@ -73,12 +72,12 @@ object ScalaFeaturePusher {
    * @note if it can't detect features from PsiFile, it fall backs from the features from VirtualFile (if exist).
    *       Q: Though maybe it could do the opposite? First try teh virtual file and if there are not features there, find the file?
    */
-  def getFeatures(file: PsiFile): Option[ScalaFeatures] = {
+  def getFeatures(file: PsiFile): Option[ScalaParsingFeatures] = {
     val containingDir = Option(file.getContainingDirectory)
-    val featuresPersistedInContainingDir: Option[ScalaFeatures] =
+    val featuresPersistedInContainingDir: Option[ScalaParsingFeatures] =
       containingDir.flatMap(dir => getPersistedFeatures(dir.getVirtualFile))
 
-    def fromIndexedDirOrContainingDir: Option[ScalaFeatures] = {
+    def fromIndexedDirOrContainingDir: Option[ScalaParsingFeatures] = {
       val indexedVFile = Option(file.getUserData(IndexingDataKeys.VIRTUAL_FILE))
       // while indexing, the parser will get a dummy file that only references the real file
       val dir = indexedVFile.flatMap(vFile => if (vFile.isDirectory) Some(vFile) else Option(vFile.getParent))
@@ -86,7 +85,7 @@ object ScalaFeaturePusher {
     }
 
     // Original commit: [cc] force scala 3 stdlib source to support capture checking #SCL-24630
-    def fromVirtualFile(vFile: VirtualFile): Option[ScalaFeatures] = {
+    def fromVirtualFile(vFile: VirtualFile): Option[ScalaParsingFeatures] = {
       getPersistedFeatures(vFile).orElse {
         // Original commit: [cc] parse capture checking only if it is enabled by settings #SCL-24630
         // todo: this is a quick hack for idea253 release
@@ -96,8 +95,7 @@ object ScalaFeaturePusher {
           ScalaLanguageSubstitutor.isInSourceJar(path) &&
             ScalaLanguageSubstitutor.looksLikeScala3LibSourcesJar(path)
         Option.when(isIn3_8StdLibSource)(
-          ScalaFeatures.onlyByVersion(ScalaVersion.Latest.Scala_3_8)
-            .copy(ScalaVersion.Latest.Scala_3_8, hasCaptureCheckingEnabled = true)
+          ScalaFeatures.custom(ScalaVersion.Latest.Scala_3_8, hasCaptureCheckingEnabled = true)
         )
       }
     }
@@ -113,16 +111,16 @@ object ScalaFeaturePusher {
   private[project] def pushedFeatures(dir: VirtualFile): Option[Int] =
     Option(key.getPersistentValue(dir)).map(_.intValue)
 
-  private def getPersistedFeatures(dir: VirtualFile): Option[ScalaFeatures] = {
+  private def getPersistedFeatures(dir: VirtualFile): Option[ScalaParsingFeatures] = {
     val persisted = Option(key.getPersistentValue(dir))
-    persisted.map(ScalaFeatures.deserializeFromInt(_))
+    persisted.map(SerializableScalaParsingFeatures.deserializeFromInt(_))
   }
 
   //TODO: don't use it. Use approach similar to org.jetbrains.plugins.scala.lang.lexer.highlightingLexer.ScalaHighlightingLexerTestBase.configureModuleScalaVersionAndAdditionalCompilerOptions
   // It's closer to the production code
   @TestOnly
-  def setFeatures(dir: VirtualFile, features: SerializableScalaFeatures): Unit =
-    key.setPersistentValue(dir, features.serializeToInt)
+  def setFeatures(dir: VirtualFile, features: ScalaParsingFeatures): Unit =
+    key.setPersistentValue(dir, features.onlyParsingFeatures.serializeToInt)
 
   @inline
   private def isScalaLike(file: VirtualFile): Boolean =
@@ -138,6 +136,6 @@ object ScalaFeaturePusher {
     FilePropertyKeyImpl.createPersistentIntKey(
       "Pushed Scala Features",
       "scala_pushed_feature_persistence",
-      ScalaFeatures.version
+      SerializableScalaParsingFeatures.version
     )
 }

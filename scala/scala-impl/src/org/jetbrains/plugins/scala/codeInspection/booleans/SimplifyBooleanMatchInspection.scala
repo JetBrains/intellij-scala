@@ -13,7 +13,7 @@ import org.jetbrains.plugins.scala.lang.psi.api.base.literals.ScBooleanLiteral
 import org.jetbrains.plugins.scala.lang.psi.api.base.patterns._
 import org.jetbrains.plugins.scala.lang.psi.api.expr._
 import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
-import org.jetbrains.plugins.scala.project.{ScalaFeatures, ScalaFeaturesProvider}
+import org.jetbrains.plugins.scala.project.{ProjectPsiElementExt, ScalaFeatures}
 
 
 class SimplifyBooleanMatchInspection extends LocalInspectionTool {
@@ -33,7 +33,7 @@ class SimplifyBooleanMatchToIfStmtQuickFix(stmt: ScMatch) extends PsiBasedModCom
   override def perform(context: ActionContext, scStmt: ScMatch): ModCommand = {
     if (SimpleBooleanMatchUtil.isSimpleBooleanMatchStmt(scStmt)) {
       ModCommand.psiUpdate(scStmt, (scStmt: ScMatch) => {
-        val newExpr = SimpleBooleanMatchUtil.simplifyMatchStmt(scStmt)(using context.project, ScalaFeaturesProvider.forPsiOrDefault(scStmt))
+        val newExpr = SimpleBooleanMatchUtil.simplifyMatchStmt(scStmt)(using context.project, scStmt.features)
         scStmt.replaceExpression(newExpr, removeParenthesis = false)
         ()
       })

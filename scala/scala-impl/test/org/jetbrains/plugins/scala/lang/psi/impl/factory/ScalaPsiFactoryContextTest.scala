@@ -1,16 +1,16 @@
 package org.jetbrains.plugins.scala.lang.psi.impl.factory
 
 import com.intellij.openapi.progress.ProcessCanceledException
-import com.intellij.psi.{PsiDocumentManager, PsiElement, PsiManager, PsiTreeChangeAdapter, PsiTreeChangeEvent}
+import com.intellij.psi.{PsiDocumentManager, PsiElement, PsiFileFactory, PsiManager, PsiTreeChangeAdapter, PsiTreeChangeEvent}
 import com.intellij.psi.util.PsiTreeUtil
 import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
-import org.jetbrains.plugins.scala.{LatestScalaVersions, ScalaVersion}
+import org.jetbrains.plugins.scala.{LatestScalaVersions, Scala3Language, ScalaVersion}
 import org.jetbrains.plugins.scala.base.ScalaLightCodeInsightFixtureTestCase
 import org.jetbrains.plugins.scala.extensions._
 import org.jetbrains.plugins.scala.lang.psi.api.ScalaPsiElement
 import org.jetbrains.plugins.scala.lang.psi.api.expr.{ScFunctionExpr, ScInfixExpr, ScMethodCall}
 import org.jetbrains.plugins.scala.lang.psi.api.statements.ScFunction
-import org.jetbrains.plugins.scala.project.{ProjectPsiElementExt, ScalaFeatures, ScalaFeaturesProvider, ScalaLanguageLevel}
+import org.jetbrains.plugins.scala.project.{ProjectPsiElementExt, ScalaFeatures, ScalaLanguageLevel}
 import org.jetbrains.plugins.scala.lang.psi.types.{PhysicalMethodSignature, ScTypeExt}
 import org.jetbrains.plugins.scala.lang.psi.types.recursiveUpdate.ScSubstitutor
 import org.jetbrains.plugins.scala.util.ModificationTrackerTester
@@ -72,6 +72,21 @@ class ScalaPsiFactoryContextTest extends ScalaLightCodeInsightFixtureTestCase {
     assertSame(parent, generated.getContainingFile.getContext)
   }
 
+  def testContextWithoutModuleUsesFileLanguage(): Unit = {
+    val file = PsiFileFactory.getInstance(getProject).createFileFromText("A.scala", Scala3Language.INSTANCE, "class A")
+    assertTrue(file.module.isEmpty)
+    assertTrue(ScalaFeatures.getAttachedScalaFeatures(file).isEmpty)
+
+    for (factory <- Seq(
+      ScalaPsiFactory.inFileContext(file),
+      ScalaPsiFactory.inContext(file),
+      ScalaPsiFactory.inPlaceOf(file.getFirstChild),
+    )) {
+      assertEquals(ScalaFeatures.defaultScala3, factory.features)
+      assertTrue(factory.ifWellFormed(_.createTemplateDefinition("enum Color { case Red }")).isDefined)
+    }
+  }
+
   def testFeatureOverrideAndSyntheticFeaturePropagation(): Unit = {
     val original = lambda().result.get
     val originalFactory = ScalaPsiFactory.inPlaceOf(original)
@@ -105,22 +120,22 @@ class ScalaPsiFactoryContextTest extends ScalaLightCodeInsightFixtureTestCase {
     val features = ScalaFeatures.onlyByVersion(LatestScalaVersions.Scala_3_5)
     val factory = ScalaPsiFactory.inContext(lambda()).withFeatures(features).withPsiEvents()
     val expression = inWriteAction { factory.createExpression("(name = 1, age = 2)") }
-    val fromProvider = ScalaFeaturesProvider.forPsiOrDefault(expression)
+    val fromElement = expression.features
 
     assertTrue(expression.getContainingFile.isPhysical)
     assertEquals(features, ScalaPsiFactory.inPlaceOf(expression).features)
-    assertEquals(features.languageLevel, fromProvider.languageLevel)
-    assertTrue(fromProvider.`named tuples`)
-    assertFalse(fromProvider.`new context bounds and givens`)
+    assertEquals(features.languageLevel, fromElement.languageLevel)
+    assertTrue(fromElement.`named tuples`)
+    assertFalse(fromElement.`new context bounds and givens`)
   }
 
   def testDetachedAndFeatureOverridesIgnoreContextCarriedByLegacyFeatures(): Unit = {
     val parent = lambda()
     val other = parent.result.get
-    val wrapped = ScalaFeaturesProvider.forPsiOrDefault(other)
-    val detached = ScalaPsiFactory.detached(getProject, wrapped).createExpression("1")
+    val features = other.features
+    val detached = ScalaPsiFactory.detached(getProject, features).createExpression("1")
     assertNull(detached.getContainingFile.getContext)
-    val contextual = ScalaPsiFactory.inContext(parent).withFeatures(wrapped).createExpression("1")
+    val contextual = ScalaPsiFactory.inContext(parent).withFeatures(features).createExpression("1")
     assertSame(parent, contextual.getContext)
     assertSame(parent, contextual.getContainingFile.getContext)
   }

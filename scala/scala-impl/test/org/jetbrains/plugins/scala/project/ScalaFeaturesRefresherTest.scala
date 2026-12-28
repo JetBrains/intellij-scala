@@ -6,12 +6,14 @@ import com.intellij.openapi.roots.ex.ProjectRootManagerEx
 import com.intellij.openapi.util.io.FileUtil
 import com.intellij.openapi.vfs.{VfsUtil, VirtualFile}
 import com.intellij.psi.PsiManager
+import com.intellij.psi.util.PsiTreeUtil
 import com.intellij.testFramework.{IndexingTestUtil, PlatformTestUtil}
 import org.jetbrains.plugins.scala.ScalaVersion
 import org.jetbrains.plugins.scala.base.libraryLoaders.MockScalaSDKLoader
 import org.jetbrains.plugins.scala.base.{ScalaLightCodeInsightFixtureTestCase, SharedTestProjectToken}
 import org.jetbrains.plugins.scala.compiler.data.CompileOrder
 import org.jetbrains.plugins.scala.extensions.inWriteAction
+import org.jetbrains.plugins.scala.lang.psi.api.expr.ScFor
 import org.jetbrains.plugins.scala.project.settings.{ScalaCompilerConfigurable, ScalaCompilerConfiguration, ScalaCompilerSettings}
 import org.junit.Assert.{assertEquals, assertFalse, assertNotNull, assertNull, assertTrue}
 
@@ -42,12 +44,12 @@ class ScalaFeaturesRefresherTest extends ScalaLightCodeInsightFixtureTestCase {
     val file = createFileInSourceRoot("A.scala", "class A")
     setCompilerOptions()
     assertFalse(getModule.features.isSource3)
-    assertEquals(Some(getModule.features.serializeToInt), ScalaFeaturePusher.pushedFeatures(sourceRoot))
+    assertEquals(Some(getModule.features.onlyParsingFeatures.serializeToInt), ScalaFeaturePusher.pushedFeatures(sourceRoot))
 
     events.clear()
     setCompilerOptions("-Xsource:3")
     assertTrue(getModule.features.isSource3)
-    assertEquals("pushed features", Some(getModule.features.serializeToInt), ScalaFeaturePusher.pushedFeatures(sourceRoot))
+    assertEquals("pushed features", Some(getModule.features.onlyParsingFeatures.serializeToInt), ScalaFeaturePusher.pushedFeatures(sourceRoot))
     val psiFile = PsiManager.getInstance(getProject).findFile(file)
     assertTrue("features of the file", ScalaFeaturePusher.getFeatures(psiFile).exists(_.isSource3))
     assertTrue(s"events: $events", events.contains("compilerSettingsChanged"))
@@ -56,6 +58,25 @@ class ScalaFeaturesRefresherTest extends ScalaLightCodeInsightFixtureTestCase {
     // the pushed features are up to date, so nothing is pushed
     events.clear()
     setCompilerOptions("-Xsource:3")
+    assertEquals(Seq("compilerSettingsChanged"), events.asScala.toSeq.distinct)
+  }
+
+  def testSourceFutureChangesForDesugaringWithoutReparsing(): Unit = {
+    setScalaSdk(ScalaVersion.Latest.Scala_3_3)
+    val file = createFileInSourceRoot("A.scala", "object A { val y = for ((a, b) <- xs) yield a }")
+    val psiFile = PsiManager.getInstance(getProject).findFile(file)
+    val loop = PsiTreeUtil.findChildOfType(psiFile, classOf[ScFor])
+    def usesWithFilter: Boolean = loop.desugared().get.getText.contains("withFilter")
+
+    assertTrue(usesWithFilter)
+    events.clear()
+    setCompilerOptions("-source:future")
+    assertTrue(loop.isValid)
+    assertFalse(usesWithFilter)
+
+    setCompilerOptions()
+    assertTrue(loop.isValid)
+    assertTrue(usesWithFilter)
     assertEquals(Seq("compilerSettingsChanged"), events.asScala.toSeq.distinct)
   }
 

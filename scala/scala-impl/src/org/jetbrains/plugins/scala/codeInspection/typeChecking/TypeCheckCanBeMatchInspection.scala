@@ -25,7 +25,7 @@ import org.jetbrains.plugins.scala.lang.psi.impl.toplevel.synthetic.SyntheticNam
 import org.jetbrains.plugins.scala.lang.psi.types.{Context, ScTypeExt}
 import org.jetbrains.plugins.scala.lang.refactoring.namesSuggester.NameSuggester
 import org.jetbrains.plugins.scala.lang.refactoring.util.{InplaceRenameHelper, ScalaVariableValidator}
-import org.jetbrains.plugins.scala.project.{ProjectExt, ScalaFeaturesProvider}
+import org.jetbrains.plugins.scala.project.{ProjectExt, ProjectPsiElementExt}
 
 import scala.annotation.tailrec
 import scala.collection.mutable
@@ -84,7 +84,7 @@ object TypeCheckCanBeMatchInspection {
     }
 
   private def adjustMatch(matchStmt: ScMatch)(implicit project: Project): Unit =
-    if (project.indentationBasedSyntaxEnabled(ScalaFeaturesProvider.forPsiOrDefault(matchStmt))) {
+    if (project.indentationBasedSyntaxEnabled(matchStmt.features)) {
       CodeStyleManager.getInstance(project).reformat(matchStmt)
       matchStmt.findFirstChildByType(ScalaTokenTypes.tLBRACE).foreach(_.delete())
       matchStmt.findLastChildByTypeScala[PsiElement](ScalaTokenTypes.tRBRACE).foreach(_.delete())

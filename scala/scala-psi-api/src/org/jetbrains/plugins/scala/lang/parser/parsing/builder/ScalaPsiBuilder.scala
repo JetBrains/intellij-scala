@@ -2,7 +2,7 @@ package org.jetbrains.plugins.scala.lang.parser.parsing.builder
 
 import com.intellij.lang.PsiBuilder
 import org.jetbrains.plugins.scala.lang.parser.{ErrMsg, IndentationWidth}
-import org.jetbrains.plugins.scala.project.ScalaFeatures
+import org.jetbrains.plugins.scala.project.ScalaParsingFeatures
 
 trait ScalaPsiBuilder extends PsiBuilder {
 
@@ -43,7 +43,7 @@ trait ScalaPsiBuilder extends PsiBuilder {
 
   def isScala3: Boolean
 
-  def features: ScalaFeatures
+  def features: ScalaParsingFeatures
 
   def isScala3IndentationBasedSyntaxEnabled: Boolean
 

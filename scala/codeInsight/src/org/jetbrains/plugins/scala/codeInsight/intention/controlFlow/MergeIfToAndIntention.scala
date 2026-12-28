@@ -14,7 +14,7 @@ import org.jetbrains.plugins.scala.extensions._
 import org.jetbrains.plugins.scala.lang.psi.ScalaPsiUtil
 import org.jetbrains.plugins.scala.lang.psi.api.expr._
 import org.jetbrains.plugins.scala.lang.psi.impl.ScalaPsiFactory
-import org.jetbrains.plugins.scala.project.{ProjectContext, ScalaFeatures, ScalaFeaturesProvider}
+import org.jetbrains.plugins.scala.project.{ProjectContext, ProjectPsiElementExt, ScalaFeatures}
 
 import scala.collection.mutable
 
@@ -72,7 +72,7 @@ final class MergeIfToAndIntention extends PsiElementBaseIntentionAction with Dum
 
     IntentionPreviewUtils.write { () =>
       implicit val ctx: ProjectContext = project
-      implicit val features: ScalaFeatures = ScalaFeaturesProvider.forPsiOrDefault(element)
+      implicit val features: ScalaFeatures = element.features
       val factory = ScalaPsiFactory.inFileContext(element)
       val newIf = ScalaPsiUtil.convertIfToBracelessIfNeeded(factory.createElement[ScIf](expr.toString()), recursive = true)
       ifStmt.replaceExpression(newIf, removeParenthesis = true)

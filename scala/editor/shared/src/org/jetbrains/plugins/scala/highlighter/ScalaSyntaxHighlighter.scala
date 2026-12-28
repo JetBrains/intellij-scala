@@ -12,7 +12,7 @@ import org.jetbrains.plugins.scala.highlighter.lexer.{ScalaInterpolatedStringLit
 import org.jetbrains.plugins.scala.lang.lexer.{ScalaKeywordTokenType, ScalaLexer, ScalaTokenType, ScalaTokenTypes, ScalaXmlLexer, ScalaXmlTokenTypes}
 import org.jetbrains.plugins.scala.lang.scaladoc.lexer.{ScalaDocElementType, ScalaDocTokenType}
 import org.jetbrains.plugins.scala.lang.scaladoc.parser.ScalaDocElementTypes
-import org.jetbrains.plugins.scala.project.ScalaFeatures
+import org.jetbrains.plugins.scala.project.ScalaParsingFeatures
 import org.jetbrains.plugins.scalaDirective.lang.lexer.ScalaDirectiveTokenTypes
 import org.jetbrains.plugins.scalaDirective.lang.parser.ScalaDirectiveElementTypes
 
@@ -386,7 +386,7 @@ object ScalaSyntaxHighlighter {
   private[highlighter] class CustomScalaLexer(
     delegate: ScalaLexer,
     val isScala3: Boolean,
-    val features: ScalaFeatures
+    val features: ScalaParsingFeatures
   ) extends DelegateLexer(delegate) {
 
     private var openingTags = new ju.Stack[String]

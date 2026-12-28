@@ -12,7 +12,6 @@ import org.jetbrains.annotations.ApiStatus.Internal
 import org.jetbrains.annotations.TestOnly
 import org.jetbrains.plugins.scala.ScalaVersion
 import org.jetbrains.plugins.scala.caches.cached
-import org.jetbrains.plugins.scala.project.ScalaFeatures.SerializableScalaFeatures
 import org.jetbrains.plugins.scala.project.ScalaLanguageLevel._
 import org.jetbrains.plugins.scala.project.settings.ScalaCompilerSettings.ScalacPlugin
 import org.jetbrains.plugins.scala.project.settings.{ScalaCompilerConfiguration, ScalaCompilerSettings}
@@ -172,7 +171,7 @@ private class ScalaModuleSettings private(
 
   def isSource3: Boolean = source3Options.isSource3Enabled
 
-  val features: SerializableScalaFeatures =
+  val features: ScalaFeatures =
     ScalaFeatures(
       scalaMinorVersion.getOrElse(ScalaVersion.default),
       compilerOptions = compilerOptions,
