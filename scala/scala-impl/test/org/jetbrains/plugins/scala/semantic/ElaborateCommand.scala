@@ -82,7 +82,7 @@ class ElaborateCommand extends ScalaFixtureTestCase {
     println(s"Generating $sourceName-plugin.scala...")
     val psiFile = myFixture.configureByText(file, contents).asInstanceOf[ScalaFile]
     val pluginText = inReadAction(ClassPrinter.textOf(psiFile.typeDefinitions.head, isScala3 = true)) + "\n"
-    Files.writeString(Path.of(parentDirectory, s"$sourceName-plugin.scala"), compilerText)
+    Files.writeString(Path.of(parentDirectory, s"$sourceName-plugin.scala"), pluginText)
 
     println(s"Generating $sourceName.diff...")
     val diff = formatDiff(s"$sourceName-compiler.scala", s"$sourceName-plugin.scala", compilerText, pluginText)
