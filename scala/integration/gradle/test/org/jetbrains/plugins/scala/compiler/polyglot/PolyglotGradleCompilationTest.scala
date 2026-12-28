@@ -34,7 +34,7 @@ class PolyglotGradleCompilationTest extends ExternalSystemImportingTestCase {
   private var module2: Module = uninitialized
 
   override lazy val getCurrentExternalProjectSettings: GradleProjectSettings = {
-    val settings = new GradleProjectSettings().withQualifiedModuleNames()
+    val settings = new GradleProjectSettings()
     settings.setGradleJvm(sdk.getName)
     settings.setDelegatedBuild(false)
     settings

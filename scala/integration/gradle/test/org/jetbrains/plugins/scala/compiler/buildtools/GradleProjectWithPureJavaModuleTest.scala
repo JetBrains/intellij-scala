@@ -32,7 +32,7 @@ abstract class GradleProjectWithPureJavaModuleTestBase(incrementality: Increment
   private var sdk: Sdk = uninitialized
 
   override lazy val getCurrentExternalProjectSettings: GradleProjectSettings = {
-    val settings = new GradleProjectSettings().withQualifiedModuleNames()
+    val settings = new GradleProjectSettings()
     settings.setGradleJvm(sdk.getName)
     settings.setDelegatedBuild(false)
     settings
