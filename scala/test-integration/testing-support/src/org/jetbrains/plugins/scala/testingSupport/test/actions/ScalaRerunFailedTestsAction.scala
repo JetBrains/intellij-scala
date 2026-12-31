@@ -17,7 +17,6 @@ import org.jetbrains.annotations.ApiStatus
 import org.jetbrains.plugins.scala.extensions.ObjectExt
 import org.jetbrains.plugins.scala.testingSupport.locationProvider.{PsiLocationWithName, ScalaTestLocationProvider}
 import org.jetbrains.plugins.scala.testingSupport.test.AbstractTestRunConfiguration
-import org.jetbrains.plugins.scala.testingSupport.test.actions.ScalaRerunFailedTestsAction.MyScalaRunProfile
 import org.jetbrains.plugins.scala.testingSupport.test.munit.MUnitTestLocator
 import org.jetbrains.plugins.scala.testingSupport.test.specs2.Specs2RunConfiguration
 
@@ -60,9 +59,6 @@ class ScalaRerunFailedTestsAction(
     val failedTestNodes = getFailedTests(configuration.getProject).asScala.toSeq
     new MyScalaRunProfile(configuration, failedTestNodes)
   }
-}
-
-object ScalaRerunFailedTestsAction {
 
   private class MyScalaRunProfile(
     configuration: AbstractTestRunConfiguration,
